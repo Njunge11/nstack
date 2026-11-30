@@ -25,9 +25,15 @@
           "runEffectInsideEffect": "error",
           "strictEffectProvide": "error",
           "schemaClassMissingBrand": "off",
-          "experimentalApiUsage": "off",
-          "unstableApiUsage": "off"
-        }
+          "experimentalApiUsage": "error",
+          "unstableApiUsage": "error"
+        },
+        "allowedUnstableApis": [
+          "@effect/sql-pg/PgClient#layer"
+        ],
+        "allowedExperimentalApis": [
+          "@effect/platform-cloudflare/CloudflareTracer#layer"
+        ]
       }
     ]
   },

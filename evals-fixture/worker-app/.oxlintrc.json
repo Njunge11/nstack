@@ -48,7 +48,13 @@
     "backend/transaction-only-in-atomic": "error",
     "backend/atomic-steps-call-repositories": "error",
     "backend/third-party-request": "error",
-    "backend/file-name": "error"
+    "backend/file-name": "error",
+    "backend/imports-by-layer": "error",
+    "backend/only-catch-tag": "error",
+    "backend/third-party-error-fields": "error",
+    "backend/class-has-layers": "error",
+    "backend/settings-in-the-layer": "error",
+    "backend/error-class-in-service-file": "error"
   },
   "overrides": [
     {
@@ -82,7 +88,9 @@
       ],
       "rules": {
         "backend/no-raw-input": "error",
-        "backend/routes-are-chained": "error"
+        "backend/routes-are-chained": "error",
+        "backend/only-json-answers": "error",
+        "backend/one-run-per-handler": "error"
       }
     },
     {
@@ -101,53 +109,6 @@
       "rules": {
         "backend/repo-has-no-error": "error",
         "backend/query-ends-with-or-die": "error"
-      }
-    },
-    {
-      "files": [
-        "src/**/*.routes.ts"
-      ],
-      "rules": {
-        "eslint/no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": [
-                  "**/*.repo",
-                  "**/db/*",
-                  "drizzle-orm",
-                  "drizzle-orm/*"
-                ],
-                "message": "A router calls only its service."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": [
-        "src/**/*.service.ts"
-      ],
-      "rules": {
-        "eslint/no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": [
-                  "**/db/Db",
-                  "drizzle-orm",
-                  "drizzle-orm/*",
-                  "hono",
-                  "hono/*"
-                ],
-                "message": "A service calls repositories and other services. Only a repository uses the database."
-              }
-            ]
-          }
-        ]
       }
     }
   ],

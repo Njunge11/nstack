@@ -12,6 +12,30 @@ const rule = (description, create) => ({ meta: { type: "problem", docs: { descri
 // The path of the file from `src/`, for example `src/todos/todos.repo.ts`.
 const path = (context) => context.filename.replace(/^.*\/src\//, "src/")
 const inFile = (context, pattern) => pattern.test(path(context))
+// The kind of a source file, from its path.
+const PLUMBING = new Set(["src/index.ts", "src/runtime.ts", "src/db/Db.ts", "src/db/schema.ts"])
+const kindOf = (context) => {
+  const file = path(context)
+  if (PLUMBING.has(file)) return { kind: "plumbing" }
+  const feature = /^src\/([a-z0-9-]+)\/\1\.(routes|service|repo)\.ts$/.exec(file)
+  if (feature) return { kind: feature[2], feature: feature[1] }
+  const module = /^src\/[a-z0-9-]+\/([A-Z][A-Za-z0-9]*)\.ts$/.exec(file)
+  if (module) return { kind: "module", className: module[1] }
+  return { kind: "other" }
+}
+// What each kind of file can import.
+const CAN_IMPORT = {
+  routes: (source, feature) => ["hono", "@hono/standard-validator", "effect", "../runtime", `./${feature}.service`].includes(source),
+  service: (source) =>
+    source !== "../db/Db" && (source === "effect" || source === "../db/schema" ||
+    /^\.\.?\/([a-z0-9-]+\/)?[a-z0-9-]+\.(service|repo)$/.test(source) || /^\.\.\/[a-z0-9-]+\/[A-Z][A-Za-z0-9]*$/.test(source)),
+  repo: (source) => ["effect", "drizzle-orm", "../db/Db", "../db/schema"].includes(source),
+  module: (source) => source === "effect"
+}
+const CATCH_ALL = /^(catch|catchCause|catchCauseIf|catchCauseFilter|catchDefect|catchIf|catchFilter|catchEager|sandbox|ignore|ignoreCause|orElseSucceed|option|result|exit)$/
+const isRun = (node) =>
+  node?.type === "CallExpression" && node.callee.type === "MemberExpression" && node.callee.property?.name === "run" &&
+  node.callee.object?.type === "MemberExpression" && node.callee.object.object?.name === "c" && node.callee.object.property?.name === "var"
 const ancestors = (context, node) => context.sourceCode.getAncestors(node)
 const isMember = (node, object, property) =>
   node?.type === "MemberExpression" && node.object?.name === object && node.property?.name === property
@@ -116,8 +140,15 @@ const noRawInput = rule("A route reads only checked input.", (context) => ({
 }))
 
 const jsonHasStatus = rule("An answer has its status written out.", (context) => ({
-  'CallExpression[callee.object.name="c"][callee.property.name="json"][arguments.length<2]'(node) {
-    context.report({ node, message: "`c.json` with no status. Write `c.json(body, status)`." })
+  'CallExpression[callee.object.name="c"][callee.property.name="json"]'(node) {
+    const status = node.arguments[1]
+    if (!status) {
+      context.report({ node, message: "`c.json` with no status. Write `c.json(body, status)`." })
+      return
+    }
+    if (status.type !== "Literal" || typeof status.value !== "number") {
+      context.report({ node: status, message: "Write the status as a number: `c.json(body, 404)`." })
+    }
   },
   'CallExpression[callee.object.name="c"][callee.property.name="notFound"]'(node) {
     context.report({ node, message: "`c.notFound()`. Return `c.json({ message: \"...\" }, 404)`." })
@@ -188,10 +219,17 @@ const serviceIsAClass = rule("A service or a repository is a Context.Service cla
   }
 })
 
+const errorClassInServiceFile = rule("An expected error class is in a service file or in the module of a third-party service.", (context) => {
+  const kind = kindOf(context).kind
+  if (kind === "service" || kind === "module") return {}
+  return {
+    'MemberExpression[object.name="Schema"][property.name="TaggedError"]'(node) {
+      context.report({ node, message: "Write the error class in the service file. The service raises it, and the router turns it into an answer." })
+    }
+  }
+})
+
 const repoHasNoError = rule("A repository has no expected error.", (context) => ({
-  'MemberExpression[object.name="Schema"][property.name="TaggedError"]'(node) {
-    context.report({ node, message: "A repository has no expected error. The service raises it." })
-  },
   "YieldExpression > NewExpression"(node) {
     context.report({ node, message: "A repository does not fail with an expected error. Return the row or `undefined`." })
   }
@@ -294,25 +332,111 @@ const thirdPartyRequest = rule("A request to a third-party service is in its own
 })
 
 const fileName = rule("Each source file has its fixed name.", (context) => {
-  const file = path(context)
-  const feature = /^src\/([a-z0-9-]+)\/([a-z0-9-]+)\.(routes|service|repo)\.ts$/.exec(file)
-  const module = /^src\/[a-z0-9-]+\/([A-Z][A-Za-z0-9]*)\.ts$/.exec(file)
+  const { kind, className } = kindOf(context)
   let hasClass = false
   return {
     ClassDeclaration(node) {
-      if (module && node.id?.name === module[1] && extendsContextService(node)) hasClass = true
+      if (node.id?.name === className && extendsContextService(node)) hasClass = true
     },
     "Program:exit"(node) {
-      if (/^src\/(index|runtime)\.ts$/.test(file) || file === "src/db/schema.ts") return
-      if (feature && feature[1] === feature[2]) return
-      if (module && hasClass) return
-      const message = module
-        ? `\`${module[1]}.ts\` must have the class \`${module[1]}\` that extends \`Context.Service\`.`
-        : "A source file is `src/<feature>/<feature>.routes.ts`, `.service.ts` or `.repo.ts`, or `src/<name>/<Class>.ts` for the module of one third-party service."
-      context.report({ node, message })
+      if (kind === "module" && !hasClass) {
+        context.report({ node, message: `\`${className}.ts\` must have the class \`${className}\` that extends \`Context.Service\`.` })
+      }
+      if (kind === "other") {
+        context.report({ node, message: "A source file is `src/<feature>/<feature>.routes.ts`, `.service.ts` or `.repo.ts`, or `src/<name>/<Class>.ts` for the module of one third-party service." })
+      }
     }
   }
 })
+
+const importsByLayer = rule("Each kind of file imports only what its layer permits.", (context) => {
+  const { kind, feature } = kindOf(context)
+  const can = CAN_IMPORT[kind]
+  if (!can) return {}
+  return {
+    ImportDeclaration(node) {
+      const source = node.source.value
+      if (!can(source, feature)) {
+        context.report({ node, message: `A ${kind} file cannot import "${source}". A router calls only its service. A service calls repositories, services and third-party modules. Only a repository uses the database.` })
+        return
+      }
+      const typeOnly = node.importKind === "type" || node.specifiers.every((specifier) => specifier.importKind === "type")
+      if (kind === "service" && source === "../db/schema" && !typeOnly) {
+        context.report({ node, message: "A service imports only row types from the schema: `import type { ... }`." })
+      }
+    }
+  }
+})
+
+const onlyJsonAnswers = rule("A route answers only with c.json.", (context) => {
+  const report = (node) => context.report({ node, message: "A route answers only with `c.json(body, status)`." })
+  return {
+    'CallExpression[callee.object.name="c"][callee.property.name=/^(text|html|body|redirect|newResponse|render)$/]': report,
+    'NewExpression[callee.name="Response"]': report
+  }
+})
+
+const oneRunPerHandler = rule("A handler runs one service method and awaits nothing else.", (context) => {
+  const runs = new Map()
+  return {
+    AwaitExpression(node) {
+      if (!isRun(node.argument)) context.report({ node, message: "A handler awaits only `c.var.run(...)`." })
+    },
+    CallExpression(node) {
+      if (!isRun(node)) return
+      const handler = [...ancestors(context, node)].reverse().find(isFunction)
+      runs.set(handler, (runs.get(handler) ?? 0) + 1)
+      if (runs.get(handler) === 2) {
+        context.report({ node, message: "A handler runs one service method. Put the two calls in one service method." })
+      }
+    }
+  }
+})
+
+const onlyCatchTag = rule("Only Effect.catchTag catches an error.", (context) => ({
+  MemberExpression(node) {
+    if (node.object?.name === "Effect" && CATCH_ALL.test(node.property?.name ?? "")) {
+      context.report({ node, message: `\`Effect.${node.property.name}\` catches a defect or each error. Catch only a named expected error, with \`Effect.catchTag\`.` })
+    }
+  }
+}))
+
+const thirdPartyErrorFields = rule("The error of a third-party service has the fields retryable and cause.", (context) => kindOf(context).kind !== "module" ? {} : {
+  CallExpression(node) {
+    const inner = node.callee
+    if (inner?.type !== "CallExpression" || !isMember(inner.callee, "Schema", "TaggedError")) return
+    const fields = node.arguments[1]
+    const names = fields?.type === "ObjectExpression" ? fields.properties.map((property) => property.key?.name) : []
+    for (const needed of ["retryable", "cause"]) {
+      if (!names.includes(needed)) {
+        context.report({ node, message: `The error of a third-party service needs the field \`${needed}\`.` })
+      }
+    }
+  }
+})
+
+const classHasLayers = rule("A service class has its layers.", (context) => {
+  const kind = kindOf(context).kind
+  const needed = { service: ["layerNoDeps", "layer"], repo: ["layer"], module: ["layer"] }[kind]
+  if (!needed) return {}
+  return {
+    ClassDeclaration(node) {
+      if (!extendsContextService(node)) return
+      const statics = node.body.body.filter((member) => member.static).map((member) => member.key?.name)
+      for (const name of needed) {
+        if (!statics.includes(name)) context.report({ node, message: `The class needs \`static readonly ${name}\`.` })
+      }
+    }
+  }
+})
+
+const settingsInTheLayer = rule("A setting is read in the layer, before the methods.", (context) => ({
+  'MemberExpression[object.name="Config"]'(node) {
+    const inMethod = ancestors(context, node).some((a) =>
+      a.type === "CallExpression" && a.callee.type === "CallExpression" && isMember(a.callee.callee, "Effect", "fn"))
+    if (inMethod) context.report({ node, message: "Read a setting in the layer, before the methods, not inside a method." })
+  }
+}))
 
 export default {
   meta: { name: "backend" },
@@ -336,6 +460,14 @@ export default {
     "transaction-only-in-atomic": transactionOnlyInAtomic,
     "atomic-steps-call-repositories": atomicStepsCallRepositories,
     "third-party-request": thirdPartyRequest,
-    "file-name": fileName
+    "file-name": fileName,
+    "imports-by-layer": importsByLayer,
+    "only-json-answers": onlyJsonAnswers,
+    "one-run-per-handler": oneRunPerHandler,
+    "only-catch-tag": onlyCatchTag,
+    "third-party-error-fields": thirdPartyErrorFields,
+    "class-has-layers": classHasLayers,
+    "settings-in-the-layer": settingsInTheLayer,
+    "error-class-in-service-file": errorClassInServiceFile
   }
 }

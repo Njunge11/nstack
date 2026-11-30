@@ -650,3 +650,26 @@ New rule in the skill: the module of a third-party service is `src/<name>/<Class
 `pnpm check` takes about 3 seconds on the reference server.
 
 Eval run with the new rules (2026-11-30, 422 s, 3 runs for each arm, graders `lint-pass` and `effect-pass` in each case): m01 with the plugin 1.00, 1.00, 1.00 (17 to 21 turns); without 1.00, 1.00, 1.00 (20 to 35 turns). m02 with the plugin 1.00, 1.00, 1.00 (16 to 27 turns); without 0.90, 0.83, 0.07 (29 to 64 turns; the 0.07 run did not reach a passing check in its turn limit).
+
+### More rules of `mobile-backend` held by the check (2026-11-30)
+
+Question: which other rules of the skill can a tool hold without a hack? Each rule below refused its fault in a test, and the clean code passes. The plugin now has 28 rules.
+
+- `json-has-status`: the status of `c.json` is a number, not a variable.
+- `only-json-answers`: a route answers only with `c.json` (no `c.text`, `c.html`, `c.redirect`, `new Response`).
+- `one-run-per-handler`: a handler has one `c.var.run`, and it awaits nothing else.
+- `imports-by-layer`: an allow list of imports for each kind of file (router, service, repository, third-party module). It replaces the two lists of refused imports. It also holds: only `sValidator`, a service imports only row types, tables only in `src/db/schema.ts`.
+- `only-catch-tag`: `Effect.catchDefect`, `Effect.ignore` and 13 more functions that catch a defect or each error are refused.
+- `third-party-error-fields`: the error of a third-party service has `retryable` and `cause`.
+- `class-has-layers`: a service has `layerNoDeps` and `layer`; a repository and a third-party module have `layer`.
+- `settings-in-the-layer`: `Config` is not read inside a method.
+- `error-class-in-service-file`: a `Schema.TaggedError` class is in a service file or in a third-party module.
+- The Effect check refuses each unstable or experimental Effect API (`unstableApiUsage` and `experimentalApiUsage` as errors), except the two calls of the plumbing: `@effect/sql-pg/PgClient#layer` and `@effect/platform-cloudflare/CloudflareTracer#layer`. So `HttpApi` and `effect/sql` are refused. Before, the two rules were off for the whole project.
+
+Why Hono and not `HttpApi`: each of the 14 `http-api` files of `effect` 4.1.7 has the tag `@stability unstable` ("Breaking changes may happen between versions"). The Postgres layer has the same tag, but Drizzle's Effect driver needs it, it is one call in one plumbing file, and the versions are pinned.
+
+The type check already holds: `new Hono()` with no `AppEnv`, a schema that is not made with `Schema.toStandardSchemaV1`, a status that is not a valid HTTP status.
+
+Rejected as hacks: a param decoded with `Schema.Number` (a rule would guess from schema names), "the same error conversion written one time", "no business rule", a service layer that is not in the live layer.
+
+Eval run with the 28 rules (2026-11-30, 385 s, 3 runs for each arm): m01 with the plugin 1.00, 1.00, 1.00 (17 to 18 turns); without 1.00, 1.00, 1.00 (25 to 38 turns). m02 with the plugin 1.00, 1.00, 1.00 (22 to 24 turns); without 0.97, 1.00, 1.00 (54 to 56 turns). The check now holds these two cases with no skill: its messages tell the agent what to write. With the skill the agent needs about half the turns.

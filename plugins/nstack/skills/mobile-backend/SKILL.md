@@ -62,8 +62,9 @@ The rules:
 - Chain each route on one `new Hono<AppEnv<TheService>>()`. Write each handler inline.
 - Check each input (`param`, `query`, `json`) with `sValidator` and a schema made with `Schema.toStandardSchemaV1`. A `param` or a `query` value is a string: decode a number with `Schema.FiniteFromString`.
 - `c.var.run` is the only way to run an Effect. Never call `Effect.runPromise`, `Effect.runSync` or `ManagedRuntime.make`.
-- A router has no business rule, no query, no `Db`, no repository and no transaction.
-- Never use `c.notFound()`. Never return `c.json(body)` with no status.
+- A router has no business rule, no query, no `Db`, no repository and no transaction. It imports only `hono`, `@hono/standard-validator`, `effect`, the type `AppEnv` and its own service.
+- A handler runs one service method. It awaits only `c.var.run(...)`.
+- A route answers only with `c.json(body, status)`, with the status as a number. Never `c.notFound()`, `c.text`, `c.html`, `c.redirect` or `new Response`.
 - `c.var.run` takes only an Effect that has no error left. The type check refuses a route that does not turn each expected error into a value.
 - Read an input only with `c.req.valid(...)`. Never `c.req.json()`, `c.req.param()` or `c.req.query()`.
 - When two routes turn the same expected error into the same value, write that one time as a function at the top of the file.
@@ -100,7 +101,8 @@ export const todos = new Hono<AppEnv<TodoService>>()
 - Each business rule is in a service method. A rule is never in a router and never in a repository.
 - A method returns data, or it fails with an expected error. See part 5.
 - `layerNoDeps` builds the service. `layer` is `layerNoDeps` with the layers of its repositories and services.
-- A service never imports `Db`, `drizzle-orm`, `hono` or a table of `src/db/schema.ts`. It imports only the row types.
+- A service imports only `effect`, repositories, other services, third-party modules, and row types from `src/db/schema.ts` with `import type`. It never imports `Db`, `drizzle-orm`, `hono` or a table.
+- The class has `static readonly layerNoDeps` and `static readonly layer`.
 - Read a setting in the layer, before the methods: `yield* Config.String("NAME")`. A secret is `yield* Config.Redacted("NAME")`. Never read `c.env` or `process.env`.
 - Write a log with `Effect.logInfo`, `Effect.logWarning` or `Effect.logError`, with the data as an object in the second argument. Never `console.log`.
 
@@ -140,7 +142,7 @@ export class TodoService extends Context.Service<TodoService, {
 - Each method is `Effect.fn("TodoRepo.<method>")(function*(...) { ... })`.
 - A method runs queries and returns rows. A read of one row returns the row or `undefined`.
 - A repository has no business rule, no check of the input, no expected error and no call to a third-party service.
-- A repository is the only place that imports `Db`, `drizzle-orm` or a table.
+- A repository is the only place that imports `Db`, `drizzle-orm` or a table. It imports only `effect`, `drizzle-orm`, `Db` and the schema.
 - A row type comes from the table: `typeof todos.$inferSelect`. Never write a row type by hand.
 
 ```ts
@@ -251,11 +253,12 @@ export class TodoNotFound extends Schema.TaggedError<TodoNotFound>()("TodoNotFou
 **A defect.**
 
 - Do not catch a defect. The client gets a 500.
+- Catch an error only with `Effect.catchTag`. Never `Effect.catch`, `Effect.catchDefect`, `Effect.catchCause`, `Effect.ignore`, `Effect.option`, `Effect.result`, `Effect.exit`, `Effect.sandbox` or `Effect.orElseSucceed`.
 - A fault of the database becomes a defect with `Effect.orDie`, in the repository.
 
 **An error of a third-party service.**
 
-- Each third-party service has one module: the file `src/<name>/<Class>.ts`, for example `src/notify/Notifier.ts`. It is a `Context.Service` class with its own `Schema.TaggedError`. No router, service or repository calls `fetch`. That error has the fields `retryable: Schema.Boolean` and `cause: Schema.optional(Schema.Defect())`.
+- Each third-party service has one module: the file `src/<name>/<Class>.ts`, for example `src/notify/Notifier.ts`. It is a `Context.Service` class with its own `Schema.TaggedError`. No router, service or repository calls `fetch`. The module imports only `effect`. That error has the fields `retryable: Schema.Boolean` and `cause: Schema.optional(Schema.Defect())`.
 - Make the request with `Effect.tryPromise`. Pass `signal` to `fetch`. The `catch` function returns the tagged error.
 - Each try has a time limit: `Effect.timeoutOrElse`.
 - Retry with this schedule. It retries a maximum of 3 times, and only when `retryable` is true.
@@ -349,7 +352,7 @@ const makeTodoHelpers = (repo: TodoRepo["Service"]) => ({
 
 Only the Effect layer builds a service, with `TodoService.of({ ... })`.
 
-**The others**: an `else` after a `return`, a nested ternary, `console.log`, `throw`, `try`, `new Error`, the `sql` import, `db.execute`, a query inside a loop, an import that the layers do not permit, and a comment that turns off a check (`oxlint-disable`, `@ts-expect-error`, `@ts-ignore`).
+**The others**: an `else` after a `return`, a nested ternary, `console.log`, `throw`, `try`, `new Error`, the `sql` import, `db.execute`, a query inside a loop, an import that the layers do not permit, an unstable Effect API (for example `HttpApi` or `effect/sql`), and a comment that turns off a check (`oxlint-disable`, `@ts-expect-error`, `@ts-ignore`).
 
 ## Review checklist
 
