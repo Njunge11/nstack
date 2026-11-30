@@ -4,6 +4,14 @@
 
 nstack is a Claude Code plugin that turns a spec into tested, reviewed pull requests. You write the spec. nstack splits it into checklists, builds each checklist test-first, reviews the diff against fixed standards, and opens the PR. The name comes from the factory tool: a nstack guides the work so two builders produce the same part.
 
+## Two parts
+
+The skills are in three folders of the plugin. Each skill loads with `/nstack:<skill>`, from each folder.
+
+- `web/`: the skills for the Next.js + tRPC + Drizzle stack, and the spec-to-PR pipeline.
+- `mobile/`: the skills for an Expo app with a Hono, Effect and Drizzle backend on Cloudflare Workers.
+- `skills/`: the tools that build nstack itself (`skill-audit`, `eval-standards`).
+
 ## nstack is opinionated
 
 nstack ships one code structure and one set of rules. The `web-structure` skill owns where every file lives, and the standards skills own how each layer is written. The rules win over the code in the repo — existing code is never a precedent.

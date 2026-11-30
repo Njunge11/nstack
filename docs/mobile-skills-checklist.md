@@ -547,7 +547,7 @@ Not in the skill, because it is not proved: an in-process PostgreSQL (`@effect/s
 
 ## The general testing skill: `test-standards` (2026-11-30)
 
-The rules of a good test are the same in each stack. They are in one skill, `plugins/nstack/skills/test-standards/SKILL.md`. A stack test skill adds only its setup.
+The rules of a good test are the same in each stack. They are in one skill, `plugins/nstack/mobile/test-standards/SKILL.md`. A stack test skill adds only its setup.
 
 Sources, read on 2026-11-30: chapters 11 to 14 in full, with the code examples of chapters 12 and 13 (2 snippets, 12-1 and 12-8, are cut by the converter), and the one page of the Test Desiderata (its linked videos and papers are not read):
 
@@ -702,3 +702,28 @@ Result of the three cases for `eval-standards` (`b42`, `b43`, `b44`; Opus, 18 ru
 Each rule of the skill has one home now. Removed: 23 rules that were written 2 to 4 times, 5 sentences that explain and do not instruct, review item 7 (the lint refuses a third-party call inside `repo.atomic`), and the instruction to read `node_modules/effect/AGENTS.md` (a file of the Effect package: an update can change it, and a skill has no references). Added: review item 11, an expected failure raised with `Effect.die` (the check passes it). The skill went from 2,450 words to 2,177.
 
 Result of the mobile suite on the shorter skill (Opus, 30 runs, 345 s), against the run before the change: with the plugin 1.00 in 15 of 15 runs (before: 15 of 15), and the skill fired in 12 of 12. Build time with the plugin: `m01` 59 to 65 s (before: 65 to 67), `m02` 97 to 122 s (before: 89 to 112). Without the plugin: `m01` 103 to 117 s, `m02` 192 to 259 s, and `m04` 1.00, 0.71, 0.71 (the review missed the `Effect.die` fault in 2 of 3 runs). The removed text changed no score and no build time.
+
+## Decision of 2026-12-01: six mobile skills, and the plugin has a web part and a mobile part
+
+The user's word. This replaces the list of 6 skills of step 2 and the plan of one shared skill for each topic.
+
+The mobile skills:
+
+1. `mobile-ui`
+2. `mobile-backend`
+3. `mobile-agent`
+4. `mobile-tests`
+5. `mobile-review`
+6. `mobile-ci`
+
+The plugin stays one plugin. Its skills are in three folders, and `plugin.json` names the two new ones in `skills`:
+
+- `plugins/nstack/web/`: the 30 skills of the web stack and its pipeline.
+- `plugins/nstack/mobile/`: `mobile-backend`, and `test-standards` (the base of `mobile-tests`).
+- `plugins/nstack/skills/`: `skill-audit` and `eval-standards`, the tools that build nstack.
+
+Source: Claude Code "Plugins reference": the key `skills` is a "Path, or array of paths" of "Directories to scan for skills", and it "Adds to the default `skills/` scan". Proved by a run on 2026-12-01: one eval case for each folder (`c03-fires-backend-procedure`, `m03-review-rule-in-wrong-layer`, `b44-eval-grader-for-a-file`); each skill loaded and fired under its old name, `nstack:<skill>`.
+
+The six empty folders of the first plan are removed: `cloudflare-agent`, `mobile-e2e-tests`, `mobile-scaffold-repo`, `mobile-standards`, `mobile-structure`, `mobile-wiring`.
+
+A first draft of `mobile-ui` exists as a page, not in the repo. Its client, queries, mutation and error function pass the type check against the reference server.

@@ -8,7 +8,7 @@
     {
       "name": "nstack",
       "source": "./plugins/nstack",
-      "description": "Spec-to-PR TDD pipeline + backend/frontend standards for the Next.js + tRPC + Drizzle stack."
+      "description": "Web: a spec-to-PR TDD pipeline plus backend and frontend standards for the Next.js + tRPC + Drizzle stack. Mobile: standards for an Expo app with a Hono, Effect and Drizzle backend on Cloudflare Workers."
     }
   ]
 }

@@ -14,7 +14,7 @@ Audit one skill at a time, fix every failure, and prove the result with a re-aud
 
 The skill under audit is the folder at `$ARGUMENTS`. If you did not get a path, ask the developer which skill to audit.
 
-Read the skill's `SKILL.md` and every file in its folder (`references/`, `scripts/`, `assets/`). Then find every consumer: grep the plugin's `skills/`, `agents/`, and `commands/` for the skill's name. A consumer is anything that loads the skill or names it.
+Read the skill's `SKILL.md` and every file in its folder (`references/`, `scripts/`, `assets/`). Then find every consumer: grep the plugin's `web/`, `mobile/`, `skills/`, `agents/`, and `commands/` for the skill's name. A consumer is anything that loads the skill or names it.
 
 ### Step 2: Classify the skill
 
