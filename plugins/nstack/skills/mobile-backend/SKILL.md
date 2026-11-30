@@ -20,7 +20,9 @@ Read `node_modules/effect/AGENTS.md` completely before you write Effect code. Th
 
 ## The check
 
-Run `pnpm check` before you say that the work is done. It runs the type check, the lint, and the scans for unused code and copied code. It must exit with 0.
+Run `pnpm check` before you say that the work is done. It runs the type check, the Effect check, the lint, and the scans for unused code and copied code. It must exit with 0.
+
+`pnpm check` refuses code that breaks a rule of this skill, and its message says what to write. The review checklist at the end has the rules that it cannot check.
 
 - Fix each finding in the code.
 - Never turn off a rule. Never add a disable comment. Never change a limit.
@@ -35,7 +37,10 @@ src/db/schema.ts                     each table
 src/<feature>/<feature>.routes.ts    the router
 src/<feature>/<feature>.service.ts   the service and its expected errors
 src/<feature>/<feature>.repo.ts      the repository
+src/<name>/<Class>.ts                the module of one third-party service, with the name of its class
 ```
+
+No other file is in `src`.
 
 - A router calls only its service.
 - A service calls repositories and other services.
@@ -59,6 +64,8 @@ The rules:
 - `c.var.run` is the only way to run an Effect. Never call `Effect.runPromise`, `Effect.runSync` or `ManagedRuntime.make`.
 - A router has no business rule, no query, no `Db`, no repository and no transaction.
 - Never use `c.notFound()`. Never return `c.json(body)` with no status.
+- `c.var.run` takes only an Effect that has no error left. The type check refuses a route that does not turn each expected error into a value.
+- Read an input only with `c.req.valid(...)`. Never `c.req.json()`, `c.req.param()` or `c.req.query()`.
 - When two routes turn the same expected error into the same value, write that one time as a function at the top of the file.
 
 ```ts
@@ -248,7 +255,7 @@ export class TodoNotFound extends Schema.TaggedError<TodoNotFound>()("TodoNotFou
 
 **An error of a third-party service.**
 
-- Each third-party service has one module: a `Context.Service` class with its own `Schema.TaggedError`. That error has the fields `retryable: Schema.Boolean` and `cause: Schema.optional(Schema.Defect())`.
+- Each third-party service has one module: the file `src/<name>/<Class>.ts`, for example `src/notify/Notifier.ts`. It is a `Context.Service` class with its own `Schema.TaggedError`. No router, service or repository calls `fetch`. That error has the fields `retryable: Schema.Boolean` and `cause: Schema.optional(Schema.Defect())`.
 - Make the request with `Effect.tryPromise`. Pass `signal` to `fetch`. The `catch` function returns the tagged error.
 - Each try has a time limit: `Effect.timeoutOrElse`.
 - Retry with this schedule. It retries a maximum of 3 times, and only when `retryable` is true.
@@ -342,30 +349,20 @@ const makeTodoHelpers = (repo: TodoRepo["Service"]) => ({
 
 Only the Effect layer builds a service, with `TodoService.of({ ... })`.
 
-**The others**: an `else` after a `return`, a nested ternary, `console.log`, `throw`, `try`, the `sql` import, `db.execute`, a query inside a loop, and an import that the layers do not permit.
+**The others**: an `else` after a `return`, a nested ternary, `console.log`, `throw`, `try`, `new Error`, the `sql` import, `db.execute`, a query inside a loop, an import that the layers do not permit, and a comment that turns off a check (`oxlint-disable`, `@ts-expect-error`, `@ts-ignore`).
 
 ## Review checklist
 
-`pnpm check` holds the rules of part 6 and the imports between the layers. Check these items by hand. Reject the change if an item is true.
+`pnpm check` holds each other rule of this skill. It cannot check these items. Check them by hand. Reject the change if an item is true.
 
-1. `pnpm check` does not exit with 0, or the change turns off a rule, adds a disable comment or changes a limit.
-2. A router has a business rule: a condition on data that is not the conversion of a result to an answer.
-3. A handler runs an Effect in a way that is not `c.var.run(...)`.
-4. A route reads an input that has no `sValidator` check.
-5. A `c.json(...)` has no status, or a route uses `c.notFound()`.
-6. A route is not chained on the one Hono app of the router, or a handler is a function in another file.
-7. An expected error of a service method has no `Effect.catchTag` in the route that calls the method.
-8. A service or a repository is not a `Context.Service` class, or a method is not made with `Effect.fn("<Class>.<method>")`.
-9. A repository has a business rule, a check of the input or an expected error.
-10. A query is wrapped in `Effect.promise` or `Effect.tryPromise`, or it does not end with `Effect.orDie`.
-11. A row type is written by hand.
-12. Two or more writes that belong together are not in one `repo.atomic(...)`.
-13. Code calls `db.transaction` outside the `atomic` method, or passes a `tx` value.
-14. A call to a third-party service is inside the steps of `repo.atomic(...)`.
-15. A method runs a query one time for each item, in a way that the lint did not find.
-16. An expected error is not a `Schema.TaggedError` class.
-17. A request to a third-party service has no tagged error, no `signal`, no time limit or no retry schedule.
-18. Code reads `c.env` or `process.env` for a setting, or a secret is not `Config.Redacted`.
-19. The change edits `src/runtime.ts` or `src/db/Db.ts`, or it adds a second runtime or a second database client.
-20. The service layer of a new feature is not in the live layer of `src/index.ts`, or its router is not mounted there.
-21. A file of a feature has a name that is not `<feature>.routes.ts`, `<feature>.service.ts` or `<feature>.repo.ts`.
+1. `pnpm check` does not exit with 0.
+2. The change turns off a check for a whole file (`/* oxlint-disable */`), changes a limit, or removes a rule from `.oxlintrc.json` or `tsconfig.json`.
+3. A router has a business rule: a condition on data that is not the conversion of a result to an answer.
+4. A repository has a business rule or a check of the input.
+5. A row type is written by hand.
+6. Two or more writes that belong together are not in one `repo.atomic(...)`.
+7. The steps of `repo.atomic(...)` call a method that calls a third-party service.
+8. A method runs a query one time for each item, in a way that `pnpm check` did not find.
+9. A secret is not read with `Config.Redacted`.
+10. The change edits `src/runtime.ts` or `src/db/Db.ts`.
+11. The service layer of a new feature is not in the live layer of `src/index.ts`.

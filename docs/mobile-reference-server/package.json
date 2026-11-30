@@ -9,11 +9,12 @@
     "lint": "oxlint --deny-warnings src",
     "unused": "knip",
     "copies": "jscpd",
-    "check": "pnpm typecheck && pnpm lint && pnpm unused && pnpm copies",
+    "check": "pnpm typecheck && pnpm effect && pnpm lint && pnpm unused && pnpm copies",
     "secrets": "gitleaks dir . --no-banner --redact",
     "postinstall": "wrangler types",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "effect": "effect-tsgo diagnostics --project tsconfig.json"
   },
   "dependencies": {
     "@effect/platform-cloudflare": "4.1.7",
@@ -24,6 +25,7 @@
     "hono": "4.13.23"
   },
   "devDependencies": {
+    "@effect/tsgo": "0.74.1",
     "@types/node": "^26.6.11",
     "drizzle-kit": "1.0.0-rc.6",
     "eslint-plugin-sonarjs": "4.2.3",

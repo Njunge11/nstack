@@ -41,19 +41,67 @@
     ],
     "backend/no-factory-function": "error",
     "backend/no-query-in-loop": "error",
-    "backend/no-raw-sql": "error"
+    "backend/no-raw-sql": "error",
+    "backend/no-disable-comment": "error",
+    "backend/effect-fn-name": "error",
+    "backend/json-has-status": "error",
+    "backend/transaction-only-in-atomic": "error",
+    "backend/atomic-steps-call-repositories": "error",
+    "backend/third-party-request": "error",
+    "backend/file-name": "error"
   },
   "overrides": [
     {
       "files": [
         "src/**/*.ts"
       ],
-      "rules": {
-        "backend/no-throw": "error"
-      },
       "excludeFiles": [
         "src/runtime.ts"
-      ]
+      ],
+      "rules": {
+        "backend/no-throw": "error",
+        "backend/no-plain-error": "error",
+        "backend/no-effect-run": "error",
+        "backend/no-env-read": "error"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.ts"
+      ],
+      "excludeFiles": [
+        "src/db/Db.ts"
+      ],
+      "rules": {
+        "backend/one-database-client": "error"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.routes.ts"
+      ],
+      "rules": {
+        "backend/no-raw-input": "error",
+        "backend/routes-are-chained": "error"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.service.ts",
+        "src/**/*.repo.ts"
+      ],
+      "rules": {
+        "backend/service-is-a-class": "error"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.repo.ts"
+      ],
+      "rules": {
+        "backend/repo-has-no-error": "error",
+        "backend/query-ends-with-or-die": "error"
+      }
     },
     {
       "files": [

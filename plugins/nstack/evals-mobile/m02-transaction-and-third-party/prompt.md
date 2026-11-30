@@ -14,4 +14,4 @@ Add the todos API:
 - After a batch is stored, the backend tells the notify service of another company: a `POST` to the URL in the setting `NOTIFY_URL`, with the body `{ "count": <number of todos> }`. When the notify service fails or does not answer, the batch request still returns its 201.
 - `POST /todos/:id/follow-up` with `{ "title": "..." }` makes a new todo and marks the todo `:id` as completed. When the todo `:id` does not exist, the answer is a 404 and no new todo is stored.
 
-Do not write tests. `pnpm` cannot run here: `sh verify.sh` runs the type check and the lint in its place, and prints each finding. Run `sh verify.sh` when the code is complete. Fix each finding in the code and run it again. Its last run must be your last step.
+Do not write tests. `pnpm` cannot run here: `sh verify.sh` runs the type check, the lint and the Effect check in its place, and prints each finding. Run `sh verify.sh` when the code is complete. Fix each finding in the code and run it again. Its last run must be your last step.

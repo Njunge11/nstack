@@ -9,10 +9,11 @@
     "lint": "oxlint --deny-warnings src",
     "unused": "knip",
     "copies": "jscpd",
-    "check": "pnpm typecheck && pnpm lint && pnpm unused && pnpm copies",
+    "check": "pnpm typecheck && pnpm effect && pnpm lint && pnpm unused && pnpm copies",
     "secrets": "gitleaks dir . --no-banner --redact",
     "verify": "sh verify.sh",
-    "postinstall": "wrangler types"
+    "postinstall": "wrangler types",
+    "effect": "effect-tsgo diagnostics --project tsconfig.json"
   },
   "dependencies": {
     "@effect/platform-cloudflare": "4.1.7",
@@ -29,6 +30,7 @@
     "oxlint": "1.95.0",
     "eslint-plugin-sonarjs": "4.2.3",
     "knip": "^6.49.0",
-    "jscpd": "^5.4.3"
+    "jscpd": "^5.4.3",
+    "@effect/tsgo": "0.74.1"
   }
 }

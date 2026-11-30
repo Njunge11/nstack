@@ -13,4 +13,4 @@ Add the todos API:
 - `GET /todos/:id` returns the todo, or a 404 when it does not exist.
 - `POST /todos` with `{ "title": "..." }` makes a todo and returns it with a 201. An empty title is a 400.
 
-Do not write tests. `pnpm` cannot run here: `sh verify.sh` runs the type check and the lint in its place, and prints each finding. Run `sh verify.sh` when the code is complete. Fix each finding in the code and run it again. Its last run must be your last step.
+Do not write tests. `pnpm` cannot run here: `sh verify.sh` runs the type check, the lint and the Effect check in its place, and prints each finding. Run `sh verify.sh` when the code is complete. Fix each finding in the code and run it again. Its last run must be your last step.

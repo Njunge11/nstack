@@ -629,3 +629,24 @@ Sources: the oxlint docs ("JS Plugins", "Writing JS Plugins"), the pnpm docs (`a
 - A private repo `mobile-reference-ci-proof` exists on GitHub from a proof try. It is not needed.
 
 - **Eval run after the tests were removed from the fixture (2026-11-30, 350 s, 3 runs for each arm):** m01 with the plugin 1.00, 1.00, 1.00; without 1.00, 1.00, 1.00 (the lint holds this case). m02 with the plugin 1.00, 1.00, 1.00; without 0.82, 0.82, 0.75 (each run fails the third-party module and the Effect log; one run fails "the transaction is in the repository").
+
+### The review checklist of `mobile-backend` made deterministic (2026-11-30)
+
+Question: which of the 21 review items can a tool hold? Method: read the official tools, then test each item with one fault in the reference code. Sources: the Effect Language Service for TypeScript 7 (`Effect-TS/tsgo`, 155 rules), the oxlint docs ("JS Plugins"), the knip docs.
+
+Result: 11 items fully, 6 partly, 4 not. The review checklist of the skill now has only the 11 things that no tool can check.
+
+What holds what, each proved by a fault that the tool refused while the clean code passed:
+
+- **The type check.** `c.var.run` takes only an Effect with no error left (`Effect.Effect<A, never, R>` in `src/runtime.ts`): a route that does not handle an expected error does not compile. `c.req.valid` with no validator does not compile (Hono).
+- **The Effect check** (`@effect/tsgo` 0.74.1, `pnpm effect`, 0.7 s): `preferSchemaTaggedError`, `extendsNativeError`, `globalErrorInEffectFailure`, `globalErrorInEffectCatch`, `processEnv`, `processEnvInEffect`, `serviceNotAsClass`, `runEffectInsideEffect`, `strictEffectProvide`, as errors. Off: `experimentalApiUsage` and `unstableApiUsage` (the tracer and the Postgres layer of the plumbing use such APIs on purpose) and `schemaClassMissingBrand`.
+- **The custom rules** (`lint-rules/plugin.mjs`, 20 rules in all): `no-disable-comment`, `no-effect-run`, `no-env-read`, `no-plain-error`, `one-database-client`, `no-raw-input`, `json-has-status`, `routes-are-chained`, `effect-fn-name`, `service-is-a-class`, `repo-has-no-error`, `query-ends-with-or-die`, `transaction-only-in-atomic`, `atomic-steps-call-repositories`, `third-party-request`, `file-name`, and the four rules from before.
+- **knip and the unused-import rule**: a router that nothing mounts.
+
+What no tool holds (the checklist of the skill): a comment that turns off a whole file (it turns off the rule also, and oxlint has no option against it), a changed limit, a business rule in a router or a repository, a row type written by hand, writes that belong together, a third-party call that another method hides inside the steps of `repo.atomic`, an N+1 that the lint did not find, a secret that is not `Config.Redacted`, an edit of the plumbing files, a service layer that is not in the live layer (the type check passes; it fails at the first request).
+
+New rule in the skill: the module of a third-party service is `src/<name>/<Class>.ts`, and no other file is in `src`. Before this, the skill gave no name for that file.
+
+`pnpm check` takes about 3 seconds on the reference server.
+
+Eval run with the new rules (2026-11-30, 422 s, 3 runs for each arm, graders `lint-pass` and `effect-pass` in each case): m01 with the plugin 1.00, 1.00, 1.00 (17 to 21 turns); without 1.00, 1.00, 1.00 (20 to 35 turns). m02 with the plugin 1.00, 1.00, 1.00 (16 to 27 turns); without 0.90, 0.83, 0.07 (29 to 64 turns; the 0.07 run did not reach a passing check in its turn limit).

@@ -4,7 +4,7 @@ import { createMiddleware } from "hono/factory"
 // `Env` is the global type that `wrangler types` writes to worker-configuration.d.ts.
 export type AppEnv<R> = {
   Bindings: Env
-  Variables: { run: <A, E>(effect: Effect.Effect<A, E, R>) => Promise<A> }
+  Variables: { run: <A>(effect: Effect.Effect<A, never, R>) => Promise<A> }
 }
 
 // The text settings of the Worker feed `Config`. A binding (an object) is not a setting.
