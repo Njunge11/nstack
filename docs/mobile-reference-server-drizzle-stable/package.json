@@ -1,0 +1,21 @@
+{
+  "name": "ref-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/standard-validator": "0.4.1",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.1.7",
+    "hono": "4.13.23",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "8.23.1",
+    "typescript": "7.0.2",
+    "wrangler": "^4.169.1"
+  }
+}

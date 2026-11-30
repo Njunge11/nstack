@@ -1,0 +1,110 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": [
+    "worker-configuration.d.ts",
+    "drizzle/**"
+  ],
+  "rules": {
+    "sonarjs/cognitive-complexity": [
+      "error",
+      5
+    ],
+    "eslint/max-depth": [
+      "error",
+      {
+        "max": 1
+      }
+    ],
+    "eslint/max-nested-callbacks": [
+      "error",
+      {
+        "max": 2
+      }
+    ],
+    "eslint/no-else-return": "error",
+    "eslint/no-lonely-if": "error",
+    "eslint/no-nested-ternary": "error",
+    "eslint/no-console": "error",
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "drizzle-orm",
+            "importNames": [
+              "sql"
+            ],
+            "message": "Use the query builder of Drizzle. Do not write SQL by hand."
+          }
+        ]
+      }
+    ],
+    "backend/no-factory-function": "error",
+    "backend/no-query-in-loop": "error",
+    "backend/no-raw-sql": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/**/*.ts"
+      ],
+      "rules": {
+        "backend/no-throw": "error"
+      },
+      "excludeFiles": [
+        "src/runtime.ts"
+      ]
+    },
+    {
+      "files": [
+        "src/**/*.routes.ts"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/*.repo",
+                  "**/db/*",
+                  "drizzle-orm",
+                  "drizzle-orm/*"
+                ],
+                "message": "A router calls only its service."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/**/*.service.ts"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/db/Db",
+                  "drizzle-orm",
+                  "drizzle-orm/*",
+                  "hono",
+                  "hono/*"
+                ],
+                "message": "A service calls repositories and other services. Only a repository uses the database."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "jsPlugins": [
+    "eslint-plugin-sonarjs",
+    "./lint-rules/plugin.mjs"
+  ]
+}

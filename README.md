@@ -27,6 +27,8 @@ Every skill loads on its own with `/nstack:<skill>`. This table shows which ones
 | `implementation-planner` | Yes — it writes `docs/<project>/`, and its checklists run the lanes above. |
 | `trpc-backend-tests` | Partly — the test-quality rules are structure-free; the harness setup expects tests in `features/**/{api,db}/__tests__/`. |
 | `e2e-tests` | Partly — the test-quality rules and the design check are structure-free; the setup expects the suite in `packages/e2e/` and the design source files in `docs/designs/`. |
+| `mobile-backend` | Yes — it names the files of a feature in a Cloudflare Worker with Hono, Effect and Drizzle: the router, the service and the repository. |
+| `test-standards` | No — the rules for a test, the same in each stack. |
 | `open-feature-pr` | No — branch, title, and body conventions only. |
 | `state-machines` | No — XState rules for the machine module, the server that moves it, and the React client that renders it. |
 | `skill-audit` | No — it audits skills, not your code. |

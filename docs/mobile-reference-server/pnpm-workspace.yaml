@@ -1,0 +1,6 @@
+# Build scripts of packages that pnpm may run (pnpm docs, "allowBuilds").
+allowBuilds:
+  esbuild: true
+  workerd: true
+  sharp: true
+  lefthook: true

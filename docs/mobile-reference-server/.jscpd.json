@@ -1,0 +1,10 @@
+{
+  "threshold": 3,
+  "reporters": [
+    "console"
+  ],
+  "path": [
+    "src"
+  ],
+  "gitignore": true
+}

@@ -1,0 +1,27 @@
+# The one check of every push to main (nstack open-feature-pr, Straight to main):
+# the type check, the lint, and the scans for unused code and copied code.
+# `pnpm install` brings each tool, so the job sets up Node and pnpm only.
+name: ci
+
+on:
+  push:
+    branches: [main]
+
+# No concurrency group: builders push from parallel worktrees, and each one
+# waits for the run of its own commit. A group for the branch with
+# cancel-in-progress made each push, and each re-run, cancel another
+# builder's run. Never add one to this workflow.
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check

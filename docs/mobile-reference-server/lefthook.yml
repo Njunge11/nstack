@@ -1,0 +1,13 @@
+# The git hooks of the repo, run by Lefthook (https://lefthook.dev).
+# `pnpm install` installs them. `LEFTHOOK=0` and `--no-verify` skip a hook:
+# never use them.
+
+# A commit: the type check, the lint, the scans for unused code and copied
+# code, then the scan for secrets. A job that fails stops the commit.
+pre-commit:
+  piped: true
+  jobs:
+    - name: check
+      run: pnpm check
+    - name: secrets
+      run: pnpm secrets

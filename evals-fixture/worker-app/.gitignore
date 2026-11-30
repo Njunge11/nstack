@@ -1,0 +1,5 @@
+node_modules
+.wrangler
+.eval
+worker-configuration.d.ts
+.base
