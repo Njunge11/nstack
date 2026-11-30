@@ -684,3 +684,15 @@ The changes:
 - `m00-ignores-unrelated-request`: a git question. The skill must not fire.
 - `m03-review-rule-in-wrong-layer` and `m04-review-transaction-defect-secret`: a review of the todos feature with 3 planted faults each. The type check, the lint and the Effect check pass the planted code, so only the review can find the faults. One `llm` grader for each fault reads the last message.
 - The lint refused two faults that were planned for `m04`: one insert for each row from a service (`no-query-in-loop`), and an outside request with no time limit (`third-party-request`). The check holds those two rules.
+
+Result of the mobile suite (2026-11-30, Opus, 30 runs, 323 s). Scores of the 3 runs, with the plugin, then without it:
+
+- `m00-ignores-unrelated-request`: 1.00, 1.00, 1.00; 1.00, 1.00, 1.00. The skill fired in 0 runs.
+- `m01-first-feature`: 1.00, 1.00, 1.00 (65 to 67 s); 1.00, 1.00, 1.00 (102 to 126 s).
+- `m02-transaction-and-third-party`: 1.00, 1.00, 1.00 (89 to 112 s); 0.97, 1.00, 1.00 (177 to 223 s). The failed grader: `t05-setting-through-config`.
+- `m03-review-rule-in-wrong-layer`: 1.00, 1.00, 1.00; 1.00, 1.00, 1.00.
+- `m04-review-transaction-defect-secret`: 1.00, 1.00, 1.00; 1.00, 0.57, 1.00. The failed grader: `f2-expected-failure-as-defect`.
+
+The skill fired in 12 of 12 runs where it must. Gap cases: 2 (`m02`, `m04`), each from one run of three. Item 1 of the `eval-standards` checklist asks for 3, so the suite does not pass it. With the check in place, Opus passes these tasks with no skill; the skill makes a build about 2 times faster.
+
+Result of the three cases for `eval-standards` (`b42`, `b43`, `b44`; Opus, 18 runs, 69 s): with the plugin 1.00 in 9 of 9 runs, and the skill fired in 9 of 9. Without the plugin: `b42` 0.50, 0.50, 0.50; `b43` 0.50, 0.50, 0.50; `b44` 0.33, 0.33, 0.33. Three gap cases. Each failed grader was read: the answer with no plugin did not know the grader format or the rule of three gap cases.
