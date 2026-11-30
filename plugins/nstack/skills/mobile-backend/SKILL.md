@@ -5,9 +5,7 @@ description: How backend code is written in a Cloudflare Worker with Hono, Effec
 
 # Backend
 
-This is how backend code is written. There is no other way.
-
-Read `node_modules/effect/AGENTS.md` completely before you write Effect code. This skill differs from that file in two places, and this skill wins: HTTP is Hono, never `HttpApi`. The database is Drizzle, never `Model.Class` and never an `effect/sql` query.
+HTTP is Hono, never `HttpApi`. The database is Drizzle, never `Model.Class` and never an `effect/sql` query.
 
 ## Words
 
@@ -20,9 +18,9 @@ Read `node_modules/effect/AGENTS.md` completely before you write Effect code. Th
 
 ## The check
 
-Run `pnpm check` before you say that the work is done. It runs the type check, the Effect check, the lint, and the scans for unused code and copied code. It must exit with 0.
+Run `pnpm check` before you say that the work is done. It must exit with 0.
 
-`pnpm check` refuses code that breaks a rule of this skill, and its message says what to write. The review checklist at the end has the rules that it cannot check.
+`pnpm check` refuses code that breaks a rule of this skill, and its message says what to write.
 
 - Fix each finding in the code.
 - Never turn off a rule. Never add a disable comment. Never change a limit.
@@ -42,20 +40,16 @@ src/<name>/<Class>.ts                the module of one third-party service, with
 
 No other file is in `src`.
 
-- A router calls only its service.
-- A service calls repositories and other services.
-- A repository calls only `Db`.
-
 A new feature adds two lines to `src/index.ts`: its service layer in the live layer, and `.route("/<feature>", <router>)` on the app.
 
 ## 1. The router
 
 A handler does these four steps, in this order, and nothing else:
 
-1. Read the checked input with `c.req.valid(...)`.
-2. Run one service method with `c.var.run(...)`.
-3. Turn each expected error of that method into a value with `Effect.catchTag`.
-4. Return `c.json(body, status)` with the status written out.
+1. Read the checked input with `c.req.valid(...)`. Never `c.req.json()`, `c.req.param()` or `c.req.query()`.
+2. Run one service method with `c.var.run(...)`. Await nothing else.
+3. Turn each expected error of that method into a value with `Effect.catchTag`. `c.var.run` takes only an Effect that has no error left.
+4. Return `c.json(body, status)` with the status as a number. Never `c.notFound()`, `c.text`, `c.html`, `c.redirect` or `new Response`.
 
 The rules:
 
@@ -63,10 +57,6 @@ The rules:
 - Check each input (`param`, `query`, `json`) with `sValidator` and a schema made with `Schema.toStandardSchemaV1`. A `param` or a `query` value is a string: decode a number with `Schema.FiniteFromString`.
 - `c.var.run` is the only way to run an Effect. Never call `Effect.runPromise`, `Effect.runSync` or `ManagedRuntime.make`.
 - A router has no business rule, no query, no `Db`, no repository and no transaction. It imports only `hono`, `@hono/standard-validator`, `effect`, the type `AppEnv` and its own service.
-- A handler runs one service method. It awaits only `c.var.run(...)`.
-- A route answers only with `c.json(body, status)`, with the status as a number. Never `c.notFound()`, `c.text`, `c.html`, `c.redirect` or `new Response`.
-- `c.var.run` takes only an Effect that has no error left. The type check refuses a route that does not turn each expected error into a value.
-- Read an input only with `c.req.valid(...)`. Never `c.req.json()`, `c.req.param()` or `c.req.query()`.
 - When two routes turn the same expected error into the same value, write that one time as a function at the top of the file.
 
 ```ts
@@ -98,11 +88,10 @@ export const todos = new Hono<AppEnv<TodoService>>()
 
 - A service is a class that extends `Context.Service`. Its id is its path: `"app/todos/TodoService"`.
 - Each method is `Effect.fn("TodoService.<method>")(function*(...) { ... })`.
-- Each business rule is in a service method. A rule is never in a router and never in a repository.
+- Each business rule is in a service method.
 - A method returns data, or it fails with an expected error. See part 5.
-- `layerNoDeps` builds the service. `layer` is `layerNoDeps` with the layers of its repositories and services.
 - A service imports only `effect`, repositories, other services, third-party modules, and row types from `src/db/schema.ts` with `import type`. It never imports `Db`, `drizzle-orm`, `hono` or a table.
-- The class has `static readonly layerNoDeps` and `static readonly layer`.
+- The class has `static readonly layerNoDeps`, which builds the service, and `static readonly layer`: `layerNoDeps` with the layers of its repositories and services.
 - Read a setting in the layer, before the methods: `yield* Config.String("NAME")`. A secret is `yield* Config.Redacted("NAME")`. Never read `c.env` or `process.env`.
 - Write a log with `Effect.logInfo`, `Effect.logWarning` or `Effect.logError`, with the data as an object in the second argument. Never `console.log`.
 
@@ -193,7 +182,6 @@ export class TodoRepo extends Context.Service<TodoRepo, {
 - Get the database with `const db = yield* Db` in the layer of the repository. Never make a client. Never import `pg`. Never call `drizzle(...)`.
 - A Drizzle query is an Effect. Run it with `yield*`. Never wrap it in `Effect.promise` or `Effect.tryPromise`.
 - End each query with `.pipe(Effect.orDie)`. A fault of the database is a defect.
-- Each table is in `src/db/schema.ts`.
 - Build each query with the query builder of Drizzle. Never import `sql`. Never call `db.execute`.
 
 **One query for many rows.** Never run a query one time for each item.
@@ -209,12 +197,11 @@ yield* repo.insertMany(titles)
 yield* db.select().from(todos).where(inArray(todos.id, ids)).pipe(Effect.orDie)
 ```
 
-**A transaction.** Two or more writes that belong together run in one transaction. If one write can succeed while the other fails, the data is wrong.
+**A transaction.** Two or more writes that belong together run in one transaction.
 
 - Each repository has the method `atomic`, written as in part 3. No other code calls `db.transaction`.
 - Write the steps as one service method. Write a second method that gives the steps to `repo.atomic`.
 - Each repository call inside the steps joins the transaction. Never pass a `tx` value.
-- When a step fails, the database undoes each write of the steps.
 - Never call a third-party service inside the steps. Call it after `repo.atomic` returns.
 
 ```ts
@@ -232,8 +219,6 @@ const followUp = Effect.fn("TodoService.followUp")((id: number, title: string) =
   repo.atomic(followUpSteps(id, title)))
 ```
 
-When the old todo does not exist, the method fails with `TodoNotFound`, and the database undoes the insert of the new todo.
-
 ## 5. Errors
 
 **An expected error.**
@@ -241,7 +226,7 @@ When the old todo does not exist, the method fails with `TodoNotFound`, and the 
 - It is a class made with `Schema.TaggedError`, in the service file. Never `Data.TaggedError`. Never a plain `Error`.
 - Only a service raises it: `return yield* new TodoNotFound({ id })`.
 - It is in the type of the method: `Effect.Effect<Todo, TodoNotFound>`.
-- Only the router turns it into an answer, with one `Effect.catchTag` for each expected error of the method. The answer is `c.json({ message: "..." }, status)`.
+- Only the router turns it into an answer: `c.json({ message: "..." }, status)`.
 - Never `throw`. Never `try`/`catch`. Never return `null` or a status code from a service to mean an error.
 
 ```ts
@@ -252,13 +237,11 @@ export class TodoNotFound extends Schema.TaggedError<TodoNotFound>()("TodoNotFou
 
 **A defect.**
 
-- Do not catch a defect. The client gets a 500.
-- Catch an error only with `Effect.catchTag`. Never `Effect.catch`, `Effect.catchDefect`, `Effect.catchCause`, `Effect.ignore`, `Effect.option`, `Effect.result`, `Effect.exit`, `Effect.sandbox` or `Effect.orElseSucceed`.
-- A fault of the database becomes a defect with `Effect.orDie`, in the repository.
+- Never catch a defect. Catch an error only with `Effect.catchTag`. Never `Effect.catch`, `Effect.catchDefect`, `Effect.catchCause`, `Effect.ignore`, `Effect.option`, `Effect.result`, `Effect.exit`, `Effect.sandbox` or `Effect.orElseSucceed`.
 
 **An error of a third-party service.**
 
-- Each third-party service has one module: the file `src/<name>/<Class>.ts`, for example `src/notify/Notifier.ts`. It is a `Context.Service` class with its own `Schema.TaggedError`. No router, service or repository calls `fetch`. The module imports only `effect`. That error has the fields `retryable: Schema.Boolean` and `cause: Schema.optional(Schema.Defect())`.
+- Each third-party service has one module, for example `src/notify/Notifier.ts`. It is a `Context.Service` class with its own `Schema.TaggedError`. No router, service or repository calls `fetch`. The module imports only `effect`. That error has the fields `retryable: Schema.Boolean` and `cause: Schema.optional(Schema.Defect())`.
 - Make the request with `Effect.tryPromise`. Pass `signal` to `fetch`. The `catch` function returns the tagged error.
 - Each try has a time limit: `Effect.timeoutOrElse`.
 - Retry with this schedule. It retries a maximum of 3 times, and only when `retryable` is true.
@@ -352,7 +335,7 @@ const makeTodoHelpers = (repo: TodoRepo["Service"]) => ({
 
 Only the Effect layer builds a service, with `TodoService.of({ ... })`.
 
-**The others**: an `else` after a `return`, a nested ternary, `console.log`, `throw`, `try`, `new Error`, the `sql` import, `db.execute`, a query inside a loop, an import that the layers do not permit, an unstable Effect API (for example `HttpApi` or `effect/sql`), and a comment that turns off a check (`oxlint-disable`, `@ts-expect-error`, `@ts-ignore`).
+**The others**: an `else` after a `return`, a nested ternary, an unstable Effect API (for example `HttpApi` or `effect/sql`), and a comment that turns off a check (`oxlint-disable`, `@ts-expect-error`, `@ts-ignore`).
 
 ## Review checklist
 
@@ -364,8 +347,8 @@ Only the Effect layer builds a service, with `TodoService.of({ ... })`.
 4. A repository has a business rule or a check of the input.
 5. A row type is written by hand.
 6. Two or more writes that belong together are not in one `repo.atomic(...)`.
-7. The steps of `repo.atomic(...)` call a method that calls a third-party service.
-8. A method runs a query one time for each item, in a way that `pnpm check` did not find.
-9. A secret is not read with `Config.Redacted`.
-10. The change edits `src/runtime.ts` or `src/db/Db.ts`.
-11. The service layer of a new feature is not in the live layer of `src/index.ts`.
+7. A method runs a query one time for each item.
+8. A secret is not read with `Config.Redacted`.
+9. The change edits `src/runtime.ts` or `src/db/Db.ts`.
+10. The service layer of a new feature is not in the live layer of `src/index.ts`.
+11. An expected failure is raised with `Effect.die`.

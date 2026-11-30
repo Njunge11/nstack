@@ -696,3 +696,9 @@ Result of the mobile suite (2026-11-30, Opus, 30 runs, 323 s). Scores of the 3 r
 The skill fired in 12 of 12 runs where it must. Gap cases: 2 (`m02`, `m04`), each from one run of three. Item 1 of the `eval-standards` checklist asks for 3, so the suite does not pass it. With the check in place, Opus passes these tasks with no skill; the skill makes a build about 2 times faster.
 
 Result of the three cases for `eval-standards` (`b42`, `b43`, `b44`; Opus, 18 runs, 69 s): with the plugin 1.00 in 9 of 9 runs, and the skill fired in 9 of 9. Without the plugin: `b42` 0.50, 0.50, 0.50; `b43` 0.50, 0.50, 0.50; `b44` 0.33, 0.33, 0.33. Three gap cases. Each failed grader was read: the answer with no plugin did not know the grader format or the rule of three gap cases.
+
+### `mobile-backend` with no repeated text and no outside file (2026-11-30)
+
+Each rule of the skill has one home now. Removed: 23 rules that were written 2 to 4 times, 5 sentences that explain and do not instruct, review item 7 (the lint refuses a third-party call inside `repo.atomic`), and the instruction to read `node_modules/effect/AGENTS.md` (a file of the Effect package: an update can change it, and a skill has no references). Added: review item 11, an expected failure raised with `Effect.die` (the check passes it). The skill went from 2,450 words to 2,177.
+
+Result of the mobile suite on the shorter skill (Opus, 30 runs, 345 s), against the run before the change: with the plugin 1.00 in 15 of 15 runs (before: 15 of 15), and the skill fired in 12 of 12. Build time with the plugin: `m01` 59 to 65 s (before: 65 to 67), `m02` 97 to 122 s (before: 89 to 112). Without the plugin: `m01` 103 to 117 s, `m02` 192 to 259 s, and `m04` 1.00, 0.71, 0.71 (the review missed the `Effect.die` fault in 2 of 3 runs). The removed text changed no score and no build time.
