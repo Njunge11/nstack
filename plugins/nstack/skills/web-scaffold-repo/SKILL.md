@@ -85,6 +85,7 @@ Invoke `nstack:e2e-tests` with the Skill tool. Copy its `assets/e2e/` to `packag
 1. `support/apps.ts`: one row per app in `APPS`, in app order, with the ports 3100, 3101, 3102 … and the width of the app's designs (1440 for a desktop app, 390 for a phone app).
 2. `support/session.setup.ts`: one row per app in `SIGN_IN`. An app with no sign-in yet has the empty function.
 3. `flows/web/home.spec.ts` is the first flow: move it to `flows/<app>/home.spec.ts` for each app.
+3a. `turbo.json` and `package.json` of the package: one `flows:<app>` task and one `flows:<app>` script per app, as the rows of `flows:web` show. The inputs of a task name the folder of its app and of each app in its row of `PEERS`. The pre-push hook gets the app names in `{{APP_NAMES}}`.
 4. `mkdir -p docs/designs`: the design source files of the screens go there (`<Screen>.dc.html`, `canvas.json`).
 5. `pnpm install`, then `pnpm exec playwright install chromium` in `packages/e2e`: only the browser the suite uses.
 6. The redirect list of a sign-in provider gets the origin of each e2e port beside each dev origin: `http://localhost:3100` and up. A repo with no such provider yet gets them when the provider is set up. The CORS of a storage bucket gets no e2e port: a flow that uploads carries the upload itself (`carryUploads`, the `e2e-tests` skill).
@@ -110,7 +111,7 @@ id=$(gh run list --branch main --event push --commit $(git rev-parse HEAD) --jso
 gh run watch "$id" --exit-status
 ```
 
-The pre-push hook runs the flow files that the push adds or changes and the smoke set (`@smoke`), before the push leaves the machine. `pnpm flows:all` runs the full suite, outside a push. Each pushed commit has its own run: the `ci` workflow has no `concurrency` group, so no later push cancels it. The `ci` run has no database and runs no flow. A failed run is this skill's to fix, in a new commit and push, before the report.
+The pre-push hook runs the full flow suite of each app that the push changes, before the push leaves the machine: turbo selects the suites from the `inputs` of the `flows:<app>` tasks (`packages/e2e/turbo.json`). `pnpm flows:all` runs each suite outside a push. Each pushed commit has its own run: the `ci` workflow has no `concurrency` group, so no later push cancels it. The `ci` run has no database and runs no flow. A failed run is this skill's to fix, in a new commit and push, before the report.
 
 **Gate:** the run's conclusion is `success`.
 
@@ -152,7 +153,7 @@ When the folder already holds code, Step 2, Step 3 and Step 5 add only what is m
 
 - [ ] Every decision of Step 1 is written in the output, and no fixed row was asked.
 - [ ] Every file in `assets/root/`, `assets/lefthook/`, `assets/github/` and `assets/failures/`, and every file of the `e2e-tests` skill's `assets/e2e/`, has its copy in the repo, placeholders replaced, no `{{` left (`grep -r '{{' --exclude-dir=node_modules .` prints nothing).
-- [ ] `.lefthook/pre-push/e2e.sh` runs the flow files that the push adds or changes and the smoke set, `pnpm flows:all` runs each app, and no app has a jsdom or MSW setup.
+- [ ] `.lefthook/pre-push/e2e.sh` runs the full flow suite of each app that the push changes, each app has its `flows:<app>` task in `packages/e2e/turbo.json` and its script, the root `turbo.json` has `futureFlags.affectedUsingTaskInputs`, `pnpm flows:all` runs each app, and no app has a jsdom or MSW setup.
 - [ ] `CLAUDE.md` holds the straight-to-main rule and names this skill as the source of the conventions.
 - [ ] `pnpm format:check` and `pnpm verify` (lint, typecheck, build, the tests) pass, and the first commit passed the Lefthook jobs.
 - [ ] The repo holds one tool for each check: no ESLint, Prettier, husky or lint-staged file or dependency, and no `tsc` script.

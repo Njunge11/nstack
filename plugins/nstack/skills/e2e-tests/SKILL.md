@@ -29,7 +29,7 @@ Run before a commit. Paste the output in the proof.
 1. `pnpm lint` and `pnpm typecheck` exit `0` in the e2e package. Lint proves every Review item that ends with `Gate:`.
 2. `pnpm flows` exits `0`. Paste its last line (`N passed`) and the path of the report.
 3. `SCREENS="<Design>=<path> …" pnpm screens` exits `0` for each design that a route shows, or each difference that it prints is on a stock shadcn part and has that verdict (**The proof**). Paste its last line. A design that a flow step opens (`expectDesign`, `shot`) is proved by gate 2.
-4. The pre-push hook runs the flow files that the push adds or changes and the smoke set, and refuses the push on a failure. The full suite runs outside a push. Never pass `--no-verify`, and never set `LEFTHOOK=0`.
+4. The pre-push hook runs the full flow suite of each app that the push changes, and refuses the push on a failure. Commit the work, run the tests, then push one time. Never pass `--no-verify`, and never set `LEFTHOOK=0`.
 
 ## The list first, the test code after the build
 
@@ -155,7 +155,7 @@ Each run writes the Playwright HTML report: `.output/report/<app>-flows/index.ht
 
 ## E2E test setup
 
-The files under `assets/e2e/` are the standard: copy them to `packages/e2e/` (`gitignore` becomes `.gitignore`), and replace `{{SCOPE}}`, the rows of `support/apps.ts` and the rows of `SIGN_IN` in `support/session.setup.ts`. `flows/web/home.spec.ts` is the first flow of a new repo: move it to the folder of each app.
+The files under `assets/e2e/` are the standard: copy them to `packages/e2e/` (`gitignore` becomes `.gitignore`), and replace `{{SCOPE}}`, the rows of `support/apps.ts`, the rows of `SIGN_IN` in `support/session.setup.ts`, and the `flows:web` task and script (`turbo.json`, `package.json`: one per app, **The pre-push gate**). `flows/web/home.spec.ts` is the first flow of a new repo: move it to the folder of each app.
 
 ```
 packages/e2e/
@@ -287,27 +287,30 @@ test("an invited person sets up the account and opens the app", async ({ page, b
 
 The machine that pushes runs the tests: the run starts its own database there. The `web-scaffold-repo` skill owns and installs the hook: the `pre-push` job of `lefthook.yml` and its script `.lefthook/pre-push/e2e.sh` (`assets/lefthook/`).
 
-**Two levels.** The check before a merge is fast and narrow, and the full suite runs after it, outside the loop of the person who pushes. (Playwright, Continuous Integration: `--only-changed` is a fast first pass and a heuristic, and the full suite runs after it. Kubernetes, testing strategy: a check before the merge runs only for its paths; end-to-end tests are the most expensive tests and run after the merge or on a schedule.)
+**The rule.** Commit the work, run the tests, then push one time. The push runs the full flow suite of each app that it changes. No smoke set and no tag selects a part of a suite: a set of tests chosen by hand does not prove the code that a push changes.
 
-**Level 1, the push.** For each app that the push reaches, the hook runs:
+**turbo selects the suites.** Each suite is one turbo task of the e2e package, `flows:<app>`, with one script of the same name (`APP=<app> pnpm run flows`). The `inputs` of the task in `packages/e2e/turbo.json` name the files that the suite tests:
 
-- the flow files that the push adds or changes, by their names, and
-- the smoke set: the tests with `{ tag: "@smoke" }`.
+- the folder of each app that the run starts: the app, and each app in its row of `PEERS` (`support/apps.ts`),
+- the shared set: `packages/**` and the root `package.json`, lock file, workspace file and `turbo.json`,
+- with these left out: the flow files, unit tests, their fixtures and setup, and documents.
 
-One `--grep` expression selects the two, because Playwright tests it against the file name, the name and the tags of each test. The hook does not follow the imports of a flow (`--only-changed`): one changed line of a shared helper then selects most flows (measured: 127 of 168 tests for one new line of a list of names).
+`futureFlags.affectedUsingTaskInputs` in the root `turbo.json` makes turbo select a task from its inputs, not from its package. The hook asks one question: `turbo query affected --base origin/main --tasks flows:<app> ...`. A task has no `dependsOn` on a build: with it, each change to an app selects the task through the inputs of the build, unit tests and documents too.
 
-1. Documents, unit tests, their fixtures and setup: no run.
-2. An app is in the run when the push changes one of its flow files, its code or a package that it uses (`turbo ls --affected`), or a helper of the flows (`packages/e2e` outside `flows/`).
-3. The first push, or a change to the config, `support/apps.ts` or the session setup: each app.
-4. One run at a time uses the ports and the database: each `pnpm flows` of the hook waits for the run that holds the lock (`support/run.ts`).
-5. A push to main that does not hold `origin/main`: refused before the run, with the command that rebases. The remote refuses it only after the run.
-6. The hook clears git's own variables first (`unset $(git rev-parse --local-env-vars)`). In a linked worktree git gives a hook `GIT_DIR` and no work tree, and a git command in `packages/e2e` then takes that folder as the top of the repo.
+1. A change in an app: the suite of that app, and each suite that starts that app.
+2. A change in a shared package, a helper of the flows (`packages/e2e/support`), the config or a migration: each suite.
+3. A push that changes only flow files: only those files run. A flow file imports no flow file, so a changed flow file changes no other flow.
+4. Documents, unit tests, their fixtures and setup: no run.
+5. The first push, or no answer from turbo: each suite.
+6. One run at a time uses the ports and the database: each `pnpm flows` of the hook waits for the run that holds the lock (`support/run.ts`).
+7. A push to main that does not hold `origin/main`: refused before the run, with the command that rebases. The remote refuses it only after the run.
+8. The hook clears git's own variables first (`unset $(git rev-parse --local-env-vars)`). In a linked worktree git gives a hook `GIT_DIR` and no work tree, and a git command in `packages/e2e` then takes that folder as the top of the repo.
 
-**The smoke set.** One test per main flow of an app: the happy path that the business cannot run without (the sign-in, the main record made, the main list, the money screen). The set of one app takes 2 minutes at most. A checklist that adds a main flow tags its happy-path test. A test with a second browser, an upload or a wait on a time is not in the set.
+**A new app or a new folder.** A new app gets its task, its script and its name in the list of the hook. A new folder that a suite tests and that the inputs do not name goes into the inputs. Prove a change of the inputs: change one file of each kind, and read the answer of `turbo query affected`.
 
-**Level 2, the full suite.** `pnpm flows:all` runs each flow of each app. It runs one time after a checklist is on main, while no push is active, and before a deploy. A flow that fails there is fixed before the next checklist starts. A builder that changes a helper under `support/` runs the flow files that use the changed part (`pnpm flows <name>`) before its push.
+**Finer than an app.** Do not give a feature its own task with flow files chosen by their names: a flow crosses features (it makes a deal, pays it and reads a report). A map from a file to the flows that use it is recorded from a full run, not written by hand (Shopify, "Spark Joy by Running Fewer Tests"). Playwright has no such map: `--only-changed` follows the imports of the test files only, and its docs call it a heuristic.
 
-A failure refuses the push. Never make the hook run each flow on each push.
+`pnpm flows:all` runs each suite outside a push. A failure refuses the push.
 
 ### Dev dependencies
 
@@ -332,7 +335,9 @@ Run `pnpm exec playwright install chromium` once on a new machine: only the brow
 - Lefthook, Configuration: https://lefthook.dev/configuration/
 - Oxlint, Type-Aware Linting: https://oxc.rs/docs/guide/usage/linter/type-aware
 - Playwright, Continuous Integration: https://playwright.dev/docs/ci
-- Turborepo, `--affected`: https://turborepo.dev/docs/reference/run
+- Turborepo, `--affected` and `futureFlags.affectedUsingTaskInputs`: https://turborepo.dev/docs/reference/run
+- Turborepo, `turbo query affected`: https://turborepo.dev/docs/guides/skipping-tasks
+- Shopify, Spark Joy by Running Fewer Tests: https://shopify.engineering/spark-joy-by-running-fewer-tests
 - Software Engineering at Google, chapter 23: https://abseil.io/resources/swe-book/html/ch23.html
 - Anthropic, Claude Code best practices: https://code.claude.com/docs/en/best-practices
 - Anthropic, Harness design for long-running application development: https://www.anthropic.com/research/harness-design-long-running-apps

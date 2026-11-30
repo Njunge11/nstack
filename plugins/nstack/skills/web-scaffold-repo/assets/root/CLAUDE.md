@@ -128,16 +128,15 @@ already answers on its port.
   is the evidence of a run, never a task for the developer.
 - The flows do not run in `ci`: it has no database. The pre-push hook runs
   them on this machine, one run at a time, and refuses the push on a
-  failure. The run of a push is short: for each app that the push reaches,
-  the flow files that the push adds or changes, and the smoke set (the
-  tests with `{ tag: "@smoke" }`, one per main flow of an app). It does not
-  follow the imports of a flow, and it never runs all flows. A push of
-  documents or unit tests has no run. `pnpm flows:all` runs the full suite,
-  outside a push: one time after a checklist is on main while no push is
-  active, before a deploy, and when the developer asks. A flow that fails
-  in the full suite is fixed before the next checklist starts. A builder
-  that changes a helper in `packages/e2e/support` also runs the flow files
-  that use the changed part (`pnpm flows <name>`) before its push. Never push with `--no-verify` or `LEFTHOOK=0`.
+  failure. Commit the work, run the tests, then push one time: the push
+  runs the full flow suite of each app that it changes. turbo selects the
+  apps: each suite is a task (`flows:<app>`), and the `inputs` of the task
+  in `packages/e2e/turbo.json` name the files that the suite tests. A
+  change in a shared package runs each suite. A push that changes only
+  flow files runs only those files. A push of documents or unit tests has
+  no run. `pnpm flows:all` runs each suite outside a push. A new app gets
+  its task, and a new folder that the flows test goes into the `inputs`.
+  Never push with `--no-verify` or `LEFTHOOK=0`.
 - Each test makes its own data and takes it away at its end. Data that it
   cannot take away carries one fixed marked name.
 - Built screens that keep their look: none yet. When the developer changes
