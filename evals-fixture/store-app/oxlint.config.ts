@@ -2,8 +2,8 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig, type OxlintConfig } from "oxlint";
 
-// The jig rules as an oxlint JS plugin (oxlint docs, "JS Plugins"): every
-// rule id reads jig/<name>.
+// The nstack rules as an oxlint JS plugin (oxlint docs, "JS Plugins"): every
+// rule id reads nstack/<name>.
 const jigPlugin = fileURLToPath(
   new URL("./lint-rules/plugin.mjs", import.meta.url),
 );
@@ -127,12 +127,12 @@ const typescriptFileRules: OxlintConfig["rules"] = {
   "prefer-spread": "error",
 };
 
-// The jig gate rules apply to the trees the jig structure skill places code in.
+// The nstack gate rules apply to the trees the nstack web-structure skill places code in.
 // components/ui is shadcn CLI output (regenerate, never edit) and stays out.
 const v2Trees = ["app", "features", "agent", "channels", "evals"];
 const v2Glob = (suffix: string) => v2Trees.map((tree) => `${tree}/${suffix}`);
 
-// Backend globs for docs/lint-gates.md rows 19, 23, 24, 25 (backend-standards).
+// Backend globs for docs/lint-gates.md rows 19, 23, 24, 25 (trpc-backend-standards).
 // `.tsx` files are excluded on purpose; tests and fixtures are excluded too.
 const backendGlobFiles = v2Glob("**/*.ts");
 const testIgnores = [
@@ -142,36 +142,36 @@ const testIgnores = [
   "**/__fixtures__/**",
 ];
 
-// Messages below cite the docs/lint-gates.md row they gate, e.g. "backend-standards 10".
+// Messages below cite the docs/lint-gates.md row they gate, e.g. "trpc-backend-standards 10".
 const factoryReturnsFunctionSelector = {
   selector:
     "ReturnStatement > :matches(ArrowFunctionExpression, FunctionExpression)",
   message:
-    "backend-standards 23: function returns a function to bind a dependency.",
+    "trpc-backend-standards 23: function returns a function to bind a dependency.",
 };
 const factoryMethodBodySelector = {
   selector:
     'ReturnStatement > ObjectExpression > Property > :matches(ArrowFunctionExpression, FunctionExpression)[body.type="BlockStatement"]',
   message:
-    "backend-standards 24: factory writes a method body inside the returned object.",
+    "trpc-backend-standards 24: factory writes a method body inside the returned object.",
 };
 const inlineMultilineCallbackSelector = {
   selector:
     'CallExpression[callee.name!=/^(it|test|describe|beforeEach|afterEach|beforeAll|afterAll)$/] > ArrowFunctionExpression[body.type="BlockStatement"][body.body.length>1]',
   message:
-    "backend-standards 25: multi-line inline function as a call argument.",
+    "trpc-backend-standards 25: multi-line inline function as a call argument.",
 };
 const forcedAssertionSelectors = [
   {
     selector: 'TSAsExpression[typeAnnotation.type="TSNeverKeyword"]',
     message:
-      "backend-standards 31 / frontend-standards 64: `as never` forces a type; type the value at its source.",
+      "trpc-backend-standards 31 / frontend-standards 64: `as never` forces a type; type the value at its source.",
   },
   {
     selector:
       'TSAsExpression[expression.type="TSAsExpression"][expression.typeAnnotation.type=/^TS(Any|Unknown)Keyword$/]',
     message:
-      "backend-standards 31 / frontend-standards 64: double assertion (`as unknown as T`) forces a type; type the value at its source.",
+      "trpc-backend-standards 31 / frontend-standards 64: double assertion (`as unknown as T`) forces a type; type the value at its source.",
   },
 ];
 const backendGlobSyntaxSelectors = [
@@ -190,7 +190,7 @@ const trpcReactQueryPath = {
 const mocksOwnModuleSelector = {
   selector:
     'CallExpression[callee.object.name="vi"][callee.property.name="mock"][arguments.0.value=/^[.@]/]',
-  message: "backend-tests 6: mocks our own repo or service.",
+  message: "trpc-backend-tests 6: mocks our own repo or service.",
 };
 
 const tsxSyntaxSelectors = [
@@ -250,7 +250,7 @@ export default defineConfig({
       },
     },
 
-    // --- docs/lint-gates.md backend-standards 31 / frontend-standards 64 (v2 `.ts`, tests ignored) ---
+    // --- docs/lint-gates.md trpc-backend-standards 31 / frontend-standards 64 (v2 `.ts`, tests ignored) ---
     // Every later `no-restricted-syntax` entry for a `.ts` glob folds
     // `forcedAssertionSelectors` back in through `backendGlobSyntaxSelectors`;
     // this entry covers the `.ts` files no narrower entry claims (UI modules,
@@ -259,7 +259,7 @@ export default defineConfig({
       files: v2Glob("**/*.ts"),
       excludeFiles: testIgnores,
       rules: {
-        "jig/restricted-syntax": ["error", ...forcedAssertionSelectors],
+        "nstack/restricted-syntax": ["error", ...forcedAssertionSelectors],
       },
     },
 
@@ -275,7 +275,7 @@ export default defineConfig({
       },
     },
 
-    // --- docs/lint-gates.md backend-standards 19, 23, 24, 25 (v2 trees only) ---
+    // --- docs/lint-gates.md trpc-backend-standards 19, 23, 24, 25 (v2 trees only) ---
     // The broadest backend-code tier. Files under `**/*.service.ts`,
     // `**/*.repo.ts`, `**/*.repository.ts` and `agent/tools/**/*.ts` overlap
     // this glob set (e.g. `features/x.service.ts` matches `features/**/*.ts`);
@@ -292,33 +292,33 @@ export default defineConfig({
         "app/**",
       ],
       rules: {
-        "jig/restricted-syntax": ["error", ...backendGlobSyntaxSelectors],
+        "nstack/restricted-syntax": ["error", ...backendGlobSyntaxSelectors],
         "no-empty": ["error", { allowEmptyCatch: false }],
       },
     },
 
-    // --- docs/lint-gates.md backend-standards 2, 10, 11, 14, 16 (service.ts) ---
+    // --- docs/lint-gates.md trpc-backend-standards 2, 10, 11, 14, 16 (service.ts) ---
     {
       files: v2Glob("**/*.service.ts"),
       excludeFiles: testIgnores,
       rules: {
-        "jig/restricted-syntax": [
+        "nstack/restricted-syntax": [
           "error",
           {
             selector: "ClassDeclaration",
             message:
-              "backend-standards 2: service or repo must not be a class or a singleton.",
+              "trpc-backend-standards 2: service or repo must not be a class or a singleton.",
           },
           {
             selector: 'CallExpression[callee.property.name="transaction"]',
             message:
-              "backend-standards 11: repo holds business logic, validation, or starts a transaction.",
+              "trpc-backend-standards 11: repo holds business logic, validation, or starts a transaction.",
           },
           {
             selector:
               'CallExpression[callee.property.name="select"][arguments.length=0]',
             message:
-              "backend-standards 16: SELECT * — pass explicit columns to .select().",
+              "trpc-backend-standards 16: SELECT * — pass explicit columns to .select().",
           },
           ...backendGlobSyntaxSelectors,
         ],
@@ -329,16 +329,16 @@ export default defineConfig({
             paths: [
               {
                 name: "drizzle-orm",
-                message: "backend-standards 10: service holds SQL concerns.",
+                message: "trpc-backend-standards 10: service holds SQL concerns.",
               },
               {
                 name: "@trpc/server",
-                message: "backend-standards 10: service holds tRPC concerns.",
+                message: "trpc-backend-standards 10: service holds tRPC concerns.",
               },
               {
                 name: "@/db/client",
                 message:
-                  "backend-standards 2: a lower layer must not import the db client directly.",
+                  "trpc-backend-standards 2: a lower layer must not import the db client directly.",
               },
               trpcReactQueryPath,
             ],
@@ -347,28 +347,28 @@ export default defineConfig({
       },
     },
 
-    // --- docs/lint-gates.md backend-standards 2, 11, 14, 16 (repo.ts / repository.ts) ---
+    // --- docs/lint-gates.md trpc-backend-standards 2, 11, 14, 16 (repo.ts / repository.ts) ---
     {
       files: [...v2Glob("**/*.repo.ts"), ...v2Glob("**/*.repository.ts")],
       excludeFiles: testIgnores,
       rules: {
-        "jig/restricted-syntax": [
+        "nstack/restricted-syntax": [
           "error",
           {
             selector: "ClassDeclaration",
             message:
-              "backend-standards 2: service or repo must not be a class or a singleton.",
+              "trpc-backend-standards 2: service or repo must not be a class or a singleton.",
           },
           {
             selector: 'CallExpression[callee.property.name="transaction"]',
             message:
-              "backend-standards 11: repo holds business logic, validation, or starts a transaction.",
+              "trpc-backend-standards 11: repo holds business logic, validation, or starts a transaction.",
           },
           {
             selector:
               'CallExpression[callee.property.name="select"][arguments.length=0]',
             message:
-              "backend-standards 16: SELECT * — pass explicit columns to .select().",
+              "trpc-backend-standards 16: SELECT * — pass explicit columns to .select().",
           },
           ...backendGlobSyntaxSelectors,
         ],
@@ -380,7 +380,7 @@ export default defineConfig({
               {
                 name: "@/db/client",
                 message:
-                  "backend-standards 2: a lower layer must not import the db client directly.",
+                  "trpc-backend-standards 2: a lower layer must not import the db client directly.",
               },
               trpcReactQueryPath,
             ],
@@ -389,7 +389,7 @@ export default defineConfig({
       },
     },
 
-    // --- docs/lint-gates.md backend-standards 3 (router.ts entry point) ---
+    // --- docs/lint-gates.md trpc-backend-standards 3 (router.ts entry point) ---
     {
       files: v2Glob("**/*.router.ts"),
       rules: {
@@ -400,7 +400,7 @@ export default defineConfig({
               {
                 name: "drizzle-orm",
                 message:
-                  "backend-standards 3: entry point must not query the DB directly; hand db to a repo factory.",
+                  "trpc-backend-standards 3: entry point must not query the DB directly; hand db to a repo factory.",
               },
               trpcReactQueryPath,
             ],
@@ -409,18 +409,18 @@ export default defineConfig({
       },
     },
 
-    // --- docs/lint-gates.md backend-standards 3, 26 and eve-agent new (agent/tools) ---
+    // --- docs/lint-gates.md trpc-backend-standards 3, 26 and eve-agent new (agent/tools) ---
     {
       files: ["agent/tools/**/*.ts"],
       excludeFiles: testIgnores,
       rules: {
-        "jig/restricted-syntax": [
+        "nstack/restricted-syntax": [
           "error",
           {
             selector:
               'CallExpression[callee.name="defineTool"] > ObjectExpression > Property[key.name="execute"][value.type!="Identifier"]',
             message:
-              "backend-standards 26: eve tool execute must be a module-scope identifier.",
+              "trpc-backend-standards 26: eve tool execute must be a module-scope identifier.",
           },
           {
             selector:
@@ -438,7 +438,7 @@ export default defineConfig({
               {
                 name: "drizzle-orm",
                 message:
-                  "backend-standards 3: entry point must not query the DB directly; hand db to a repo factory.",
+                  "trpc-backend-standards 3: entry point must not query the DB directly; hand db to a repo factory.",
               },
               trpcReactQueryPath,
             ],
@@ -490,16 +490,16 @@ export default defineConfig({
     {
       files: v2Glob("**/*.tsx"),
       rules: {
-        "jig/restricted-syntax": ["error", ...tsxSyntaxSelectors],
+        "nstack/restricted-syntax": ["error", ...tsxSyntaxSelectors],
       },
     },
 
-    // --- docs/lint-gates.md backend-standards 31 / frontend-standards 64 (v2 `.tsx`, tests ignored) ---
+    // --- docs/lint-gates.md trpc-backend-standards 31 / frontend-standards 64 (v2 `.tsx`, tests ignored) ---
     {
       files: v2Glob("**/*.tsx"),
       excludeFiles: testIgnores,
       rules: {
-        "jig/restricted-syntax": [
+        "nstack/restricted-syntax": [
           "error",
           ...tsxSyntaxSelectors,
           ...forcedAssertionSelectors,
@@ -507,50 +507,50 @@ export default defineConfig({
       },
     },
 
-    // --- docs/lint-gates.md backend-tests 1, 3, 5, 6, 9, 14 (**/*.test.ts) ---
+    // --- docs/lint-gates.md trpc-backend-tests 1, 3, 5, 6, 9, 14 (**/*.test.ts) ---
     {
       files: v2Glob("**/*.test.ts"),
       rules: {
-        "jig/restricted-syntax": [
+        "nstack/restricted-syntax": [
           "error",
           {
             selector:
               "CallExpression[callee.property.name=/^toHaveBeenCalled/]",
             message:
-              "backend-tests 1: asserts an internal call, toHaveBeenCalled.",
+              "trpc-backend-tests 1: asserts an internal call, toHaveBeenCalled.",
           },
           {
             selector: 'CallExpression[callee.property.name="toBeDefined"]',
             message:
-              "backend-tests 3: no setup, invocation, or specific assertion; toBeDefined.",
+              "trpc-backend-tests 3: no setup, invocation, or specific assertion; toBeDefined.",
           },
           {
             selector:
               'NewExpression[callee.name="Date"][arguments.length=0], CallExpression[callee.object.name="Math"][callee.property.name="random"]',
-            message: "backend-tests 5: reads the clock or randomness.",
+            message: "trpc-backend-tests 5: reads the clock or randomness.",
           },
           mocksOwnModuleSelector,
           {
             selector:
               'CallExpression[callee.name="it"] BlockStatement > :matches(ForStatement, ForOfStatement, ForInStatement, WhileStatement, IfStatement)',
-            message: "backend-tests 9: poor name; logic in the body.",
+            message: "trpc-backend-tests 9: poor name; logic in the body.",
           },
           {
             selector: "CallExpression[callee.property.name=/^toBeLessThan/]",
             message:
-              "backend-tests 14: budget test on a fake; toBeLessThan; count read off the implementation.",
+              "trpc-backend-tests 14: budget test on a fake; toBeLessThan; count read off the implementation.",
           },
         ],
       },
     },
 
-    // --- docs/lint-gates.md backend-tests 1, 5, 6, 9 (extended) and
+    // --- docs/lint-gates.md trpc-backend-tests 1, 5, 6, 9 (extended) and
     // frontend-tests 3, 5 (**/*.test.tsx). Also folds frontend-standards 9, 14
     // and eve-agent 9 from the **/*.tsx entry above, which this overlaps. ---
     {
       files: v2Glob("**/*.test.tsx"),
       rules: {
-        "jig/restricted-syntax": [
+        "nstack/restricted-syntax": [
           "error",
           {
             selector:
@@ -573,18 +573,18 @@ export default defineConfig({
             selector:
               "CallExpression[callee.property.name=/^toHaveBeenCalled/]",
             message:
-              "backend-tests 1: asserts an internal call, toHaveBeenCalled.",
+              "trpc-backend-tests 1: asserts an internal call, toHaveBeenCalled.",
           },
           {
             selector:
               'NewExpression[callee.name="Date"][arguments.length=0], CallExpression[callee.object.name="Math"][callee.property.name="random"]',
-            message: "backend-tests 5: reads the clock or randomness.",
+            message: "trpc-backend-tests 5: reads the clock or randomness.",
           },
           mocksOwnModuleSelector,
           {
             selector:
               'CallExpression[callee.name="it"] BlockStatement > :matches(ForStatement, ForOfStatement, ForInStatement, WhileStatement, IfStatement)',
-            message: "backend-tests 9: poor name; logic in the body.",
+            message: "trpc-backend-tests 9: poor name; logic in the body.",
           },
           {
             selector: 'CallExpression[callee.property.name="toHaveClass"]',
@@ -598,22 +598,22 @@ export default defineConfig({
       },
     },
 
-    // --- docs/lint-gates.md §6.1 backend-standards 5 (features/**/workflows) ---
+    // --- docs/lint-gates.md §6.1 trpc-backend-standards 5 (features/**/workflows) ---
     {
       files: ["features/**/workflows/**/*.ts"],
       rules: {
-        "jig/workflow-deterministic": "error",
+        "nstack/workflow-deterministic": "error",
       },
     },
 
-    // --- docs/lint-gates.md §6.1 backend-tests 10 (v2 trees, __tests__) ---
+    // --- docs/lint-gates.md §6.1 trpc-backend-tests 10 (v2 trees, __tests__) ---
     {
       files: [
         ...v2Glob("**/__tests__/*.test.ts"),
         ...v2Glob("**/__tests__/*.test.tsx"),
       ],
       rules: {
-        "jig/test-named-after-source": "error",
+        "nstack/test-named-after-source": "error",
       },
     },
 
@@ -621,7 +621,7 @@ export default defineConfig({
     {
       files: v2Glob("**/*.tsx"),
       rules: {
-        "jig/responsive-md-step": "error",
+        "nstack/responsive-md-step": "error",
       },
     },
 
@@ -629,7 +629,7 @@ export default defineConfig({
     {
       files: ["app/**/page.tsx"],
       rules: {
-        "jig/segment-has-loading-and-error": "error",
+        "nstack/segment-has-loading-and-error": "error",
       },
     },
 
@@ -638,7 +638,7 @@ export default defineConfig({
       files: [...v2Glob("**/*.ts"), ...v2Glob("**/*.tsx")],
       excludeFiles: ["lib/trpc/failure.ts"],
       rules: {
-        "jig/failure-channel": "error",
+        "nstack/failure-channel": "error",
       },
     },
 
@@ -646,7 +646,7 @@ export default defineConfig({
     {
       files: ["app/layout.tsx", "app/**/error.tsx", "app/global-error.tsx"],
       rules: {
-        "jig/error-file-is-shared-page": "error",
+        "nstack/error-file-is-shared-page": "error",
       },
     },
 
@@ -654,7 +654,7 @@ export default defineConfig({
     {
       files: ["agent/agent.ts"],
       rules: {
-        "jig/default-tools-disabled": "error",
+        "nstack/default-tools-disabled": "error",
       },
     },
   ],

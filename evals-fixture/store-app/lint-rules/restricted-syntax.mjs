@@ -1,6 +1,6 @@
 // Reports each node that one of the given selectors matches, with the
 // message of that selector. oxlint has no native rule that takes a
-// selector, so the jig gates use this one.
+// selector, so the nstack gates use this one.
 
 const restrictedSyntaxRule = {
   meta: {

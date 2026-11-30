@@ -1,0 +1,22 @@
+{
+  "name": "nstack",
+  "displayName": "nstack",
+  "version": "2.0.0",
+  "description": "Engineering skills for the Next.js + tRPC + Drizzle (T3-style) stack: a spec-to-PR TDD pipeline plus backend and frontend standards.",
+  "author": {
+    "name": "Njunge11",
+    "email": "njungedev@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": [
+    "nextjs",
+    "trpc",
+    "drizzle",
+    "tanstack-query",
+    "shadcn",
+    "tailwind",
+    "vitest",
+    "t3",
+    "tdd"
+  ]
+}

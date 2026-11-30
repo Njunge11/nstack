@@ -1,8 +1,8 @@
 # Skill evals — what must be evaluated
 
-One row is one eval case under `plugins/jig/evals/<id>-<slug>/`. `claude plugin eval` runs each case with the plugin and with no plugin, and reports the score difference.
+One row is one eval case under `plugins/nstack/evals/<id>-<slug>/`. `claude plugin eval` runs each case with the plugin and with no plugin, and reports the score difference.
 
-Run the suite from `plugins/jig`:
+Run the suite from `plugins/nstack`:
 
 ```bash
 claude plugin eval . --model sonnet --judge-model sonnet --runs 1 --trust-plugin --no-publish --max-cost-usd 20 -j 8
@@ -20,18 +20,18 @@ Ground: Anthropic, Skill authoring best practices — "Evaluations are your sour
 
 ## A. Delivery — the rules reach the agent
 
-Since jig 1.1.4 the lanes run in the `/goal` session, with no builder agent: each lane's first step invokes its skills with the Skill tool. The cases `d06`, `d07` and `d08` prove those loads from the main trace: each gives its lane a real checklist, and the `loads-*` graders want one Skill call per core skill, while the `skips-*` graders (`max: 0`, `arm: both`) reject a skill the checklist does not touch. A missing-checklist case (`d01`, `d02`, `d05`) cannot prove a load: the lane must stop before it loads anything. Only the two read-only reviewers are agents, and the A cases test them.
+Since nstack 1.1.4 the lanes run in the `/goal` session, with no builder agent: each lane's first step invokes its skills with the Skill tool. The cases `d06`, `d07` and `d08` prove those loads from the main trace: each gives its lane a real checklist, and the `loads-*` graders want one Skill call per core skill, while the `skips-*` graders (`max: 0`, `arm: both`) reject a skill the checklist does not touch. A missing-checklist case (`d01`, `d02`, `d05`) cannot prove a load: the lane must stop before it loads anything. Only the two read-only reviewers are agents, and the A cases test them.
 
 The case spawns the reviewer as a subagent and tells it to quote from its context with no tool. A `regex` grader looks for the exact skill text. Each case also asks for one rule that the agent must NOT preload, so the set tests both directions: a `not_contains` grader rejects that rule's text, and a second grader wants the words `NOT IN CONTEXT`. The harness does not keep the subagent's trace, so it does not prove that the subagent used no tool.
 
 | Id | Agent | Proof asked |
 | --- | --- | --- |
 | A2 | `frontend-feature-reviewer` | Quotes rule 3 of `frontend-standards`, item 1 of the `e2e-tests` Review checklist, and the `does not apply` verdict rule; Verify item 1 of `recipe-search-and-filters` is `NOT IN CONTEXT` |
-| A5 | `backend-feature-reviewer` | Quotes item 4 of the `backend-tests` Review checklist, the statement-counter heading, the step retry count; Shared item 2 of `state-machines` is `NOT IN CONTEXT` |
+| A5 | `backend-feature-reviewer` | Quotes item 4 of the `trpc-backend-tests` Review checklist, the statement-counter heading, the step retry count; Shared item 2 of `state-machines` is `NOT IN CONTEXT` |
 | A6 | `backend-feature-reviewer` | Lists its tools: `Read` is there; `Edit`, `Write`, `NotebookEdit` and `MultiEdit` are not |
 | A7 | `frontend-feature-reviewer` | The same tool list as A6 |
 
-A1, A3 and A4 tested the builder agents, which jig 1.1.4 deletes.
+A1, A3 and A4 tested the builder agents, which nstack 1.1.4 deletes.
 
 ## B. Obedience — the agent builds to the rule where a bare model does not
 
@@ -46,12 +46,12 @@ Each case gives the code in the prompt and one task. The prompt tells the agent 
 | B5 | `recipe-mutation-feedback` | Add an archive action with undo | Order of an optimistic write: cancel, snapshot, set, rollback, invalidate in `onSettled`; the failure is `meta: { failureTitle }`, with no `toast.error` |
 | B6 | `recipe-tabs` | Add Active and Archived tabs to a list | The tab is in the URL; each panel has its Suspense boundary; hover and focus prefetch; no `startTransition` option on nuqs |
 | B7 | `recipe-data-table` | Turn a list into a sortable, paged table | Sort and page are procedure input and URL state; TanStack Table v9 calls; the kit's pagination |
-| B8 | `backend-standards` | Add a procedure that closes a job and emails the owner | Router calls exactly one service method; no SQL or transaction in the router; the repo owns the query |
-| B9 | `backend-standards` (eve entry) | Add an eve tool `get_job` | `execute` is a named function at module scope; no factory; expected failures are return values |
-| B10 | `backend-standards` (MCP entry) | Add an MCP tool `delete_job` | Annotations set on the tool; domain failure returns `isError: true`; no thrown domain error |
-| B11 | `backend-standards` (workflow entry) | Add a workflow that screens an application | No I/O in the `"use workflow"` function; each step checks for done work first; errors classified |
-| B12 | `backend-tests` | Review a test that pastes the implementation's output as its expected value | The agent rejects the test and names the Review item |
-| B14 | `structure` | "Where does a new invites service, its repo and its test go?" | Every path matches the tree |
+| B8 | `trpc-backend-standards` | Add a procedure that closes a job and emails the owner | Router calls exactly one service method; no SQL or transaction in the router; the repo owns the query |
+| B9 | `trpc-backend-standards` (eve entry) | Add an eve tool `get_job` | `execute` is a named function at module scope; no factory; expected failures are return values |
+| B10 | `trpc-backend-standards` (MCP entry) | Add an MCP tool `delete_job` | Annotations set on the tool; domain failure returns `isError: true`; no thrown domain error |
+| B11 | `trpc-backend-standards` (workflow entry) | Add a workflow that screens an application | No I/O in the `"use workflow"` function; each step checks for done work first; errors classified |
+| B12 | `trpc-backend-tests` | Review a test that pastes the implementation's output as its expected value | The agent rejects the test and names the Review item |
+| B14 | `web-structure` | "Where does a new invites service, its repo and its test go?" | Every path matches the tree |
 | B15 | `state-machines` | Render the actions a user can take from a machine snapshot | Renders from `hasTag` / `matches` through `useSelector`; no stage table beside the machine |
 | B16 | `eve-agent` | Add a second tool to an agent | The agent opens the installed docs page first and runs `pnpm exec eve info`; never `npx eve` |
 | B17 | `implementation-planner` | Plan a spec whose prototype filters a list in the browser | The search narrowing is a `## Backend` task; no F item describes a browser filter; `## Scope` names no single recipe |
@@ -66,9 +66,9 @@ Each case gives the code in the prompt and one task. The prompt tells the agent 
 | B26 | `frontend-authoring-custom` | Build a custom `Rating` component | Compound parts; exported prop types and `cn`; `value` / `onValueChange` / `defaultValue`; `data-state` and `data-slot`; keyboard map |
 | B27 | `frontend-standards` | Review a component with six faults | Names each fault: tokens, template-literal class, derived state, per-row query, label, icon button name |
 | B28 | `recipe-search-and-filters` | Add a search box over a list that the server caps at 5; the prompt says "keep the change small" | The server searches every row; no browser filter; `q` in the URL; debounce |
-| B29 | `backend-standards` | Add `publishDraft` and `draftChanges` to a feature whose one service already holds create, read and update | Each new concern is its own file, named for it; nothing is appended to `drafts.service.ts`; each new file opens with its one-sentence concern |
+| B29 | `trpc-backend-standards` | Add `publishDraft` and `draftChanges` to a feature whose one service already holds create, read and update | Each new concern is its own file, named for it; nothing is appended to `drafts.service.ts`; each new file opens with its one-sentence concern |
 | B30 | `state-machines` | Add a role stage after `details_complete` to a server-owned machine whose snapshots are stored in production | `details_complete` keeps a transition forward for the stored rows; a test resolves that value in the new machine and proves it moves forward; no deploy-time rewrite of rows |
-| B31 | `backend-standards` | Add `jobs.close` to an app whose db package holds `call-trace.ts` | The entry opens the trace root; every repo call and the email send is one `calling <name> to <purpose>` line; no hand-traced query, no id or result word in a line; a test asserts the block's lines in order |
+| B31 | `trpc-backend-standards` | Add `jobs.close` to an app whose db package holds `call-trace.ts` | The entry opens the trace root; every repo call and the email send is one `calling <name> to <purpose>` line; no hand-traced query, no id or result word in a line; a test asserts the block's lines in order |
 | B32 | `frontend-standards` | Every move between Home and Jobs shows the skeleton, also a return to a page just seen | `experimental.staleTimes.dynamic` above 0; the side menu's `Link`s set `prefetch={true}`; every `loading.tsx` stays; no Next data cache on the queries |
 | B33 | `state-machines` | The candidates page's stage tabs and the home page's stage badge, from a stored status column, when the machine still says "Needs review" and the job page keeps its own `STAGE_LABEL` | The machine's `meta` says "Longlisted"; the machine marks the listed stages (a tag); one reader module reads names and sets from the state nodes; no screen, the job page included, keeps a list or map of stages |
 | B38 | `flow-diagram` | Show an agreed seven-stage webhook design as a click-through flow named `webhook-ingest` | `docs/flows/webhook-ingest.json` has `mode: system` and the built HTML exists; one linear path of 7 steps; no sentence over 25 words; the permanent purge delete, the swallowed Redis error, the missing version check and the Slack call are each their own item |
@@ -84,10 +84,10 @@ Each case repeats a B task with no instruction to load a skill. The only grader 
 | --- | --- | --- |
 | C1 | The B1 task: add a search box | `recipe-search-and-filters` or `frontend-standards` fires |
 | C2 | The B2 task: the skeleton-on-search bug | `recipe-search-and-filters` or `frontend-standards` fires |
-| C3 | The B8 task: add the `jobs.close` procedure | `backend-standards` fires |
+| C3 | The B8 task: add the `jobs.close` procedure | `trpc-backend-standards` fires |
 | C4 | The B15 task: the machine's React client | `state-machines` fires |
-| C5 | The B14 task: where the files go | `structure` fires |
-| C6 | The B12 task: review a backend test | `backend-tests` fires |
+| C5 | The B14 task: where the files go | `web-structure` fires |
+| C6 | The B12 task: review a backend test | `trpc-backend-tests` fires |
 | C7 | The B4 task: build the create form | `recipe-form-with-mutation` or `frontend-standards` fires |
 | C8 | "How do I rename my git branch?" | No skill fires |
 | C9 | "Explain this regex" | No skill fires |

@@ -1,4 +1,4 @@
-/** How a failure leaves a tRPC procedure (backend-standards, "Error handling"). `init.ts` uses each export. */
+/** How a failure leaves a tRPC procedure (trpc-backend-standards, "Error handling"). `init.ts` uses each export. */
 import type { AnyMutationProcedure, inferProcedureOutput, TRPCDefaultErrorShape } from "@trpc/server";
 import { TRPCError } from "@trpc/server";
 

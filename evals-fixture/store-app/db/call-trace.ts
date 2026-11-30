@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /**
- * The call trace log (backend-standards, "The call trace").
+ * The call trace log (trpc-backend-standards, "The call trace").
  *
  * `trace` and `traceRoot` build a tree of what one request did, in memory,
  * while it runs. Nothing is built and nothing costs a cycle beyond one env

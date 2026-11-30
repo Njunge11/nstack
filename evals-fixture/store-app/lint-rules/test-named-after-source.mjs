@@ -1,4 +1,4 @@
-// docs/lint-gates.md §6.1 backend-tests 10: a test file must be named after
+// docs/lint-gates.md §6.1 trpc-backend-tests 10: a test file must be named after
 // the source file it tests. Reports when neither `<name>.ts` nor
 // `<name>.tsx` exists beside the `__tests__` folder.
 import fs from "node:fs";
@@ -9,11 +9,11 @@ const testNamedAfterSourceRule = {
     type: "problem",
     docs: {
       description:
-        "backend-tests 10: wrong file; file not named after its source.",
+        "trpc-backend-tests 10: wrong file; file not named after its source.",
     },
     messages: {
       noSource:
-        "backend-tests 10: no {{name}}.ts or {{name}}.tsx beside __tests__.",
+        "trpc-backend-tests 10: no {{name}}.ts or {{name}}.tsx beside __tests__.",
     },
     schema: [],
   },

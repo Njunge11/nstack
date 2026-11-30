@@ -6,8 +6,8 @@
   },
   "plugins": [
     {
-      "name": "jig",
-      "source": "./plugins/jig",
+      "name": "nstack",
+      "source": "./plugins/nstack",
       "description": "Spec-to-PR TDD pipeline + backend/frontend standards for the Next.js + tRPC + Drizzle stack."
     }
   ]

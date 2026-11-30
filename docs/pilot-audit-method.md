@@ -1,6 +1,6 @@
 # Pilot Audit Method
 
-The standard for auditing a pilot run of the jig skills. Run after every pilot; output one audit doc per pilot in `docs/audits/<pilot>.md`. The audit is a row-by-row walk of the governing skills against evidence — never spot-checks, never impressions.
+The standard for auditing a pilot run of the nstack skills. Run after every pilot; output one audit doc per pilot in `docs/audits/<pilot>.md`. The audit is a row-by-row walk of the governing skills against evidence — never spot-checks, never impressions.
 
 ## 1. Locate the pilot transcript
 
@@ -37,8 +37,8 @@ Any claim in the transcript contradicted by an artifact is itself a finding.
 One row per rule, for every skill that governed the run:
 
 - **implementation-planner** — grounding (no unverified path/command/version), no invented semantics, lane classification, checklist format, run commands.
-- **backend-tests** — the loop (red → self-check → green → refactor → commit → tick) plus its 10-item test review checklist, applied per test.
-- **backend-standards** — the 24-item review checklist against the final diff.
+- **trpc-backend-tests** — the loop (red → self-check → green → refactor → commit → tick) plus its 10-item test review checklist, applied per test.
+- **trpc-backend-standards** — the 24-item review checklist against the final diff.
 - **open-feature-pr** — branch naming, title, What/Why/How/Verification body.
 
 Verdict per row: **conformed / deviated / can't determine from evidence** — with the transcript line or artifact cited. "Can't determine" is a finding too: it means the skill or Done section failed to force observable proof.

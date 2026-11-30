@@ -1,4 +1,4 @@
-// docs/lint-gates.md §6.1 backend-standards 5: a `"use workflow"` function
+// docs/lint-gates.md §6.1 trpc-backend-standards 5: a `"use workflow"` function
 // must stay deterministic. Reports fetch() (the sandbox has no global fetch) and
 // imports of a service/repo layer or the db/orm/tRPC modules, wherever they
 // sit inside a Program or a function whose own body starts with the
@@ -106,13 +106,13 @@ const workflowDeterministicRule = {
     type: "problem",
     docs: {
       description:
-        'backend-standards 5: a "use workflow" function must not do non-deterministic I/O.',
+        'trpc-backend-standards 5: a "use workflow" function must not do non-deterministic I/O.',
     },
     messages: {
       nonDeterministicCall:
-        'backend-standards 5: "use workflow" function does non-deterministic I/O.',
+        'trpc-backend-standards 5: "use workflow" function does non-deterministic I/O.',
       layerImport:
-        'backend-standards 5: "use workflow" function imports a service/repo layer or db/orm module ({{source}}).',
+        'trpc-backend-standards 5: "use workflow" function imports a service/repo layer or db/orm module ({{source}}).',
     },
     schema: [],
   },

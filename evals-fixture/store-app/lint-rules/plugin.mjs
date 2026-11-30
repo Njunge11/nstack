@@ -8,11 +8,11 @@ import testNamedAfterSource from "./test-named-after-source.mjs";
 import workflowDeterministic from "./workflow-deterministic.mjs";
 
 /**
- * The jig rules as an oxlint JS plugin (oxlint docs, "JS Plugins"): each rule
+ * The nstack rules as an oxlint JS plugin (oxlint docs, "JS Plugins"): each rule
  * file exports `{ meta, create(context) }`.
  */
 const jigPlugin = {
-  meta: { name: "jig" },
+  meta: { name: "nstack" },
   rules: {
     "default-tools-disabled": defaultToolsDisabled,
     "error-file-is-shared-page": errorFileIsSharedPage,

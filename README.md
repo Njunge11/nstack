@@ -1,31 +1,31 @@
-# jig
+# nstack
 
-## What jig is
+## What nstack is
 
-Jig is a Claude Code plugin that turns a spec into tested, reviewed pull requests. You write the spec. Jig splits it into checklists, builds each checklist test-first, reviews the diff against fixed standards, and opens the PR. The name comes from the factory tool: a jig guides the work so two builders produce the same part.
+nstack is a Claude Code plugin that turns a spec into tested, reviewed pull requests. You write the spec. nstack splits it into checklists, builds each checklist test-first, reviews the diff against fixed standards, and opens the PR. The name comes from the factory tool: a nstack guides the work so two builders produce the same part.
 
-## Jig is opinionated
+## nstack is opinionated
 
-Jig ships one code structure and one set of rules. The `structure` skill owns where every file lives, and the standards skills own how each layer is written. The rules win over the code in the repo — existing code is never a precedent.
+nstack ships one code structure and one set of rules. The `web-structure` skill owns where every file lives, and the standards skills own how each layer is written. The rules win over the code in the repo — existing code is never a precedent.
 
-- **New project:** works from the first PR. Every file lands in jig's structure.
-- **Existing project:** jig works, but it moves your code toward its structure — it does not adapt to yours. A surface that violates the rules gets reworked through a step checklist.
+- **New project:** works from the first PR. Every file lands in nstack's structure.
+- **Existing project:** nstack works, but it moves your code toward its structure — it does not adapt to yours. A surface that violates the rules gets reworked through a step checklist.
 
-Every skill loads on its own with `/jig:<skill>`. This table shows which ones carry the structure opinion. A **No** row is safe in isolation — it never moves your files. A **Partly** row applies its rules without touching your structure, but its setup reference names jig's paths.
+Every skill loads on its own with `/nstack:<skill>`. This table shows which ones carry the structure opinion. A **No** row is safe in isolation — it never moves your files. A **Partly** row applies its rules without touching your structure, but its setup reference names nstack's paths.
 
-| Skill | Imposes jig's structure? |
+| Skill | Imposes nstack's structure? |
 | --- | --- |
-| `scaffold-repo` | Yes — it creates the repo in it: the workspace, the hooks, the CI check, `CLAUDE.md`, the lint gates, the test harnesses, and it proves the database and pushes main. Its `assets/` are the source of every repo convention. |
-| `structure` | Yes — it is the structure. |
-| `backend-standards` | Yes — places every file by the structure tree. |
+| `web-scaffold-repo` | Yes — it creates the repo in it: the workspace, the hooks, the CI check, `CLAUDE.md`, the lint gates, the test harnesses, and it proves the database and pushes main. Its `assets/` are the source of every repo convention. |
+| `web-structure` | Yes — it is the structure. |
+| `trpc-backend-standards` | Yes — places every file by the structure tree. |
 | `frontend-standards` | Yes — places every file by the structure tree. |
-| `implement-backend` | Yes — the lane loads the structure skill with the Skill tool in its first step. |
-| `implement-frontend` | Yes — the lane loads the structure skill with the Skill tool in its first step. |
-| `implement-steps` | Yes — the lane loads the structure skill with the Skill tool in its first step. |
+| `implement-backend` | Yes — the lane loads the web-structure skill with the Skill tool in its first step. |
+| `implement-frontend` | Yes — the lane loads the web-structure skill with the Skill tool in its first step. |
+| `implement-steps` | Yes — the lane loads the web-structure skill with the Skill tool in its first step. |
 | `review-backend-feature` | Yes — the review walks the structure tree over the diff. |
 | `review-frontend-feature` | Yes — the review walks the structure tree over the diff. |
 | `implementation-planner` | Yes — it writes `docs/<project>/`, and its checklists run the lanes above. |
-| `backend-tests` | Partly — the test-quality rules are structure-free; the harness setup expects tests in `features/**/{api,db}/__tests__/`. |
+| `trpc-backend-tests` | Partly — the test-quality rules are structure-free; the harness setup expects tests in `features/**/{api,db}/__tests__/`. |
 | `e2e-tests` | Partly — the test-quality rules and the design check are structure-free; the setup expects the suite in `packages/e2e/` and the design source files in `docs/designs/`. |
 | `open-feature-pr` | No — branch, title, and body conventions only. |
 | `state-machines` | No — XState rules for the machine module, the server that moves it, and the React client that renders it. |
@@ -36,15 +36,15 @@ Every skill loads on its own with `/jig:<skill>`. This table shows which ones ca
 
 ## Human in the loop — on purpose
 
-Jig does the heavy lifting. It plans the checklists, writes the tests and the code, runs the suites, opens the PRs, and reviews every diff item by item against the standards. You do not write the code, and you do not walk the review checklists.
+nstack does the heavy lifting. It plans the checklists, writes the tests and the code, runs the suites, opens the PRs, and reviews every diff item by item against the standards. You do not write the code, and you do not walk the review checklists.
 
-Your job is judgment at the checkpoints: answer the spec's open decisions, start each checklist, read each review verdict, and merge. Jig also checks the running app: the end-to-end tests walk each flow in a real browser, and the design check compares each built screen with its design source file. A `Manual verification` item is left only for a check that no script can run, such as a real turn sent to a model.
+Your job is judgment at the checkpoints: answer the spec's open decisions, start each checklist, read each review verdict, and merge. nstack also checks the running app: the end-to-end tests walk each flow in a real browser, and the design check compares each built screen with its design source file. A `Manual verification` item is left only for a check that no script can run, such as a real turn sent to a model.
 
-With more refinement and iteration, jig can automate more of the pipeline. The direction: you hand jig a spec, and it works through the checklists autonomously, manages its own handoffs and worktrees, and returns reviewed PRs for you to merge.
+With more refinement and iteration, nstack can automate more of the pipeline. The direction: you hand nstack a spec, and it works through the checklists autonomously, manages its own handoffs and worktrees, and returns reviewed PRs for you to merge.
 
 ## Tech stack
 
-Jig's standards and recipes target one stack:
+nstack's standards and recipes target one stack:
 
 - Next.js (App Router)
 - tRPC
@@ -59,12 +59,12 @@ Jig's standards and recipes target one stack:
 Run these three commands in Claude Code:
 
 ```text
-/plugin marketplace add Njunge11/jig
-/plugin install jig@mita-labs-plugins-official
+/plugin marketplace add Njunge11/nstack
+/plugin install nstack@mita-labs-plugins-official
 /reload-plugins
 ```
 
-To try it without installing, start Claude Code from this repo with `claude --plugin-dir ./plugins/jig`.
+To try it without installing, start Claude Code from this repo with `claude --plugin-dir ./plugins/nstack`.
 
 ## How to use
 
@@ -87,12 +87,12 @@ flowchart TD
 
 Example: your spec is `docs/growth/spec.md`.
 
-0. **Scaffold** (a new repo only). Run `/jig:scaffold-repo <name> --apps web`. It writes the workspace, the hooks, the CI workflow and `CLAUDE.md`, proves the database answers, and pushes main with a green first run.
-1. **Plan.** Run `/jig:implementation-planner docs/growth/spec.md`. The planner audits the repo, asks you about the spec's open decisions, then writes `docs/growth/tracker.md` and one checklist per PR. Each tracker row carries a `/goal` run command.
+0. **Scaffold** (a new repo only). Run `/nstack:web-scaffold-repo <name> --apps web`. It writes the workspace, the hooks, the CI workflow and `CLAUDE.md`, proves the database answers, and pushes main with a green first run.
+1. **Plan.** Run `/nstack:implementation-planner docs/growth/spec.md`. The planner audits the repo, asks you about the spec's open decisions, then writes `docs/growth/tracker.md` and one checklist per PR. Each tracker row carries a `/goal` run command.
 2. **Build.** Copy one checklist's `/goal` command from the tracker and run it. The command starts the right lane — `implement-backend`, `implement-frontend`, or `implement-steps` — and keeps it working until every Done item is proven in the transcript. The lane runs in the `/goal` session itself: it loads its standards, builds test-first, and runs an independent, read-only review in a subagent that reports a per-item verdict. The session fixes every `fail` line, then pushes the branch once and opens the PR. A slice with a Backend and a Frontend section builds both in the same session and opens one PR.
 3. **Merge.** Read the PR and the review verdict, then merge.
 
-You can also invoke any skill directly with `/jig:<skill>` — for example `/jig:frontend-standards` loads the frontend rules while you work by hand. Skills also load automatically when your task matches their descriptions.
+You can also invoke any skill directly with `/nstack:<skill>` — for example `/nstack:frontend-standards` loads the frontend rules while you work by hand. Skills also load automatically when your task matches their descriptions.
 
 ## License
 
