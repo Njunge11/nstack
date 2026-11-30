@@ -32,6 +32,7 @@ Every skill loads on its own with `/nstack:<skill>`. This table shows which ones
 | `open-feature-pr` | No — branch, title, and body conventions only. |
 | `state-machines` | No — XState rules for the machine module, the server that moves it, and the React client that renders it. |
 | `skill-audit` | No — it audits skills, not your code. |
+| `eval-standards` | No — the rules for the evals of a skill: the prompt, the graders, the run and the report. |
 | `flow-diagram` | No — it writes `docs/flows/<slug>.json` and builds the click-through page beside it. The folder is the skill's own convention. |
 | `frontend-wiring`, `frontend-authoring-custom` | No — the one-time tRPC wiring and the custom-component rules. The frontend lanes and the frontend review load each one when the work touches it, so they are not in the `/` menu. |
 | `recipe-*` (11 skills) | No — each holds the build order and the Verify list of one frontend surface. The frontend lanes and the frontend review load each one whose catalog row matches the work, so they are not in the `/` menu. |

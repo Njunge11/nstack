@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: m04-review-transaction-defect-secret
+plugins: ["../.."]
+context:
+  scaffold_script: fixture.sh

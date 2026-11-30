@@ -673,3 +673,14 @@ The type check already holds: `new Hono()` with no `AppEnv`, a schema that is no
 Rejected as hacks: a param decoded with `Schema.Number` (a rule would guess from schema names), "the same error conversion written one time", "no business rule", a service layer that is not in the live layer.
 
 Eval run with the 28 rules (2026-11-30, 385 s, 3 runs for each arm): m01 with the plugin 1.00, 1.00, 1.00 (17 to 18 turns); without 1.00, 1.00, 1.00 (25 to 38 turns). m02 with the plugin 1.00, 1.00, 1.00 (22 to 24 turns); without 0.97, 1.00, 1.00 (54 to 56 turns). The check now holds these two cases with no skill: its messages tell the agent what to write. With the skill the agent needs about half the turns.
+
+### The evals follow `eval-standards` (2026-11-30)
+
+The skill `eval-standards` has the rules of the two Anthropic pages ("Skill authoring best practices", "Test plugins with evals"). `docs/eval-standards-sources.md` has the exact words for each rule. The mobile suite failed 4 items of its checklist: no gap case, no case that the skill must not handle, 7 `llm` graders on a file, one model.
+
+The changes:
+
+- `m01` and `m02`: each `llm` grader on a file is now a `regex` grader. On the reference code each pattern passes; on a workspace with no feature each pattern that needs code fails.
+- `m00-ignores-unrelated-request`: a git question. The skill must not fire.
+- `m03-review-rule-in-wrong-layer` and `m04-review-transaction-defect-secret`: a review of the todos feature with 3 planted faults each. The type check, the lint and the Effect check pass the planted code, so only the review can find the faults. One `llm` grader for each fault reads the last message.
+- The lint refused two faults that were planned for `m04`: one insert for each row from a service (`no-query-in-loop`), and an outside request with no time limit (`third-party-request`). The check holds those two rules.
