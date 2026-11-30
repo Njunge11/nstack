@@ -27,6 +27,11 @@ done
 # flows for 7 minutes and was refused then. With no ref to send, a run
 # proves nothing, so the hook stops here.
 if [ "$sends" = 0 ]; then
+  # The list is empty also when the remote has each commit already.
+  if git fetch --quiet origin main 2>/dev/null && git merge-base --is-ancestor HEAD "$base"; then
+    echo "pre-push: main has these commits already. Nothing to push."
+    exit 0
+  fi
   echo "pre-push: git sends no ref: main moved. Run: git pull --rebase origin main. Then push again."
   exit 1
 fi
