@@ -52,7 +52,7 @@ Then for the full skill:
 
 ## 3. The skill is invoked, and it works
 
-Each run is a new session in a scratch project of the stack. The plugin is loaded from the repo (`--plugin-dir plugins/nstack`). The session has its own configuration folder. The model is the model of the builders.
+Each run is a new session in a scratch project of the stack. The plugin is loaded from the repo (`--plugin-dir plugins/nstack`). The session does not load the settings of the user (`--setting-sources project,local`), so the installed copy of the plugin is not in it. The model is the model of the builders.
 
 - [ ] Three tasks in the words of a developer, with no name of a skill, each start the skill. The transcript shows the `Skill` call with `nstack:<skill>`.
 - [ ] One task of a different skill does not start `<skill>`.
