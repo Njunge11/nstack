@@ -400,13 +400,11 @@ In the skill today (`test-standards`, the base of `mobile-tests`):
 
 ### The two runners
 
-- [ ] One repository variable selects the runner: `runs-on: ${{ vars.CI_RUNNER }}`.
+- [ ] One repository variable selects the runner: `runs-on: ${{ vars.CI_RUNNER }}`. Its value is `ubuntu-latest` or `self-hosted`.
   → https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
 - [ ] The switch is one command and no commit: `gh variable set CI_RUNNER --body self-hosted`.
   → https://cli.github.com/manual/gh_variable_set
 - [ ] The steps are the same on the two runners. One setup step reads `runner.environment` and does the differences.
-- [ ] A job never uses a macOS machine of GitHub. It costs 10 times more than Linux.
-  → https://docs.github.com/en/billing/reference/actions-runner-pricing
 - [ ] On a GitHub machine, the job permits KVM and then starts the Android emulator.
   → https://github.blog/changelog/2024-04-02-github-actions-hardware-accelerated-android-virtualization-now-available/
 - [ ] The emulator of the CI has no window and its own port.
