@@ -8,7 +8,7 @@ A skill with one failed line is not done. The orchestrator sends each failed lin
 
 ## 1. The skill follows the skill guide
 
-- [ ] `claude plugin validate plugins/nstack/mobile` passes.
+- [ ] `claude plugin validate plugins/nstack` passes. The command needs the folder of the plugin, which has the manifest.
   → https://code.claude.com/docs/en/skills.md (part "Skill not triggering")
 - [ ] `name` has only lowercase letters, numbers and hyphens, a maximum of 64 characters, and is the name of the folder.
   → https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.md (part "Skill structure")
