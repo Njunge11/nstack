@@ -10,7 +10,8 @@ An agent reads this file and writes each mobile skill from it.
 - [ ] Each item of a skill is the rule in brief, then a code sample.
 - [ ] Each item follows the best practice that the tool prescribes.
 - [ ] A rule that can correctly be a lint rule is a lint rule.
-- [ ] A file that each project needs one time (a shared component, a shared hook, a config file) is a complete file in the `assets/` folder of the skill. The agent copies a missing file from there before other work. It never writes such a file by hand.
+- [ ] A skill names its check: the commands that must exit with 0 before the work is done. Code that was in the project before the task and that fails the check is corrected in the same change. The agent does not ask if it must correct it, and it does not end with a failed check.
+- [ ] A file that each project needs one time (a shared component, a shared hook, a config file) is a complete file in the `assets/` folder of the skill. The agent copies it from there before other work. It never writes such a file by hand. A file that a project never changes is copied over an old version. A file that a project changes (the theme, the lint config) is copied only when it is missing.
 
 ## 2. Types: the database is the one source
 
