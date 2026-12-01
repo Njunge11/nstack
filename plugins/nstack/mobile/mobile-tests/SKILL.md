@@ -315,7 +315,7 @@ A test replaces nothing else.
 - One test proves one behavior. The name states the action and the expected result.
 - Each value that an assertion checks is set in the body of that test.
 - A test body has no `for`, no `while`, no `if`, no `switch` and no ternary.
-- An expected value is a literal. It has no operator, no string concatenation and no function call.
+- An expected value is a literal. It has no operator, no string concatenation and no function call. Each value inside an expected object or an expected list is a literal too: no `expect.any`, no variable. For a value that the test cannot know (an id, a cursor), leave its key out of the expected object and prove it with the next request.
 - An assertion gets the real value, not a boolean made from it. Then a failure prints the expected value and the actual value.
 - A backend test runs in the test process: `bunx vitest run` starts the Worker runtime and the PGlite server on the test machine.
 - No test sends a request to a system outside the test machine.

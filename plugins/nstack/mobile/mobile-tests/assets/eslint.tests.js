@@ -1,12 +1,22 @@
 // The lint rules of the test skill. A test file is `src/features/<feature>/api/<feature>.routes.test.ts`.
 const rule = (selector, message) => ({ selector, message })
 
+// An assertion with an expected value, and what a literal is.
+const matcher = "CallExpression[callee.property.name=/^to(Be|Equal|StrictEqual|MatchObject|Contain|ContainEqual|HaveLength)$/]"
+const literal = "Literal, UnaryExpression, ObjectExpression, ArrayExpression, TemplateLiteral[expressions.length=0]"
+const inside = "Each value inside an expected object or an expected list is a literal: no `expect.any`, no variable, no operator and no function call. For a value that the test cannot know (an id, a cursor), leave its key out of the expected object and prove it with the next request."
+
 const syntax = [
   rule("NewExpression[callee.name='Date'][arguments.length=0]", "No test reads the system clock. The test clock starts at 0: move it with `TestClock.adjust`."),
   rule("CallExpression[callee.object.name='Date'][callee.property.name='now']", "No test reads the system clock. The test clock starts at 0: move it with `TestClock.adjust`."),
   rule("CallExpression[callee.object.name='Math'][callee.property.name='random']", "The result of a test must not depend on a random value."),
   rule(":matches(ForStatement, ForInStatement, ForOfStatement, WhileStatement, DoWhileStatement, IfStatement, SwitchStatement, ConditionalExpression)", "A test has no loop and no condition. Write each expected row out."),
-  rule("CallExpression[callee.property.name=/^to(Be|Equal|StrictEqual|MatchObject|Contain|ContainEqual|HaveLength)$/] > :not(Literal, UnaryExpression, ObjectExpression, ArrayExpression, TemplateLiteral[expressions.length=0]).arguments", "An expected value is a literal. It has no operator, no string concatenation and no function call."),
+  rule(`${matcher} > :not(${literal}).arguments`, "An expected value is a literal. It has no operator, no string concatenation and no function call."),
+  rule(`${matcher} > :matches(ObjectExpression, ArrayExpression).arguments Property > :not(${literal}).value`, inside),
+  rule(`${matcher} > :matches(ObjectExpression, ArrayExpression).arguments ArrayExpression > :not(${literal})`, inside),
+  rule(`${matcher} > ArrayExpression.arguments > :not(${literal})`, inside),
+  rule(`${matcher} > :matches(ObjectExpression, ArrayExpression).arguments ObjectExpression > SpreadElement`, inside),
+  rule(`${matcher} > ObjectExpression.arguments > SpreadElement`, inside),
   rule("CallExpression[callee.property.name=/^toHaveBeen/]", "Never assert that a function of ours was called. Assert the answer, the stored state, or what a fake received."),
   rule("ImportSpecifier[imported.name='vi']", "A test replaces no code of ours. The fake of a third-party service is a test layer."),
   rule("CallExpression[callee.name=/^(setTimeout|setInterval|sleep)$/]", "No test sleeps. Move the test clock with `TestClock.adjust`."),
