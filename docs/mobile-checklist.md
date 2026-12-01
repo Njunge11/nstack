@@ -68,6 +68,10 @@ The user's rule of 2026-12-01: a feature is a folder, and everything that builds
 │   │       │   └── <feature>.repo.ts
 │   │       └── flows/<scenario>.yaml     the end-to-end flows of the feature
 │   ├── db/schema.ts                      each table. The single source of the types
+│   ├── chat/                             the chat surface. It is not a feature
+│   │   ├── ui/                           the chat screen, the composer, the map of the cards
+│   │   ├── api/                          ChatAgent.ts, chat.prompt.ts, the routes of the chat list
+│   │   └── db/                           the repository of the chat list
 │   ├── server/                           the Worker entry: index.ts, runtime.ts, Db.ts
 │   ├── components/                       UI that two features or more use
 │   ├── api/client.ts                     the one typed client of the Worker
@@ -83,9 +87,9 @@ The user's rule of 2026-12-01: a feature is a folder, and everything that builds
 The rules:
 
 - [ ] A feature is a folder. Each file of a feature is in that folder.
-- [ ] The agent has no folder of its own. Its parts are in the features:
-  - The chat is a feature (`features/chat/`). It has the chat screen in `ui/`, and the agent class and the general instructions in `api/` (`ChatAgent.ts`, `chat.prompt.ts`).
-  - Each other feature has its own tools and its own instructions (`<feature>.tools.ts`, `<feature>.prompt.ts`). The description of a tool is in the tool.
+- [ ] The chat is not a feature. It is a surface: a way to reach each feature, as the screens are.
+  - `src/chat/` has only what is general: the chat screen, the composer, the agent class and the general instructions.
+  - Each feature has its own part of the chat: its tools (`<feature>.tools.ts`), its instructions (`<feature>.prompt.ts`) and its cards (`ui/cards/`). The description of a tool is in the tool.
   - `src/server/index.ts` is the one file that names each feature. It gives the routes, the tools and the instructions of each feature to the app and to the agent.
 - [ ] A route file is thin: it reads the route values and renders the screen of a feature. Expo Router makes each file in `src/app` a route, so no other file is there. https://docs.expo.dev/router/reference/src-directory.md
 - [ ] A feature never imports from a different feature. When two features need a component, it moves to `src/components/`.
