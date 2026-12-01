@@ -1,0 +1,3 @@
+# The flows of each feature are in its `e2e/` folder.
+flows:
+  - "*/e2e/*.yaml"
