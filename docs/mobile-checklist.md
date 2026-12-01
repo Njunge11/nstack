@@ -106,6 +106,35 @@ Not run yet: the app on a phone, and the Worker under `wrangler dev`, from this 
 
 The official Expo skill `expo-project-structure` puts files by type. This standard does not follow it: the user's rule is by feature.
 
+## 4. Sign-in: Better Auth
+
+The user's rule: sign-in with Google now; Apple and other popular providers later.
+
+- [ ] **The library is Better Auth, not Auth.js**
+  - Auth.js is "Authentication for the Web". Its list of frameworks has no Expo and no React Native. https://authjs.dev/getting-started/integrations
+  - Auth.js is now a part of Better Auth, and its team says: "we strongly recommend new projects to start with Better Auth". https://better-auth.com/blog/authjs-joins-better-auth
+  - Expo lists Better Auth with "first-class support for Expo": it "integrates smoothly with Expo". https://docs.expo.dev/develop/authentication.md
+- [ ] **The server part, in the Worker**
+  - Better Auth is mounted in the Hono app, and one middleware puts the session in the context of each request. https://better-auth.com/docs/integrations/hono.md
+  - The tables of Better Auth are Drizzle tables, in `src/db/schema.ts`. https://better-auth.com/docs/adapters/drizzle.md
+  - The Expo plugin of Better Auth is on the server and in the app. https://better-auth.com/docs/integrations/expo.md
+  - The Workers page of Better Auth: https://better-auth.com/docs/guides/cloudflare.md
+- [ ] **The app part**
+  - The session is stored in `expo-secure-store`.
+  - Google: the native Google SDK gives an ID token, and the app sends it to Better Auth (`authClient.signIn.social` with `idToken`). "only google, apple and facebook are supported for idToken signIn". Thus Apple later is the same code path. https://better-auth.com/docs/authentication/google.md
+  - Each request of the one typed client carries the session: `authClient.getCookie()` in the header, with `credentials: "omit"`.
+- [ ] **What the session gives to the other skills**
+  - `mobile-backend`: the user id of the session is the owner in the `where` of each query.
+  - `mobile-agent`: the Worker checks the session before a request reaches the agent, and the server chooses the chat object from the user id.
+- [ ] **A test has a session with no sign-in screen**
+  - Better Auth has a plugin for this, "Test Utils": "helpers for writing integration and E2E tests". `test.createUser`, `test.saveUser`, and `test.getAuthHeaders({ userId })`, which "Returns a `Headers` object with the session cookie set". https://better-auth.com/docs/plugins/test-utils.md
+  - The plugin is in a test-only auth config, never in the production config: "the recommended setup is to keep `testUtils` out of your production auth config".
+  - A backend test: make a user, get the headers, send the request with the headers.
+  - An end-to-end test: the flow gets a session in `onFlowStart` with the HTTP client of Maestro ("useful for setting up test data, authenticating users"), and gives it to the app with the launch arguments of `launchApp`. https://docs.maestro.dev/reference/commands-available/launchapp.md
+- [ ] **The app stores: Apple with Google**
+  - Expo: "If you include "Sign in with Google," Apple may reject your app unless you also support "Sign in with Apple."" Thus Apple sign-in is necessary before a release in the App Store.
+- Not run: all of this section. Three runs are necessary before the skill text: Better Auth in the Worker with the database client of each request (the Workers page says that an auth instance at module scope cannot hold a database pool, "even through Hyperdrive"); the Google sign-in on a phone; the session of an end-to-end test from the launch arguments.
+
 ## The six skills
 
 - [ ] `mobile-ui`
@@ -182,7 +211,11 @@ The designs are in a design artifact (a design canvas). Each screen has a source
   - Expo, "Keyboard handling": https://docs.expo.dev/guides/keyboard-handling.md
   - TanStack Query, "Mutations" (the send of a form): https://tanstack.com/query/latest/docs/framework/react/guides/mutations
   - Expo skill `expo-data-fetching`, "Saves preserve work": https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-data-fetching/SKILL.md
-  - Gap: the stack names no form library and no way to check the input on the screen. A decision is necessary. One candidate with official React Native support: https://tanstack.com/form/latest/docs/framework/react/quick-start
+  - Expo gives the controls of a form (the three components above). It gives no form logic: the values, the check of the input, the errors, the send. The index of the Expo docs has no page on it (read 2026-12-01).
+  - The form logic is TanStack Form. "TanStack Form is headless and it should support React Native out-of-the-box without needing any additional configuration." https://tanstack.com/form/latest/docs/framework/react/guides/react-native.md
+  - The check of the input is a Standard Schema. TanStack Form "natively supports all libraries following the Standard Schema specification", and it names Effect/Schema. The routes of the backend write their input check as the same kind of schema. https://tanstack.com/form/latest/docs/framework/react/guides/validation.md
+  - When the check runs. Apple, "Entering data": "Dynamically validate field values. ... When you verify values as soon as people enter them — and provide feedback as soon as you detect a problem — you give them the opportunity to correct errors right away." https://developer.apple.com/design/human-interface-guidelines/entering-data.md
+  - Not run: TanStack Form in an Expo app.
   - Gap: no page of the tooling gives a form in steps. The Expo table names `PagerView` for onboarding pages.
 - [ ] **Cursor based pagination**
   - TanStack Query, "Infinite Queries": https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries
@@ -212,7 +245,10 @@ The designs are in a design artifact (a design canvas). Each screen has a source
   - Expo Router, "Modals", part "Form sheet presentation": https://docs.expo.dev/router/advanced/modals.md
   - Expo skill `expo-router`, "form-sheet.md": https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-router/references/form-sheet.md
   - Expo UI `BottomSheet`: https://docs.expo.dev/versions/latest/sdk/ui/universal/bottomsheet.md
-  - Gap: two official ways exist (a route with `presentation: 'formSheet'`, and the `BottomSheet` component). The skill must say which one is for what.
+  - Expo gives the two ways, and Expo says which one is for what:
+    - The sheet is its own screen (a form, a picker, a filter, a share): a route with `presentation: 'formSheet'`. Expo skill `expo-animation`: "A bottom sheet that is its own screen | `presentation: 'formSheet'` — it's a real UISheetPresentationController, free and correct", and "A short interruption: picker, filter, share | `presentation: 'formSheet'` with detents". https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-animation/SKILL.md
+    - The sheet stays inside a screen (the details of a pin on a map, a panel over the content): the `BottomSheet` component of `@expo/ui`. Expo skill `expo-ui`: "use this for map pin details, action sheets, detail panels". https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-ui/SKILL.md
+    - The content has its own navigation: `presentation: 'modal'`. Expo skill `expo-animation`, RECIPES: "Android form sheets can't host native headers or nested stacks. Keep the sheet's content a single screen; if it needs its own navigation, use `presentation: 'modal'` instead."
 - [ ] **A chat composer, and the chat screen around it**
   - Checked on 2026-12-01: Expo has no chat component. Expo UI has no message list, no message and no composer. The parts are built from primitives. Expo gives one official example and one rule.
   - Expo example `with-router-ai`, "AI chat app with Expo Router". It has `chat.tsx`, `user-message.tsx`, `tool-cards.tsx` (a card for each tool) and `keyboard-padding.tsx`: https://github.com/expo/examples/tree/master/with-router-ai
@@ -265,7 +301,16 @@ The designs are in a design artifact (a design canvas). Each screen has a source
   - TanStack Query, "Network Mode" (no network): https://tanstack.com/query/latest/docs/framework/react/guides/network-mode
   - The Expo table: a toast of the web is a native banner with a haptic.
   - Expo skill `expo-animation`, recipe "Toast": https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-animation/RECIPES.md
-  - Gap: no page of the tooling says in one place which error gets a toast and which gets a page. The skill must state that rule from these pages. Expo has no toast component.
+  - The rule, from Apple. Apple, "Feedback": "The most effective feedback tends to match the significance of the information to the way it's delivered." https://developer.apple.com/design/human-interface-guidelines/feedback.md
+    1. **A wrong input: the message is at the field.** Apple, "Entering data": feedback "as soon as you detect a problem". No toast and no alert.
+    2. **A write fails (a mutation): a short message that does not block, and the old value comes back.** This is the toast (on a phone: a banner with a haptic). The person can do the action again. Apple, "Feedback": "people typically expect their action or task to succeed, they only need to know when it doesn't."
+    3. **A screen cannot load and has nothing to show: the error is in the screen, with a retry.** Expo Router `ErrorBoundary` with `retry`.
+    4. **A refresh fails and old content exists: the content stays, with a small label that does not block.** Apple, "Alerts": "you could show cached or placeholder data and a nonintrusive label that describes the problem." The Expo skill `expo-data-fetching` says the same.
+    5. **An error that the code did not expect (a crash of a screen): the error page of the route, with a retry.** Expo Router `ErrorBoundary`.
+    6. **An error of a chat turn: in the chat, at the message, with a retry.** The item is in `mobile-agent`, "A turn that stops before its end".
+    7. **An alert only for critical information that needs an action**, for example a loss of data that cannot be undone. Apple, "Alerts": "Avoid using an alert merely to provide information. ... prefer finding an alternative way to communicate it within the relevant context." https://developer.apple.com/design/human-interface-guidelines/alerts.md
+  - The text of an error. Apple, "Alerts": "Avoid writing a title that doesn't convey useful information — like "Error" or "Error 329347 occurred"". Say what happened and what the person can do.
+  - Apple has no toast component, and Expo has none. The banner is built one time, from the Expo recipe above.
 - [ ] **Skeleton screens**
   - Expo skill `expo-data-fetching` (a skeleton for a slow first load with a known layout): https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-data-fetching/SKILL.md
   - Expo skill `expo-design-system`, "native-slop.md", item "The Spinner Blink": https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-design-system/references/native-slop.md
@@ -312,7 +357,7 @@ Agreed on 2026-12-01, each with its source and its impact. Not in the skill yet:
 - [ ] **A maximum page size.** Part of cursor based pagination.
   - Source: Google AIP-158: "If the user specifies page_size greater than the maximum permitted by the API, the API should coerce down to the maximum permitted page size." OWASP API4:2023: an API is vulnerable with no limit on the "Number of records per page to return in a single request-response".
   - Impact: one request can read a full table. The Worker runs out of time or memory.
-- [ ] **Each query has the owner in its `where`.** It waits for the sign-in decision.
+- [ ] **Each query has the owner in its `where`.** The owner is the user id of the session. See "4. Sign-in".
   - Source: OWASP API1:2023: "Every API endpoint that receives an ID of an object, and performs any action on the object, should implement object-level authorization checks."
   - Impact: "data disclosure to unauthorized parties, data loss, or data manipulation" (OWASP).
 - [ ] **Constraints in the database: unique, foreign key, not null.**
@@ -391,11 +436,13 @@ Source of the steps: Cloudflare, "Chat agents", part "How it works", and its too
   - The `hono-agents` package: https://github.com/cloudflare/agents/tree/main/packages/hono-agents
   - Cloudflare example `ai-chat`: https://github.com/cloudflare/agents/tree/main/examples/ai-chat
   - Durable Objects, "Rules of Durable Objects" (one object for each unit, for example a chat): https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/index.md
-  - Gap: two classes exist, and the stack names none. Cloudflare tags `Think` as Experimental. `AIChatAgent` is "a protocol adapter": the code makes the model call. A decision is necessary.
+  - Cloudflare gives two base classes for a chat agent. The standard uses `AIChatAgent`: it is the stable one. The code makes the model call itself (about 15 lines), and the class stores the messages and does the stream, the stop and the resume.
+  - The second class, `Think`, does more with less code, but Cloudflare lists it as "Think (Experimental)". https://developers.cloudflare.com/agents/harnesses/index.md
+  - The standard uses stable parts only. When Cloudflare removes the Experimental tag, this item is read again.
 - [ ] **Sign-in before the agent**
   - Cloudflare, "Authentication": "Check the caller in your Worker, before the request reaches the Durable Object." https://developers.cloudflare.com/agents/runtime/routing/authentication/index.md
   - Cloudflare, "Custom routing" (the server chooses the object, not the client): https://developers.cloudflare.com/agents/runtime/routing/custom-routing/index.md
-  - It waits for the sign-in decision, the same as the owner in each query of `mobile-backend`.
+  - The session comes from Better Auth. See "4. Sign-in".
 - [ ] **The model**
   - Cloudflare, "AI SDK" (`createAI`, a fallback model, errors): https://developers.cloudflare.com/agents/models/ai-sdk/index.md
   - Cloudflare, "Calling LLMs": https://developers.cloudflare.com/agents/concepts/calling-llms/index.md
@@ -428,7 +475,8 @@ Source of the steps: Cloudflare, "Chat agents", part "How it works", and its too
   - Cloudflare, "Chat agents", part "Tool approval (human-in-the-loop)".
   - Cloudflare, "Human-in-the-loop patterns": https://developers.cloudflare.com/agents/concepts/agentic-patterns/human-in-the-loop/index.md
   - OWASP LLM06:2025, "Excessive Agency": "require a human to approve high-impact actions before they are taken". https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
-  - Gap: the Cloudflare page uses `needsApproval`. The AI SDK page says that `needsApproval` is deprecated and that new code uses `toolApproval`. Check it with the installed versions.
+  - The setting is `needsApproval` on the tool, as the Cloudflare page shows. The Cloudflare chat package does the pause and sends the question to the app.
+  - AI SDK names a newer setting (`toolApproval`) and says of the older one: "Existing code still works". The installed Cloudflare chat package (0.12.3) has `needsApproval` and does not have `toolApproval`. Thus the standard follows Cloudflare. When the Cloudflare page changes, this item changes.
 - [ ] **A limit on the steps of one turn**
   - AI SDK, "Loop Control" (`stopWhen`): the default limit "is a safety measure to prevent runaway loops that could result in excessive API calls and costs". https://ai-sdk.dev/docs/agents/loop-control
 - [ ] **What a tool can touch**
@@ -574,7 +622,7 @@ It uses the built app through its screens, as a person does. The tool is Maestro
   - The data in the backend: the flow makes its own data in the `onFlowStart` hook. A script (`runScript`) sends requests (`http.post`) to the real routes of the Worker. Maestro, "Hooks": https://docs.maestro.dev/maestro-flows/flow-control-and-logic/hooks.md
   - Maestro, "Make HTTP requests": "A common pattern is to use the API to seed test data before executing UI interactions", because setup through the screens is "slow and flaky". https://docs.maestro.dev/maestro-flows/javascript/make-http-requests.md
   - The data goes in through the routes, never direct to the database. "Software Engineering at Google", chapter 14: a direct write "might bypass triggers and checks performed by the actual binaries". https://abseil.io/resources/swe-book/html/ch14.html
-  - No flow shares a row with a different flow: each flow makes its own user, and each row has an owner. Thus no delete between flows is necessary, and flows can run at the same time. How a flow makes its user waits for the sign-in decision.
+  - No flow shares a row with a different flow: each flow makes its own user, and each row has an owner. Thus no delete between flows is necessary, and flows can run at the same time. How a flow makes its user and its session: see "4. Sign-in".
   - The database of a run is new: the run makes it and applies the migrations before the first flow.
 - [ ] **Which tests a screen gets: the three cases, through the screens**
   - The happy path of each flow of the spec, each error that a person can cause, and each guardrail that a person can meet.
@@ -584,7 +632,7 @@ It uses the built app through its screens, as a person does. The tool is Maestro
 
 Not part of the standard: Expo, "Unit testing with Jest" and "Testing configuration for Expo Router". They are component tests and unit tests. Also not part: the `e2e` framework of Expo, "Using e2e", and the mock model of AI SDK, "Testing".
 
-Waits for the sign-in decision: how a test signs in, in a backend test and in an end-to-end test.
+How a test signs in, in a backend test and in an end-to-end test: see "4. Sign-in", item "A test has a session with no sign-in screen".
 
 ## What `mobile-ci` covers
 
