@@ -140,12 +140,17 @@ The designs are in a design artifact (a design canvas). Each screen has a source
   - Figma, "MCP server best practices", the required flow: the structured data first, then the screenshot, and "Only after you have both ... start implementation". https://help.figma.com/hc/en-us/articles/34855090823063-MCP-server-best-practices
   - OpenAI, "Turn Figma designs into code": the same order. "Start with `get_design_context`", then "Run `get_screenshot` for the exact variant before you start coding." https://developers.openai.com/codex/use-cases/figma-designs-to-code
   - Research, "Design2Code" (NAACL 2025): from a screenshot alone, the models "mostly lag in recalling visual elements from the input webpages and generating correct layout designs". Text added to the screenshot gave "significant improvement ... on most models". https://arxiv.org/abs/2403.03163
-- [ ] **The picture of the design is a download from the design canvas**
-  - The canvas has a download menu on each screen. "All artboards (.png)" gives one .zip with one PNG for each screen. "PNG 1×" gives one screen (390 by 844).
-  - The developer clicks the download one time, and again after a change of the design. The agent cannot click it: the tool that reads an artifact gives the source files only.
-  - The agent takes the .zip, and saves each PNG next to its source file: `<Screen>.png` next to `<Screen>.dc.html`.
-  - The agent does not draw the design a second time in a browser. The canvas already gives the picture.
-  - This is the same as the Figma flow: the picture comes from the design tool (`get_screenshot`). https://developers.figma.com/docs/figma-mcp-server/tools-and-prompts/
+- [ ] **The developer gives the link of the artifact. The agent does all of the rest**
+  - The developer makes the designs and gives the link. The developer does no click, no export and no download.
+  - The skill has one script for this step. The agent runs it one time for a design, and again after a change of the design:
+    1. Read the list of the files of the artifact, and download each source file (`project/*.dc.html`), `project/canvas.json` and the runtime file of the canvas (`artifact-type/dc-runtime.js`). The tool that reads an artifact does this with the link.
+    2. Save the runtime file as `support.js` next to the source files. Each source file loads `./support.js`.
+    3. Open each source file in a headless browser (Playwright) at the size that `canvas.json` gives for it (390 by 844 for a phone screen), and save a PNG.
+    4. Put each source file and its PNG in the feature that has the screen: `<Screen>.dc.html` and `<Screen>.png`.
+  - Why the agent draws the picture: the artifact stores no picture, and no tool returns one. The canvas makes its PNG export in the browser of a person, and that button needs a click.
+  - The runtime file comes from the same version of the artifact as the source files. Thus the two always agree.
+  - Proved by a run (2026-12-01) on three files: a plain file, a file with placeholders and conditions, and a file that names a second file and a state. Each picture was the full, correct screen.
+  - Not run: all the screens of a design, and the script as a file of the skill with its own install of Playwright.
 - [ ] **The values go through the theme**
   - A value of the design that is a token (a color, a space, a type size) comes from `src/theme.ts`, not from a number in the screen.
   - OpenAI, "Build responsive front-end designs": "When conflicts come up, it should prefer the repo's design-system tokens and only make minimal spacing or sizing adjustments". https://developers.openai.com/codex/use-cases/frontend-designs
