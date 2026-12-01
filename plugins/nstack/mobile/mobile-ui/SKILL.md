@@ -5,6 +5,50 @@ description: How the UI of an Expo app is written with Expo Router, TanStack Que
 
 # Mobile UI
 
+## The shared files, before other work
+
+A **shared file** is a file that each project needs one time. Each shared file is a complete file in the `assets/` folder of this skill, at its path in the project. Never write a shared file by hand.
+
+```
+eslint.config.js                    the lint rules of this skill
+src/theme.ts                        the tokens
+src/api/query-client.ts             `queryClient`, `onAppStateChange`, `useRefreshOnFocus`
+src/components/states.tsx           `EmptyState`, `ErrorState`, `InlineError`, `OfflineState`, `Skeleton`
+src/components/error-page.tsx       `ErrorBoundary`
+src/components/toast.tsx            `Toast`, `showToast`
+src/components/use-search.ts        `useSearch`, `useDebounce`
+src/chat/ui/keyboard-padding.tsx    `KeyboardPaddingView`
+```
+
+Do these steps in the root of the project, before other work.
+
+1. Copy each shared file that the project does not have. The command replaces no file.
+2. Install the packages of the shared files.
+3. An `eslint.config.js` that exists and has no `uiFiles` does not have the rules. Read it. Copy the shared file over it. Then add each entry that only the old file had at the end of the `defineConfig` list.
+4. Wire the root layout, `src/app/_layout.tsx`: `QueryClientProvider` with `queryClient` is around the navigator, an effect starts `onAppStateChange`, and `Toast` is after the navigator.
+```sh
+rsync -r --ignore-existing "${CLAUDE_SKILL_DIR}/assets/" .
+bunx expo install @tanstack/react-query @react-native-community/netinfo react-native-reanimated react-native-safe-area-context react-native-screens && bunx expo install "eslint@^9.0.0" eslint-config-expo -- --dev
+grep -q uiFiles eslint.config.js || cp "${CLAUDE_SKILL_DIR}/assets/eslint.config.js" eslint.config.js
+```
+```tsx
+// src/app/_layout.tsx
+import { onAppStateChange, queryClient } from "@/api/query-client"
+import { Toast } from "@/components/toast"
+// ...
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", onAppStateChange)
+    return () => subscription.remove()
+  }, [])
+// ...
+    <QueryClientProvider client={queryClient}>
+      <Stack>
+// ... each `Stack.Screen`: see part 5
+      </Stack>
+      <Toast />
+    </QueryClientProvider>
+```
+
 ## Words
 
 - **Screen**: the component that a route file renders. It is `<feature>-screen.tsx`.
@@ -33,8 +77,6 @@ src/chat/ui/                                      the chat screen and its parts
 src/components/                                   UI that two features or more use
 src/api/client.ts                                 the typed client
 src/api/auth-client.ts                            the sign-in client
-src/api/query-client.ts                           the `QueryClient` and its listeners
-src/theme.ts                                      the tokens
 ```
 
 - A feature is a folder. Each file of the feature is in it. The chat is not a feature: `src/chat/ui/` imports the cards of each feature.
@@ -56,25 +98,15 @@ import { TodoRow } from "@/features/todos/ui/todo-row"
 import { EmptyState, ErrorState, InlineError, OfflineState } from "@/components/states"
 ```
 
-- UI code imports Worker code only with `import type`. Only a queries file imports the typed client. `bunx expo lint` refuses these two faults, and each fault that has a message below, with these rules in `eslint.config.js`:
-```js
-const worker = { regex: "/(server|db)/|\\.(routes|service|repo|tools|prompt)$", allowTypeImports: true, message: "UI code imports Worker code only with `import type`." }
-const client = { group: ["@/api/client"], message: "Only a queries file imports the typed client." }
-const paths = [
-  { name: "react-native", importNames: ["ActivityIndicator"], message: "The first load shows a skeleton, never a spinner." },
-  { name: "@ai-sdk/react", importNames: ["useChat"], message: "The chat screen connects with `useAgentChat`." },
-  ...["zod", "valibot", "yup", "arktype"].map((name) => ({ name, message: "The one schema library is Effect Schema." }))
-]
-const cache = { selector: "ObjectExpression > Property[key.name=/^(staleTime|gcTime|retry|networkMode)$/]", message: "The cache defaults are set one time, in `src/api/query-client.ts`." }
-const query = { selector: "ObjectExpression > Property[key.name=/^(queryKey|queryFn|mutationFn)$/]", message: "A query and a write are written in a queries file." }
-const color = { selector: "Literal[value=/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i]", message: "A color is a token of `src/theme.ts`." }
-const uiFiles = ["src/{app,api,components}/**", "src/chat/ui/**", "src/features/*/ui/**"]
-module.exports = defineConfig([
-  expoConfig,
-  { files: uiFiles, rules: { "@typescript-eslint/no-restricted-imports": ["error", { paths, patterns: [worker, client] }], "no-restricted-syntax": ["error", cache, query, color] } },
-  { files: ["src/**/*.queries.ts"], rules: { "@typescript-eslint/no-restricted-imports": ["error", { paths, patterns: [worker] }], "no-restricted-syntax": ["error", cache, color] } },
-  { files: ["src/api/query-client.ts"], rules: { "no-restricted-syntax": ["error", color] } }
-])
+- UI code imports Worker code only with `import type`. Only a queries file imports the typed client. `bunx expo lint` refuses these two faults, and each fault of this skill that `eslint.config.js` has a message for. Run `bunx expo lint` before you say that the work is done. It must exit with 0.
+```ts
+// ❌ in a screen: Worker code as a value, and the typed client
+import { TodoService } from "../api/todos.service"
+import { api } from "@/api/client"
+// ✅ in `src/api/client.ts`: Worker code as a type
+import type { AppType } from "../server/index"
+// ✅ in the queries file: the typed client
+import { api } from "@/api/client"
 ```
 
 ## 1. A screen from its design
@@ -101,15 +133,20 @@ python3 -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.arg
 row: { padding: 16, borderBottomWidth: 1, borderBottomColor: "#c6c6c8" },
 // ✅ the tokens
 row: { padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
-// ... in `src/theme.ts`
-export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const
 ```
 
 - The check: take a screenshot of the built screen on the emulator, with `takeScreenshot` in a Maestro flow after the step that opens the screen. Compare the screenshot with the picture. Correct each difference. Repeat until no difference is left.
 - The check is not a pixel check. Look for a difference that a person can see: a text, an element, an order, a spacing, a color. A native control (a header, a tab bar, a picker) keeps its native look.
-- A state that no picture shows (empty, error, loading) needs a design file or a line in the spec. Do not invent it. Ask the developer for one of the two.
 ```yaml
 - takeScreenshot: Todos
+```
+
+- A state that no picture shows (empty, error, loading) is built with the shared state components of `src/components/states.tsx`: `EmptyState`, `ErrorState`, `InlineError`, `OfflineState`, and `Skeleton` for each bar of a skeleton. Never invent a new look for such a state, and never leave the state out. Name each such state in the report of the work.
+```tsx
+// src/features/todos/ui/todos-skeleton.tsx
+        <View key={row} style={styles.row}>
+          <Skeleton width="60%" />
+        </View>
 ```
 
 ## 2. The data
@@ -184,32 +221,12 @@ export const useSetCompleted = () =>
   })
 ```
 
-**The `QueryClient`.** Data is fetched again at three events: the network returns (`onlineManager`), the app returns to the front (`focusManager`), a screen gets focus (`useRefreshOnFocus`). Each screen with a query calls `useRefreshOnFocus` with the name of its feature. `useFocusEffect` comes from `expo-router`. The root layout of part 5 starts `onAppStateChange`.
-```ts
-// src/api/query-client.ts
-export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60 * 1000 } } })
-onlineManager.setEventListener((setOnline) => {
-  return NetInfo.addEventListener((state) => {
-    setOnline(!!state.isConnected)
-  })
-})
-export function onAppStateChange(status: AppStateStatus) {
-  if (Platform.OS !== "web") {
-    focusManager.setFocused(status === "active")
-  }
-}
-export function useRefreshOnFocus(feature: string) {
-  const firstTimeRef = React.useRef(true)
-  useFocusEffect(
-    React.useCallback(() => {
-      if (firstTimeRef.current) {
-        firstTimeRef.current = false
-        return
-      }
-      queryClient.refetchQueries({ queryKey: [feature], stale: true, type: "active" })
-    }, [feature])
-  )
-}
+**The `QueryClient`.** It is `queryClient` in `src/api/query-client.ts`, with the cache defaults. Data is fetched again at three events: the network returns (`onlineManager`), the app returns to the front (`onAppStateChange` in the root layout), a screen gets focus (`useRefreshOnFocus`). Each screen with a query calls `useRefreshOnFocus` with the name of its feature.
+```tsx
+// src/features/todos/ui/todos-screen.tsx
+import { useRefreshOnFocus } from "@/api/query-client"
+// ...
+  useRefreshOnFocus("todos")
 ```
 
 **A prefetch.** The next screen is prefetched where the person starts the move to it: `onPressIn` of the row.
@@ -226,14 +243,14 @@ export function useRefreshOnFocus(feature: string) {
 ## 3. A screen with data
 
 - Each screen has four states: loading, error, empty, content. Write them in this order.
-- Loading: the first load shows a skeleton with the layout of the content, for example `TodosSkeleton`. Never a spinner (`ActivityIndicator`).
+- Loading: the first load shows a skeleton with the layout of the content, for example `TodosSkeleton`. Each bar is a `Skeleton`. Never a spinner (`ActivityIndicator`).
 - Error: a load fails and the screen has no content. `ErrorState` is in the screen, with a retry.
 - A refresh fails and old content exists: the content stays, with the small label `InlineError`.
 - No network: never set `networkMode`. The query waits (`fetchStatus === "paused"`) and continues when the network returns.
 - Empty: `ListEmptyComponent`. It shows only after a load with zero items.
 - A long list is a `FlatList`. It gets the next page at its end: `onEndReached`. Pull to refresh is `RefreshControl`.
-- Search is the search bar of the header: `useSearch`.
-- Search is debounced: the query key gets the text 300 ms after the last key, so one request goes out, not one for each key.
+- Search is the search bar of the header: `useSearch` of `src/components/use-search.ts`.
+- Search is debounced with `useDebounce` of the same file: the query key gets the text 300 ms after the last key, so one request goes out, not one for each key.
 ```tsx
 // src/features/todos/ui/todos-screen.tsx
   const search = useSearch({ placeholder: "Search todos" })
@@ -257,24 +274,11 @@ export function useRefreshOnFocus(feature: string) {
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
       />
 ```
-```ts
-// src/components/use-search.ts, in the effect of `useSearch(options)`. The hook returns `search`.
-    const headerSearchBarOptions: SearchBarProps = {
-      ...options,
-      onChangeText(e) { setSearch(e.nativeEvent.text); options.onChangeText?.(e) },
-      onSearchButtonPress(e) { setSearch(e.nativeEvent.text); options.onSearchButtonPress?.(e) },
-      onCancelButtonPress(e) { setSearch(""); options.onCancelButtonPress?.(e) }
-    }
-    navigation.setOptions({ headerShown: true, headerSearchBarOptions })
-// ... in the effect of `useDebounce(value, delay)`. The hook returns `debounced`.
-    const timer = setTimeout(() => setDebounced(value), delay)
-    return () => clearTimeout(timer)
-```
 
 ## 4. A form
 
 - The controls are Expo UI components from `@expo/ui`: `TextInput`, `FieldGroup`, `Picker`, in one `Host`. The `value` of `TextInput` is the state of `useNativeState`, never a string and never `defaultValue`. `onChangeText` gives each change to the form. A field and its message are in one `Column`. A `Button` gets its text from `label`, and it is in the `FieldGroup`.
-- The logic is TanStack Form: `useForm` and `form.Field`.
+- The logic is TanStack Form: `useForm` and `form.Field`. Install it with `bunx expo install @tanstack/react-form`.
 - The input check is a Standard Schema made with Effect Schema (`Schema.toStandardSchemaV1`), in `validators.onChange`. The app has no second schema library. The check runs while the person types. The message of a wrong input is at the field.
 - The keyboard never covers the field in use: `KeyboardAvoidingView` with `behavior="padding"`. `useHeaderHeight` comes from `expo-router/react-navigation`.
 - The send is a write: `onSubmit` calls `mutate`.
@@ -361,12 +365,6 @@ const defaultValues: typeof Steps.Type = { step1: { title: "" }, step2: { priori
 - A sheet whose content has its own navigation is a route folder with `presentation: "modal"`. Its `_layout.tsx` has its own `Stack`.
 ```tsx
 // src/app/_layout.tsx
-  useEffect(() => {
-    const subscription = AppState.addEventListener("change", onAppStateChange)
-    return () => subscription.remove()
-  }, [])
-// ...
-    <QueryClientProvider client={queryClient}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="todos/new" options={{ presentation: "formSheet", sheetGrabberVisible: true, sheetAllowedDetents: [0.5, 1.0], title: "New todo" }} />
@@ -407,7 +405,7 @@ const defaultValues: typeof Steps.Type = { step1: { title: "" }, step2: { priori
 ## 6. The chat screen
 
 - The chat screen connects with `useAgent` and `useAgentChat`, over a WebSocket. Pass `host`: a phone has no origin. Never call `useChat`.
-- The parts of the chat screen: the message list is a `ScrollView` that scrolls to its end at each change of `messages`. The card of a tool is drawn from the output of the tool, when `part.state` is `"output-available"`. `KeyboardPaddingView` is the keyboard padding, at the end of the list and under the input.
+- The parts of the chat screen: the message list is a `ScrollView` that scrolls to its end at each change of `messages`. The card of a tool is drawn from the output of the tool, when `part.state` is `"output-available"`. `KeyboardPaddingView` of `src/chat/ui/keyboard-padding.tsx` is the keyboard padding, at the end of the list and under the input.
 - An error of a chat turn shows in the chat, at the message, with a retry: `regenerate`. The turn itself is in `mobile-agent`.
 ```tsx
 // src/chat/ui/chat-screen.tsx
@@ -430,37 +428,19 @@ const defaultValues: typeof Steps.Type = { step1: { title: "" }, step2: { priori
           return isUser ? <UserMessage part={part} /> : <Text style={styles.text}>{part.text}</Text>
         case "tool-createTodo":
           return part.state === "output-available" ? <TodoCard {...(part.output as Todo)} /> : null
-// ... in `src/chat/ui/keyboard-padding.tsx`
-        const keyboard = useAnimatedKeyboard()
-// ...
-            height: Math.max(keyboard.height.get(), bottom)
 ```
 
 ## 7. Errors: which one shows where
 
 1. A wrong input: the message is at the field. See part 4.
-2. A write fails: the toast, and the old value comes back. See `onError` in part 2.
+2. A write fails: the toast (`showToast` of `src/components/toast.tsx`), and the old value comes back. See `onError` in part 2.
 3. A load fails or a refresh fails: `ErrorState` or `InlineError`. See part 3.
 4. No network: the query waits and continues. See part 3.
 5. An error of a chat turn: in the chat, at the message. See part 6.
-6. An error that the code did not expect: `ErrorBoundary` of the route, with a retry.
+6. An error that the code did not expect: `ErrorBoundary` of the route, with a retry. Each route file exports it from `src/components/error-page.tsx`: see "The files".
 7. An alert (`Alert.alert`) is only for critical information that needs an action, for example a loss of data that cannot be undone.
 8. The text of an error says what happened and what the person can do. Never a code.
 ```tsx
-// src/components/error-page.tsx
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
-  return <ErrorState message="This screen stopped. Your data is safe." onRetry={retry} />
-}
-// ... the toast, in `src/components/toast.tsx`
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
-const TOAST_ENTER = FadeInDown.duration(300).easing(EASE_OUT)
-const TOAST_EXIT = FadeOutDown.duration(250).easing(EASE_OUT)
-// ...
-    <Animated.View
-      entering={TOAST_ENTER}
-      exiting={TOAST_EXIT}
-      style={[styles.toast, { position: "absolute", bottom: insets.bottom + spacing.md, left: spacing.md, right: spacing.md }]}
-    >
 // ❌ an alert for information, and a text with a code
 Alert.alert("Error", `Request failed: ${error.status}`)
 // ✅ an alert before a loss of data that cannot be undone

@@ -437,8 +437,8 @@ Not started.
 ## Not run yet
 
 - The app on a phone, and the Worker under `wrangler dev`, from the feature tree.
-- The wait for the .zip in the Downloads folder as one step of a run.
-- TanStack Form in an Expo app.
+- The wait for the .zip with the marker file, in a real export. It passed on test files.
+- The send of a form to the Worker, on the emulator. The form itself is proved there: the typed text, the message at the field, the picker, the form in steps.
 - The chat hooks on a phone.
 - A tool that calls an Effect service.
 - The copy of the chat list from the agent to Postgres (`onChatResponse` and a queued task).
