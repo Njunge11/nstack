@@ -66,7 +66,7 @@ The user's rule of 2026-12-01: a feature is a folder, and everything that builds
 │   │       │   └── <feature>.prompt.ts   the agent instructions on this feature
 │   │       ├── db/
 │   │       │   └── <feature>.repo.ts
-│   │       ├── design/<Screen>.dc.html   the design of each screen of the feature, with its screenshot
+│   │       ├── design/<Screen>.dc.html   the design of each screen of the feature, with its picture (<Screen>.png)
 │   │       └── e2e/<scenario>.yaml       the end-to-end tests of the feature (Maestro calls a test a "flow")
 │   ├── db/schema.ts                      each table. The single source of the types
 │   ├── chat/                             the chat surface. It is not a feature
@@ -130,15 +130,23 @@ Two sources apply to each item. The agent reads them first:
 
 ### A screen is built from its design
 
-The designs are in a design artifact. Each screen has a source file (HTML with each exact value: color, size, space, font) and can be shown as a picture.
+The designs are in a design artifact (a design canvas). Each screen has a source file (`<Screen>.dc.html`: HTML with each exact value: color, size, space, font), and the canvas shows each screen as a picture.
 
 - [ ] **The agent gets the two: the source file and a screenshot of the design**
   - The source file is the spec. The agent reads each value from it, and it does not estimate a value from a picture.
   - The screenshot shows the whole screen: the layout and the intent.
+  - A source file is a template, not a finished page. It has placeholders (`{{title}}`), conditions (`<sc-if>`), lists (`<sc-for>`) and a small class that gives the values. One source file can give more than one screen: a small file imports a bigger file with one value (`<dc-import name="<Screen>" phase="...">`). Thus the agent reads the file of the screen and each file that it imports, and the screenshot shows which variant the screen is.
   - Figma, "Introducing our Dev Mode MCP server": "a screenshot combined with Figma's code outputs performs better than either on their own." And of a screenshot alone: the tool "will spend a lot of time searching the codebase", and it cannot see which token a color is. https://www.figma.com/blog/introducing-figma-mcp-server/
   - Figma, "MCP server best practices", the required flow: the structured data first, then the screenshot, and "Only after you have both ... start implementation". https://help.figma.com/hc/en-us/articles/34855090823063-MCP-server-best-practices
   - OpenAI, "Turn Figma designs into code": the same order. "Start with `get_design_context`", then "Run `get_screenshot` for the exact variant before you start coding." https://developers.openai.com/codex/use-cases/figma-designs-to-code
   - Research, "Design2Code" (NAACL 2025): from a screenshot alone, the models "mostly lag in recalling visual elements from the input webpages and generating correct layout designs". Text added to the screenshot gave "significant improvement ... on most models". https://arxiv.org/abs/2403.03163
+- [ ] **The screenshot is an export from the design canvas**
+  - The canvas has the export: `Share`, then `Export`, then "All artboards (.png)". It gives one .zip with one PNG for each screen ("PNG images from every page, in a .zip"). One screen alone: "Export this artboard", then "Export PNG".
+  - The developer does the export, and does it again after a change of the design. The agent has no tool that does the export.
+  - Each PNG is saved next to its source file: `<Screen>.png` next to `<Screen>.dc.html`.
+  - This is the same as the Figma flow: the picture comes from the design tool (`get_screenshot`), not from a second render. https://developers.figma.com/docs/figma-mcp-server/tools-and-prompts/
+  - Proof: the labels are in the code of the canvas (read 2026-12-01). The export itself was not run: it is a click in the browser.
+  - A second way was run and is not the standard: a headless browser opens the source file with the runtime file of the canvas and takes a screenshot at 390 by 844. It gave the correct picture for three files (a plain file, a template file, a variant file with an import). It is not used, because it depends on an internal file of the canvas that can change with no notice.
 - [ ] **The values go through the theme**
   - A value of the design that is a token (a color, a space, a type size) comes from `src/theme.ts`, not from a number in the screen.
   - OpenAI, "Build responsive front-end designs": "When conflicts come up, it should prefer the repo's design-system tokens and only make minimal spacing or sizing adjustments". https://developers.openai.com/codex/use-cases/frontend-designs
@@ -158,8 +166,8 @@ The designs are in a design artifact. Each screen has a source file (HTML with e
 - [ ] **What a picture does not show**
   - OpenAI, "Build responsive front-end designs": "Use additional screenshots or short notes if they help clarify states that are not clear from one image." The states of a screen (empty, error, loading, a pressed control) each need a design file or a line in the spec.
 - [ ] **The design files of a feature are in the feature**
-  - `src/features/<feature>/design/<Screen>.dc.html`, with the screenshot next to it. The design files of the chat surface are in `src/chat/design/`.
-  - Not run yet: the step that makes a screenshot from a design file.
+  - `src/features/<feature>/design/<Screen>.dc.html`, with `<Screen>.png` next to it. The design files of the chat surface are in `src/chat/design/`.
+  - A source file that two features or more import (for example a bar of tabs) is in `src/components/design/`.
 
 ### The parts of an app
 
