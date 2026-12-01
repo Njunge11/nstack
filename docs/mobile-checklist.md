@@ -110,11 +110,12 @@ The stack: Expo SDK 58, Expo Router with native tabs, TanStack Query, Expo UI (`
 ### A screen is built from its design
 
 - [ ] The developer gives the link of the design artifact. The agent does all of the rest. No click, no export, no download by the developer.
-- [ ] One script of the skill gets the designs:
-  1. It downloads each source file (`project/*.dc.html`), `project/canvas.json` and the runtime file (`artifact-type/dc-runtime.js`).
-  2. It saves the runtime file as `support.js` next to the source files.
-  3. It opens each source file in a headless browser (Playwright) at the size in `canvas.json`, and saves a PNG.
-  4. It puts `<Screen>.dc.html` and `<Screen>.png` in the feature of the screen.
+- [ ] The agent downloads the designs with its artifact tool (the `read` action, with the link). The tool uses the Claude sign-in of the developer, and it saves the files on the disk. A script alone cannot do this step: the artifact is private.
+  - The files: each source file (`project/*.dc.html`), `project/canvas.json`, and the runtime file (`artifact-type/dc-runtime.js`).
+- [ ] One script of the skill makes the pictures from the downloaded files:
+  1. It saves the runtime file as `support.js` next to the source files.
+  2. It opens each source file in a headless browser (Playwright) at the size in `canvas.json`, and saves a PNG.
+  3. It puts `<Screen>.dc.html` and `<Screen>.png` in the feature of the screen.
 - [ ] The agent builds a screen from the two: the source file for each exact value, the picture for the whole screen.
   → https://help.figma.com/hc/en-us/articles/34855090823063-MCP-server-best-practices
 - [ ] A source file can name a second file and a state (`<dc-import name="..." phase="...">`). The agent reads each file that it names.
