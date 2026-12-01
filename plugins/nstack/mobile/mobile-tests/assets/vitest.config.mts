@@ -15,6 +15,8 @@ export default defineConfig({
   ],
   test: {
     globalSetup: ["./test/pglite-server.ts"],
-    include: ["src/**/*.routes.test.ts"]
+    include: ["src/**/*.routes.test.ts"],
+    // A project that has flows and no backend test passes `bunx vitest run`.
+    passWithNoTests: true
   }
 })

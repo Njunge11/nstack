@@ -57,7 +57,7 @@ readLaunchSession("proof")
 - **The check**: the three commands `bunx tsc --noEmit`, `bunx expo lint` and `bunx vitest run`.
 
 ## The check
-The work is done only when each of the three commands exits with 0. Run the check before you say that the work is done. `bunx expo lint` refuses each fault of this skill that `eslint.tests.js` has a message for, and its message says what to write.
+The work is done only when each of the three commands exits with 0. Run the check before you say that the work is done. In a project with no backend test, `bunx vitest run` exits with 0: `passWithNoTests` of `vitest.config.mts`. `bunx expo lint` refuses each fault of this skill that `eslint.tests.js` has a message for, and its message says what to write.
 - Fix each finding in the code. Never turn off a rule. Never add a disable comment.
 - Code that was in the project before the task and that fails the check is corrected in the same change. Never ask if you must correct it. Never end the work with a failed check.
 - A change of a flow, or of a screen that a flow uses, also needs a run that exits with 0: see part 6.
@@ -108,7 +108,8 @@ export default defineConfig({
   ],
   test: {
     globalSetup: ["./test/pglite-server.ts"],
-    include: ["src/**/*.routes.test.ts"]
+    include: ["src/**/*.routes.test.ts"],
+    passWithNoTests: true
 // test/pglite-server.ts
   const db = await PGlite.create()
   await migrate(drizzle({ client: db }), { migrationsFolder: "./drizzle" })
