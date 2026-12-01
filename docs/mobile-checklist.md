@@ -134,6 +134,8 @@ The stack: Expo SDK 58, Expo Router with native tabs, TanStack Query, Expo UI (`
   → https://tanstack.com/form/latest/docs/framework/react/guides/react-native.md
 - [ ] The input check is a Standard Schema. It runs while the person types, and the message is at the field.
   → https://tanstack.com/form/latest/docs/framework/react/guides/validation.md
+- [ ] A form in steps (onboarding) is one form, with one `FormGroup` for each step. A step moves forward when its check passes.
+  → https://tanstack.com/form/latest/docs/framework/react/guides/form-groups.md
 - [ ] The keyboard never covers the field in use.
   → https://docs.expo.dev/guides/keyboard-handling.md
 - [ ] The send of a form is a mutation.
@@ -303,6 +305,23 @@ The skill shows this first.
 - [ ] A reminder reaches a closed app as a push through Expo.
   → https://docs.expo.dev/push-notifications/overview.md
 
+### The chat list and the messages: two stores
+
+The list of chats is in Postgres. The messages are in the Durable Object. This is a system design rule, not a rule of a tool.
+
+- [ ] Each fact has one owner. No code writes one fact to the two stores in one step.
+  → https://www.confluent.io/blog/using-logs-to-build-a-solid-data-infrastructure-or-why-dual-writes-are-a-bad-idea/
+- [ ] Postgres owns the fact that a chat exists, and its user. The row is made first, and the name of the Durable Object is the id of the row.
+  → https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/index.md
+- [ ] The Durable Object owns the messages. Postgres has no copy of a message.
+- [ ] The fields of the list that come from the messages (the title, the time of the last message) are a copy. After each turn, the agent sends the newest values to Postgres (`onChatResponse`).
+  → https://developers.cloudflare.com/agents/agent-class/communication-channels/chat/chat-agents/index.md (part "onChatResponse")
+- [ ] The send is a queued task of the agent, with retries. The task is stored in the Durable Object and survives a restart.
+  → https://developers.cloudflare.com/agents/agent-class/queue-tasks/index.md
+- [ ] The update in Postgres is safe to repeat: it writes the newest state, and only when it is newer than the stored one.
+  → https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html
+- [ ] A delete of a chat removes the row in Postgres first. Then the messages are removed.
+
 ### The run
 
 - [ ] Each turn has a trace with its request and its response. It is a built-in feature: configuration only, no hand-written span.
@@ -443,6 +462,7 @@ Not started.
 - TanStack Form in an Expo app.
 - The chat hooks on a phone.
 - A tool that calls an Effect service.
+- The copy of the chat list from the agent to Postgres (`onChatResponse` and a queued task).
 - Better Auth in the Worker with the database client of each request.
 - Google sign-in on a phone.
 - The session of an end-to-end test from launch arguments.
@@ -451,5 +471,4 @@ Not started.
 
 ## Open points
 
-- The list of chats is in Postgres, and the messages are in the Durable Object. No official page says how the two stay the same.
-- No page of the tooling gives a form in steps (onboarding).
+- The delete of a chat: which call removes the stored messages of a Durable Object is not checked.
