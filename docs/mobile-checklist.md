@@ -66,7 +66,7 @@ The user's rule of 2026-12-01: a feature is a folder, and everything that builds
 │   │       │   └── <feature>.prompt.ts   the agent instructions on this feature
 │   │       ├── db/
 │   │       │   └── <feature>.repo.ts
-│   │       └── flows/<scenario>.yaml     the end-to-end flows of the feature
+│   │       └── e2e/<scenario>.yaml       the end-to-end tests of the feature (Maestro calls a test a "flow")
 │   ├── db/schema.ts                      each table. The single source of the types
 │   ├── chat/                             the chat surface. It is not a feature
 │   │   ├── ui/                           the chat screen, the composer, the map of the cards
@@ -506,7 +506,7 @@ It uses the built app through its screens, as a person does. The tool is Maestro
   - Expo, "Run E2E tests with Maestro on Expo Workflows": https://docs.expo.dev/tutorial/cicd/e2e-tests.md
 - [ ] **One flow file is one test of one scenario**
   - Maestro, "Best Practices: Structuring your Test Suite": "A Flow should test a single user scenario". https://maestro.dev/blog/maestro-best-practices-structuring-your-test-suite
-  - Maestro, "Repository configuration" (the flows are in the repo of the app. Here: in `src/features/<feature>/flows/`): https://docs.maestro.dev/maestro-flows/workspace-management/design-your-test-architecture/repository-configuration.md
+  - Maestro, "Repository configuration" (the flows are in the repo of the app. Here: in `src/features/<feature>/e2e/`): https://docs.maestro.dev/maestro-flows/workspace-management/design-your-test-architecture/repository-configuration.md
 - [ ] **The app under test is a built app, not Expo Go**
   - Expo, the tutorial above: the `e2e-test` profile in `eas.json` "creates an unsigned APK for Android and a simulator build for iOS".
   - Maestro, "React Native": "When testing with Expo Go, you cannot use `launchApp` with a custom `appId`".
