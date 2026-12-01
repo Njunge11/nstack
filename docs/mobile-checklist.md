@@ -463,11 +463,132 @@ It uses the built app through its screens, as a person does. The tool is Maestro
   - The happy path of each flow of the spec, each error that a person can cause, and each guardrail that a person can meet.
   - Not the chat: a flow that needs an answer of the model gets no end-to-end test.
   - Source: the user's rules of 2026-11-30 and 2026-12-01.
-- [ ] **Where the tests run on each push.** The home of this item is `mobile-ci`.
-  - Expo, "Pre-packaged jobs", part "Maestro": "Run Maestro tests on an Android Emulator or iOS Simulator build." Expo tags this job as alpha. https://docs.expo.dev/eas/workflows/pre-packaged-jobs.md
-  - Maestro, "Expo EAS Workflows" (the `maestro-cloud` job; it needs a paid Maestro Cloud plan): https://docs.maestro.dev/maestro-cloud/ci-cd-integration/expo-eas.md
-  - Expo skill `eas-workflows`: https://github.com/expo/skills/blob/main/plugins/expo/skills/eas-workflows/SKILL.md
+- [ ] **Where the tests run on each push.** The Maestro CLI runs the flows on the runner of the CI, on an Android emulator. The item is in `mobile-ci`.
 
 Not part of the standard: Expo, "Unit testing with Jest" and "Testing configuration for Expo Router". They are component tests and unit tests. Also not part: the `e2e` framework of Expo, "Using e2e", and the mock model of AI SDK, "Testing".
 
 Waits for the sign-in decision: how a test signs in, in a backend test and in an end-to-end test.
+
+## What `mobile-ci` covers
+
+The user's rules of 2026-12-01:
+
+- The CI runs on the machines of GitHub. When the credits are finished, it runs on the Mac of the developer.
+- The switch between the two is one step.
+- A run on the Mac never slows other work on the Mac.
+- A push runs only the checks and the tests of what it changed. All tests run before a deploy.
+- The tools are the fastest that exist.
+
+Nothing of this section is proved by a run of a workflow, because the app has no repo yet. The one part that is measured is the priority of the Mac service.
+
+### What runs, and when
+
+- [ ] **A push runs only the tasks of what it changed**
+  - This is the practice of Google. "Software Engineering at Google", chapter 23: "we typically limit presubmit tests to just those for the project where the change is happening." And: "Our general rule of thumb is: only fast, reliable ones. You can accept some loss of coverage on presubmit, but that means you need to catch any issues that slip by on post-submit". https://abseil.io/resources/swe-book/html/ch23.html
+  - The tool: Turborepo with `--affected`. Turborepo, "Constructing CI": "You can use the `--affected` flag to only run tasks that have changes", and "CI/CD pipelines are a perfect place to use `--affected`". https://turborepo.dev/docs/crafting-your-repository/constructing-ci.md
+  - The same page: the checkout needs the history. "With `actions/checkout`, set `filter: blob:none` and `fetch-depth: 0`." If the history is too short, "all packages will be considered changed".
+  - The flag `affectedUsingTaskInputs` makes the selection by task: "a task is only selected if the changed files match its `inputs` configuration". https://turborepo.dev/docs/reference/configuration.md
+  - Each task (format, lint, types, backend tests, end-to-end tests) is a Turborepo task with its `inputs`. Thus a push that changes only the Worker starts no build of the app.
+- [ ] **A task with no change comes from the cache**
+  - On a GitHub machine: `actions/cache` with the folder `.turbo`. Turborepo, "GitHub Actions": https://turborepo.dev/docs/guides/ci-vendors/github-actions.md
+  - On the Mac: the folder of the runner keeps `node_modules`, the Turborepo cache and the Gradle cache between runs (the checkout has `clean: false`). GitHub, "Self-hosted runners": they "Don't need to have a clean instance for every job execution." https://docs.github.com/en/actions/concepts/runners/self-hosted-runners
+  - GitHub gives 10 GB of cache for each repo. https://docs.github.com/en/billing/concepts/product-billing/github-actions
+- [ ] **The native build is made one time for each fingerprint**
+  - A native build is the slowest step. A push that changes only JavaScript does not need a new one.
+  - Expo, "Repack app", part "Use cases": "CI optimization: Build native once per fingerprint, then repack the JS bundle on every subsequent PR to cut wait times from minutes to seconds." https://docs.expo.dev/build-reference/repack.md
+  - Expo, "Expo Fingerprint" (`npx @expo/fingerprint`, a hash of the native side of the project): https://docs.expo.dev/versions/latest/sdk/fingerprint.md
+  - The APK is in the cache with the fingerprint as its key. Same fingerprint: `npx @expo/repack-app --platform android --source-app <the APK>`. New fingerprint: a new release build (`npx expo run:android --variant release`, Expo CLI: https://docs.expo.dev/more/expo-cli.md).
+  - Repack is for tests only. The same page: "use repack for internal testing ... and use Expo Update to deliver JS changes to production users".
+- [ ] **All tests run before a deploy**
+  - "Software Engineering at Google", chapter 23: "As CD builds RCs, it will run larger tests against the entire candidate." And, after a change is in: "we use TAP to asynchronously run all potentially affected tests, including larger and slower tests."
+  - The deploy workflow runs each task with no `--affected`, then it deploys.
+- [ ] **The tools of a run**
+  - Bun installs the packages and runs the scripts. Bun, "Install and run Bun in GitHub Actions" (the official action `oven-sh/setup-bun`): https://bun.com/docs/guides/runtime/cicd.md
+  - The checks are the same commands as the git hooks: format, lint (oxlint), types, the backend tests (Vitest in the Worker runtime), the end-to-end tests (Maestro). The versions are in `docs/mobile-skills-checklist.md`.
+- [ ] **A new push and the run of the old push**
+  - GitHub, "Control the concurrency of workflows and jobs": a `concurrency` group with `cancel-in-progress: true` stops the old run. https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+  - Gap: a decision is necessary. The CI of an earlier project of the user has no group, because parallel builder sessions each wait for the run of their own commit, and a cancel stopped the run of a different builder.
+
+### The two runners
+
+- [ ] **One repository variable selects the runner**
+  - The job has `runs-on: ${{ vars.CI_RUNNER }}`. The value is `ubuntu-latest` or `self-hosted`.
+  - GitHub, "Contexts": the `vars` context is permitted in `jobs.<job_id>.runs-on`, and the page has the example `runs-on: ${{ vars.RUNNER }}`. https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+  - The switch is one command and no commit: `gh variable set CI_RUNNER --body self-hosted`. The way back: `gh variable set CI_RUNNER --body ubuntu-latest`. https://cli.github.com/manual/gh_variable_set
+  - GitHub does not switch by itself. GitHub, "GitHub Actions billing": "After the included amount is consumed, additional usage is billed to your account." The free plan includes 12 USD of use each month.
+  - A self-hosted runner has no charge. The same page lists "Self-hosted runners" as free.
+  - A job never uses a macOS machine of GitHub. A minute there is 0.062 USD, and a minute on Linux is 0.006 USD. https://docs.github.com/en/billing/reference/actions-runner-pricing
+  - 12 USD is 2,000 minutes on a Linux machine with 2 cores.
+- [ ] **The steps are the same on the two runners. The differences are in one setup step**
+  - The setup step reads `runner.environment`. GitHub, "Contexts": its values are `github-hosted` and `self-hosted`.
+
+  | Part | On a GitHub machine (Linux) | On the Mac |
+  | --- | --- | --- |
+  | PostgreSQL | It is in the image. The step starts it: `sudo systemctl start postgresql.service` | It runs already. The run makes its own database and drops it at the end |
+  | Android emulator | The step permits KVM, makes a virtual device and starts it | A virtual device for the CI only, with no window, on its own port |
+  | Caches | `actions/cache` | The folder of the runner |
+  | Processor time | All of the machine | Only what other work does not use |
+
+  - PostgreSQL on a GitHub machine: the image readme. "PostgreSQL service is disabled by default." The image `ubuntu-latest` has PostgreSQL 18.7. The Mac has PostgreSQL 17. https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md
+  - No service container and no Docker (the nstack standard).
+  - The emulator on a GitHub machine: GitHub changelog of 2024-04-02, "Hardware accelerated Android virtualization now available": the Linux machines with 2 processors can use it, and the job must "add the runner user to the KVM user group". https://github.blog/changelog/2024-04-02-github-actions-hardware-accelerated-android-virtualization-now-available/
+  - The Android SDK is in the image (`ANDROID_HOME`), so no third-party action is necessary.
+  - The emulator flags: Android, "Start the emulator from the command line": `-no-window` ("useful when running the emulator on servers that have no display"), `-port`, `-no-audio`, `-no-boot-anim`. https://developer.android.com/studio/run/emulator-commandline
+  - Maestro: the install command and the flag `--device` that selects the emulator of the CI. https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli.md and https://docs.maestro.dev/maestro-cli/maestro-cli-commands-and-options.md
+- [ ] **A run on the Mac never slows other work: the service is a `Background` service**
+  - The runner is a launchd service. GitHub, "Configuring the self-hosted runner application as a service": `./svc.sh install`. https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/configure-the-application
+  - The file that `svc.sh` writes has `ProcessType` `Interactive`. The macOS manual (`man launchd.plist`) says of `Interactive`: such jobs "run with the same resource limitations as apps, that is to say, none".
+  - The same manual, `Background`: "The resource limits applied to Background jobs are intended to prevent them from disrupting the user experience."
+  - The setting: `ProcessType` is `Background` in the file of the service in `~/Library/LaunchAgents`. Each process of a job gets the limit of the service.
+  - Measured on 2026-12-01 on the development machine (Apple M2 Pro, 6 performance cores and 4 efficiency cores). The CI was a load of 10 processes in a launchd service. The other work was 6 processes with a fixed quantity of work, 4.65 seconds with no load.
+
+  | `ProcessType` of the service | Time of the other work | Speed of the load |
+  | --- | --- | --- |
+  | `Interactive` (what `svc.sh` writes) | 10.1 to 11.1 s | 100% |
+  | `Interactive` with `Nice` 20 | 11.4 to 12.5 s | 88% |
+  | `Standard` | 5.4 to 5.8 s | 63% |
+  | `Interactive` with `taskpolicy -c utility` | 6.1 to 6.2 s | 27% |
+  | `Background` | 4.8 to 5.2 s | 9% |
+
+  - The cost: a `Background` run has about 11 times less processor speed. Thus a run on the Mac must be small, and "only what the push changed" is a condition of this setting.
+  - The measure used a processor load only. A real job is not measured.
+  - `ProcessType` does not limit memory. The Mac has 16 GB, so one runner service and one job at a time.
+- [ ] **A run on the Mac uses nothing that the developer uses**
+  - The database: a database with the name of the run, on the local PostgreSQL. Never the development database.
+  - The emulator: a virtual device for the CI only, on its own port (`-port`). Never the device that the developer has open.
+  - The Worker of the end-to-end run: its own port.
+  - The files: the folder `_work` of the runner. Never the checkout of the developer.
+  - The tools: `oven-sh/setup-bun` puts Bun in the tool folder of the runner. It does not change the tools of the developer.
+- [ ] **A self-hosted runner only for a private repo**
+  - GitHub, "Secure use reference": "self-hosted runners should almost never be used for public repositories on GitHub, because any user can open pull requests against the repository and compromise the environment." https://docs.github.com/en/actions/reference/security/secure-use
+
+### The deploy
+
+- [ ] **The Worker**
+  - Cloudflare, "GitHub Actions": "Cloudflare provides an official action for deploying Workers" (`cloudflare/wrangler-action`). The secrets are `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/index.md
+  - The migrations run before the deploy (an item of `mobile-backend`).
+- [ ] **The app**
+  - The store build is made by Expo Build. Expo, "Trigger builds from CI": `npx eas-cli build --platform all --non-interactive --no-wait`, with the token in `EXPO_TOKEN`. "You are not billed for CI execution time while Expo Build performs the build." https://docs.expo.dev/build/building-on-ci.md
+  - A change of JavaScript only goes out with Expo Update. Expo skill `eas-update`: https://github.com/expo/skills/blob/main/plugins/expo/skills/eas-update/SKILL.md
+  - Expo skill `eas-app-stores`: https://github.com/expo/skills/blob/main/plugins/expo/skills/eas-app-stores/SKILL.md
+  - The iOS build can only be made by Expo Build: the Mac has no Xcode.
+
+### What the CI of the earlier project has, and what is taken from it
+
+Taken:
+
+- The runner as a launchd service, and a time limit on the job.
+- The folder of the runner keeps `node_modules` and the Turborepo cache (`clean: false`).
+- One Turborepo run for all checks, and the flag `affectedUsingTaskInputs`.
+
+Not taken:
+
+- `runs-on: self-hosted` is fixed in the file. A switch needs a commit.
+- The service is `Interactive`. The file limits the workers by hand (`TURBO_CONCURRENCY: 3`), and the measure above shows that other work is still slowed.
+- The run has no `--affected`, and no `actions/cache`. On a GitHub machine each run starts from zero.
+
+### Gaps
+
+- The end-to-end tests on iOS have no runner. The Mac has no Xcode, and a macOS machine of GitHub costs 10 times a Linux machine.
+- The decision on the cancel of an old run (see above).
+- The PostgreSQL of a GitHub machine (18.7) is not the version of the Mac (17).
