@@ -443,7 +443,7 @@ Not started.
 - The chat hooks on a phone.
 - A tool that calls an Effect service.
 - The copy of the chat list from the agent to Postgres (`onChatResponse` and a queued task).
-- Better Auth in the Worker with the database client of each request.
+- A real Google ID token in the Worker. Better Auth is proved in the Worker runtime with a test user: a session, the owner of each row, a 401 with no session.
 - Google sign-in on a phone.
 - The session of an end-to-end test from launch arguments.
 - A backend test in the Worker runtime on the PGlite server.
