@@ -110,11 +110,10 @@ The stack: Expo SDK 58, Expo Router with native tabs, TanStack Query, Expo UI (`
 ### A screen is built from its design
 
 - [ ] The developer gives the link of the design artifact. The agent does all of the rest. No click, no export, no download by the developer.
-- [ ] The agent downloads the source files with its artifact tool (the `read` action, with the link): each `project/*.dc.html` and `project/canvas.json`.
-- [ ] The agent gets the pictures from the export of the canvas. It opens the artifact in the Chrome of the developer, selects the download menu, then "All artboards (.png)", then "Export PNGs (.zip)". It takes the .zip from the downloads folder.
-  → https://code.claude.com/docs/en/chrome.md
+- [ ] The agent downloads the files with its artifact tool (the `read` action, with the link): each `project/*.dc.html`, `project/canvas.json`, and the runtime file `artifact-type/dc-runtime.js`.
+- [ ] One script of the skill makes the pictures. It saves the runtime file as `support.js` next to the source files. Then Playwright opens each source file at the size in `canvas.json` and saves a PNG.
 - [ ] The agent puts `<Screen>.dc.html` and `<Screen>.png` in the feature of the screen.
-- [ ] A session with no Chrome connection makes the pictures with the script of the skill: Playwright opens each source file with the runtime file of the canvas (`artifact-type/dc-runtime.js`, saved as `support.js`) and saves a PNG.
+- [ ] The export button of the canvas is not used. It ends in the dialog "Let this artifact download a file?", and the rules of Claude do not let an agent approve that dialog, also when the developer says yes. Thus that way needs one click of the developer.
 - [ ] The agent builds a screen from the two: the source file for each exact value, the picture for the whole screen.
   → https://help.figma.com/hc/en-us/articles/34855090823063-MCP-server-best-practices
 - [ ] A source file can name a second file and a state (`<dc-import name="..." phase="...">`). The agent reads each file that it names.
@@ -453,12 +452,12 @@ Not started.
 - The feature tree builds: the Worker bundle has no app code, and the Android bundle has no Worker code.
 - The Worker on a PGlite server through the database binding: the migrations, a write, a read, a transaction, a 404, 8 requests at the same time.
 - The design script on three screens: each picture was the full, correct screen.
+- The export of the canvas through the Chrome connection: the agent reaches the save dialog in about 45 seconds, and it is not permitted to approve it.
 - The `Standard` service on the Mac, with a processor load.
 
 ## Not run yet
 
 - The app on a phone, and the Worker under `wrangler dev`, from the feature tree.
-- The export of the pictures through the Chrome connection.
 - The design script on all the screens of a design.
 - TanStack Form in an Expo app.
 - The chat hooks on a phone.
