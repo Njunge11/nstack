@@ -109,11 +109,15 @@ The stack: Expo SDK 58, Expo Router with native tabs, TanStack Query, Expo UI (`
 
 ### A screen is built from its design
 
-- [ ] The developer gives the link of the design artifact. The agent does all of the rest. No click, no export, no download by the developer.
-- [ ] The agent downloads the files with its artifact tool (the `read` action, with the link): each `project/*.dc.html`, `project/canvas.json`, and the runtime file `artifact-type/dc-runtime.js`.
-- [ ] One script of the skill makes the pictures. It saves the runtime file as `support.js` next to the source files. Then Playwright opens each source file at the size in `canvas.json` and saves a PNG.
+- [ ] The developer gives the link of the design artifact. The developer does one action: a click on "Save file".
+- [ ] The agent opens the link in the Chrome of the developer and clicks, in this order: "Share", "Export", "PNG", "Select all", "Export N PNGs (.zip)".
+  → https://code.claude.com/docs/en/chrome.md
+- [ ] The canvas shows the dialog "Save this file?" after about 40 seconds. The agent tells the developer to click "Save file". The agent does not click it: a download is a protected action, and no setting permits it.
+  → https://support.claude.com/en/articles/12902446-claude-in-chrome-permissions-guide
+- [ ] The agent waits for `<title of the canvas>-png.zip` in the Downloads folder. It unzips the file with `zipfile` of Python. The `unzip` command of macOS fails on the names.
+- [ ] The agent downloads `project/canvas.json` and each `project/*.dc.html` with its artifact tool (the `read` action, with the link). No dialog shows for these.
+- [ ] The name of a picture is the `title` of its board in `canvas.json`. A source file with no board gives a picture with the name of the file.
 - [ ] The agent puts `<Screen>.dc.html` and `<Screen>.png` in the feature of the screen.
-- [ ] The export button of the canvas is not used. It ends in the dialog "Let this artifact download a file?", and the rules of Claude do not let an agent approve that dialog, also when the developer says yes. Thus that way needs one click of the developer.
 - [ ] The agent builds a screen from the two: the source file for each exact value, the picture for the whole screen.
   → https://help.figma.com/hc/en-us/articles/34855090823063-MCP-server-best-practices
 - [ ] A source file can name a second file and a state (`<dc-import name="..." phase="...">`). The agent reads each file that it names.
@@ -451,14 +455,13 @@ Not started.
 - The types go from the table to the route to the screen. A wrong field name in the screen fails the type check.
 - The feature tree builds: the Worker bundle has no app code, and the Android bundle has no Worker code.
 - The Worker on a PGlite server through the database binding: the migrations, a write, a read, a transaction, a 404, 8 requests at the same time.
-- The design script on three screens: each picture was the full, correct screen.
-- The export of the canvas through the Chrome connection: the agent reaches the save dialog in about 45 seconds, and it is not permitted to approve it.
+- The export of the canvas: the agent did each click up to the save dialog, the developer clicked "Save file", and the .zip had 65 pictures at 2× (780 × 1688 for a screen). Each picture matched its source file by the rule of the names.
 - The `Standard` service on the Mac, with a processor load.
 
 ## Not run yet
 
 - The app on a phone, and the Worker under `wrangler dev`, from the feature tree.
-- The design script on all the screens of a design.
+- The wait for the .zip as one step of a run. The export was proved in two parts.
 - TanStack Form in an Expo app.
 - The chat hooks on a phone.
 - A tool that calls an Effect service.
