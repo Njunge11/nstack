@@ -72,7 +72,7 @@ One package. The app and the Worker are in it.
 
 ## 4. Sign-in
 
-Google now. Apple and other providers later.
+The one provider is Google.
 
 - [ ] The library is Better Auth, with its Expo plugin.
   → https://better-auth.com/docs/integrations/expo.md
@@ -82,7 +82,7 @@ Google now. Apple and other providers later.
   → https://better-auth.com/docs/adapters/drizzle.md
 - [ ] The Worker settings of Better Auth.
   → https://better-auth.com/docs/guides/cloudflare.md
-- [ ] Google sign-in: the native Google SDK gives an ID token, and the app sends it to Better Auth. Apple later is the same code path.
+- [ ] Google sign-in: the native Google SDK gives an ID token, and the app sends it to Better Auth.
   → https://better-auth.com/docs/authentication/google.md
 - [ ] Each request of the typed client carries the session cookie from `authClient.getCookie()`.
   → https://better-auth.com/docs/integrations/expo.md (part "Making Authenticated Requests to Your Server")
@@ -232,8 +232,6 @@ Not in the skill yet:
   → https://docs.stripe.com/api/idempotent_requests
 - [ ] A migration is made by the tool, and it is not changed after it ran.
   → https://orm.drizzle.team/docs/drizzle-kit-generate
-
-Not in the standard: two edits of one row at the same time. Add it when an app has two writers of one row.
 
 ## `mobile-agent`
 
