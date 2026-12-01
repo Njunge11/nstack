@@ -1,0 +1,473 @@
+# Mobile skills: checklist
+
+Started 2026-12-01. The user's words are the source of each line.
+
+**What this file is for:** an agent reads it and creates or revamps each mobile skill from it. So each item names the official pages that the agent reads for the best practice. Each link was opened on 2026-12-01 and exists.
+
+## 1. How a mobile skill is written
+
+- [ ] The mobile skills use a different approach from the web skills. They are significantly smaller: the agents are more intelligent now.
+- [ ] A skill shows the agent what to do. It does not tell.
+- [ ] Each item of a skill has two parts: the rule in brief with its context, then a code sample.
+- [ ] Each item conforms to the best practice that the tooling prescribes.
+- [ ] Each rule that can legitimately and correctly be a lint rule is a lint rule.
+- [ ] Do not overthink a skill. Keep it simple.
+
+## 2. Types: the database is the single source of truth
+
+The user's rule: the types go from the database to the backend to the UI. Each type is inferred from the table. When a shape changes, one place changes, and each other place gets the update.
+
+- [ ] A table in `src/db/schema.ts` is the one place where a shape is written.
+- [ ] The backend infers the row type from the table: `typeof todos.$inferSelect`. No row type is written by hand.
+- [ ] The UI infers the type of an answer from the backend: `InferResponseType` of the Hono client. No type of an answer is written by hand.
+- [ ] The type check fails in each place that a change of the table breaks, in the backend and in the UI.
+
+Sources that support the rule:
+
+- Drizzle, "Type API" (`$inferSelect`, `$inferInsert`): https://orm.drizzle.team/docs/goodies
+- Drizzle, validation schemas made from a table (`createSelectSchema`): https://orm.drizzle.team/docs/zod and https://orm.drizzle.team/docs/effect-schema
+- Hono, "RPC" (the client type comes from the server): https://hono.dev/docs/guides/rpc
+- Create T3 App, "Typesafety Isn't Optional": "it improves our productivity and helps us ship fewer bugs." https://create.t3.gg/en/introduction
+- Checked on 2026-12-01: the type of the client is inferred from the reference server, and it is inferred from the table.
+
+Three limits from reputable sources. The types stay inferred; these are about which fields pass:
+
+- [ ] **A route chooses the fields that go out.** It does not send each column of the row. The type of the answer is inferred from that choice.
+  - Microsoft, Azure Architecture Center, "Web API design": "Avoid creating APIs that mirror the internal structure of a database. ... A client shouldn't be exposed to the internal implementation." and "This approach increases the attack surface and might result in data leakage." https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design
+  - OWASP API3:2023: "Avoid using generic methods such as to_json() and to_string(). Instead, cherry-pick specific object properties you specifically want to return." https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/
+  - Drizzle, "Partial select": https://orm.drizzle.team/docs/select
+- [ ] **The input schema of a route names the fields that the client can set.** It is not the insert type of the table.
+  - OWASP API3:2023: "avoid using functions that automatically bind a client's input into code variables, internal objects, or object properties (\"Mass Assignment\"). Allow changes only to the object's properties that should be updated by the client."
+- [ ] **A column that the app reads is not renamed or removed in one step.** The type check finds each place in the repo. It does not find the app versions that are on phones already.
+  - Google AIP-180: "Old clients must be able to work against newer servers". https://google.aip.dev/180
+
+## The six skills
+
+- [ ] `mobile-ui`
+- [ ] `mobile-backend`
+- [ ] `mobile-agent`
+- [ ] `mobile-tests`
+- [ ] `mobile-review`
+- [ ] `mobile-ci`
+
+The plugin has a web part and a mobile part. The mobile skills are in `plugins/nstack/mobile/`.
+
+## What `mobile-ui` covers
+
+Standard is the UI functionality that all apps have or will need at some point. This list is about 80% of it.
+
+The stack of the app: Expo SDK 58, Expo Router with native tabs, TanStack Query, Expo UI (`@expo/ui`) for native controls, the Hono client for the API.
+
+Two sources apply to each item. The agent reads them first:
+
+- The official Expo skills for agents: https://github.com/expo/skills (plugin `expo@claude-plugins-official`). `mobile-ui` does not repeat them. It names them.
+- The Expo table from a web pattern to its native pattern: https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-web-to-native/references/native-patterns.md
+
+### The parts of an app
+
+- [ ] **Forms**
+  - Expo UI `TextInput`: https://docs.expo.dev/versions/latest/sdk/ui/universal/textinput.md
+  - Expo UI `FieldGroup` (rows of fields): https://docs.expo.dev/versions/latest/sdk/ui/universal/fieldgroup.md
+  - Expo UI `Picker`: https://docs.expo.dev/versions/latest/sdk/ui/universal/picker.md
+  - Expo, "Keyboard handling": https://docs.expo.dev/guides/keyboard-handling.md
+  - TanStack Query, "Mutations" (the send of a form): https://tanstack.com/query/latest/docs/framework/react/guides/mutations
+  - Expo skill `expo-data-fetching`, "Saves preserve work": https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-data-fetching/SKILL.md
+  - Gap: the stack names no form library and no way to check the input on the screen. A decision is necessary. One candidate with official React Native support: https://tanstack.com/form/latest/docs/framework/react/quick-start
+  - Gap: no page of the tooling gives a form in steps. The Expo table names `PagerView` for onboarding pages.
+- [ ] **Cursor based pagination**
+  - TanStack Query, "Infinite Queries": https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries
+  - React Native `FlatList` (`onEndReached`): https://reactnative.dev/docs/flatlist
+  - React Native `RefreshControl` (pull to refresh): https://reactnative.dev/docs/refreshcontrol
+  - The Expo table: a long list is `FlashList` or `FlatList`, not the `List` of Expo UI.
+  - The backend side is in `mobile-backend`.
+- [ ] **Filters**
+  - TanStack Query, "Query Keys" (each filter value is in the key): https://tanstack.com/query/latest/docs/framework/react/guides/query-keys
+  - TanStack Query, "Paginated / Lagged Queries" (the old list stays while the new one loads): https://tanstack.com/query/latest/docs/framework/react/guides/paginated-queries
+  - TanStack Query, "Placeholder Query Data": https://tanstack.com/query/latest/docs/framework/react/guides/placeholder-query-data
+- [ ] **Search**
+  - Expo skill `expo-router`, "search.md" (the search bar of the header): https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-router/references/search.md
+  - Expo Router, "Stack" (`headerSearchBarOptions`): https://docs.expo.dev/router/advanced/stack.md
+  - React, `useDeferredValue` (no request for each key): https://react.dev/reference/react/useDeferredValue
+  - The data side is the same as Filters.
+- [ ] **Navigation**
+  - Expo Router, "Core concepts": https://docs.expo.dev/router/basics/core-concepts.md
+  - Expo Router, "Navigating between pages": https://docs.expo.dev/router/basics/navigation.md
+  - Expo Router, "Common navigation patterns": https://docs.expo.dev/router/basics/common-navigation-patterns.md
+  - Expo Router, "Stack": https://docs.expo.dev/router/advanced/stack.md
+  - Expo Router, "Typed routes": https://docs.expo.dev/router/reference/typed-routes.md
+  - Expo skill `expo-router`: https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-router/SKILL.md
+- [ ] **A side nav**
+  - Expo Router, "Drawer": https://docs.expo.dev/router/advanced/drawer.md
+- [ ] **A bottom sheet**
+  - Expo Router, "Modals", part "Form sheet presentation": https://docs.expo.dev/router/advanced/modals.md
+  - Expo skill `expo-router`, "form-sheet.md": https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-router/references/form-sheet.md
+  - Expo UI `BottomSheet`: https://docs.expo.dev/versions/latest/sdk/ui/universal/bottomsheet.md
+  - Gap: two official ways exist (a route with `presentation: 'formSheet'`, and the `BottomSheet` component). The skill must say which one is for what.
+- [ ] **A chat composer, and the chat screen around it**
+  - Checked on 2026-12-01: Expo has no chat component. Expo UI has no message list, no message and no composer. The parts are built from primitives. Expo gives one official example and one rule.
+  - Expo example `with-router-ai`, "AI chat app with Expo Router". It has `chat.tsx`, `user-message.tsx`, `tool-cards.tsx` (a card for each tool) and `keyboard-padding.tsx`: https://github.com/expo/examples/tree/master/with-router-ai
+  - AI SDK, "Expo Quickstart" (`useChat` in an Expo app, and the polyfills that a phone needs): https://ai-sdk.dev/docs/getting-started/expo
+  - AI SDK, "Chatbot Tool Usage" (a part of a tool is drawn as UI): https://ai-sdk.dev/docs/ai-sdk-ui/chatbot-tool-usage
+  - Expo skill `expo-web-to-native`, "false-friends.md": a stream over HTTP needs `expo/fetch`, because the `fetch` of React Native "can't read a streaming response body". https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-web-to-native/references/false-friends.md
+  - Cloudflare Agents, "Chat agents" (`useAgentChat`): https://developers.cloudflare.com/agents/agent-class/communication-channels/chat/chat-agents/index.md
+  - Cloudflare Agents, "Client SDK": https://developers.cloudflare.com/agents/agent-class/communication-channels/chat/client-sdk/index.md
+  - Expo, "Keyboard handling": https://docs.expo.dev/guides/keyboard-handling.md
+  - Expo, `react-native-keyboard-controller`: https://docs.expo.dev/versions/latest/sdk/keyboard-controller.md
+  - The primitives: Expo UI `TextInput` for the composer, React Native `FlatList` for the messages.
+  - **The correct implementation:** the Cloudflare hooks `useAgent` and `useAgentChat`, the same code as in a browser, over a WebSocket. One difference: the app passes `host`, because a phone has no page address.
+    - Cloudflare, "Client SDK": "Connect to agents from any JavaScript runtime".
+    - The socket library of the hook (`partysocket`) lists React Native as a platform, and it has code for React Native. https://github.com/cloudflare/partykit/tree/main/packages/partysocket
+    - Checked on 2026-12-01 in the published client code (`agents` 0.34.1, `@cloudflare/ai-chat` 0.12.3, `partysocket` 1.3.0): no use of `document`, `localStorage` or other parts that only a browser has. `window` is read only for the default `host`.
+    - Not run on a phone yet. The client uses the globals `EventTarget` and `crypto.randomUUID`. `partysocket` ships `partysocket/event-target-polyfill` for a runtime that has no `EventTarget`. The first run on a phone shows if a polyfill is necessary.
+  - The Expo example and the AI SDK page use `useChat` over HTTP. That way is not for this stack. Take from the example only the screen parts: the message list, the tool cards and the keyboard padding.
+  - What the person sees while the agent works, and the card of a tool, are items of `mobile-agent`. The screen side of both is here.
+  - The agent side is in `mobile-agent`.
+- [ ] **Tabs**
+  - Expo Router, "Native tabs": https://docs.expo.dev/router/advanced/native-tabs.md
+  - Expo Router, "JavaScript tabs": https://docs.expo.dev/router/advanced/tabs.md
+  - Expo skill `expo-router`, "tabs.md": https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-router/references/tabs.md
+
+### The data
+
+- [ ] **Data fetching**
+  - Hono, "RPC" (the typed client `hc`, `parseResponse`): https://hono.dev/docs/guides/rpc
+  - TanStack Query, "React Native" (online state, app focus, screen focus): https://tanstack.com/query/latest/docs/framework/react/react-native
+  - TanStack Query, "Query Options": https://tanstack.com/query/latest/docs/framework/react/guides/query-options
+  - TanStack Query, "Query Functions": https://tanstack.com/query/latest/docs/framework/react/guides/query-functions
+  - Expo Router, "Handle screen focus": https://docs.expo.dev/router/reference/focus-handling.md
+  - Expo skill `expo-data-fetching`: https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-data-fetching/SKILL.md
+  - Checked on 2026-12-01: a typed client, query options and mutation options pass the type check against the reference server (`docs/mobile-reference-server`). Two facts from that check: a date arrives as a string, and an input that fails the check of the backend answers with a 400 that has no `message`.
+- [ ] **Caching**
+  - TanStack Query, "Important Defaults": https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults
+  - TanStack Query, "Caching Examples": https://tanstack.com/query/latest/docs/framework/react/guides/caching
+  - TanStack Query, "Query Invalidation": https://tanstack.com/query/latest/docs/framework/react/guides/query-invalidation
+  - TanStack Query, "Invalidations from Mutations": https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations
+  - TanStack Query, "Prefetching": https://tanstack.com/query/latest/docs/framework/react/guides/prefetching
+- [ ] **Optimistic updates**
+  - TanStack Query, "Optimistic Updates": https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates
+- [ ] **Empty states**
+  - Expo skill `expo-data-fetching`, "Every Screen Has Four States": https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-data-fetching/SKILL.md
+  - React Native `FlatList` (`ListEmptyComponent`): https://reactnative.dev/docs/flatlist
+- [ ] **Error states: a toast or an error page, which one is suitable for what, and how to recover**
+  - Expo Router, "Error handling and loading states" (an `ErrorBoundary` for a route, with retry): https://docs.expo.dev/router/error-handling.md
+  - Expo skill `expo-data-fetching` (a refresh that fails keeps the old content, with an error that does not block, and a retry): https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-data-fetching/SKILL.md
+  - TanStack Query, "Query Retries": https://tanstack.com/query/latest/docs/framework/react/guides/query-retries
+  - TanStack Query, "Network Mode" (no network): https://tanstack.com/query/latest/docs/framework/react/guides/network-mode
+  - The Expo table: a toast of the web is a native banner with a haptic.
+  - Expo skill `expo-animation`, recipe "Toast": https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-animation/RECIPES.md
+  - Gap: no page of the tooling says in one place which error gets a toast and which gets a page. The skill must state that rule from these pages. Expo has no toast component.
+- [ ] **Skeleton screens**
+  - Expo skill `expo-data-fetching` (a skeleton for a slow first load with a known layout): https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-data-fetching/SKILL.md
+  - Expo skill `expo-design-system`, "native-slop.md", item "The Spinner Blink": https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-design-system/references/native-slop.md
+  - Expo Router, "Error handling and loading states", part "Loading states with Suspense fallback": https://docs.expo.dev/router/error-handling.md
+  - TanStack Query, "Suspense": https://tanstack.com/query/latest/docs/framework/react/guides/suspense
+  - Gap: Expo has no skeleton component. The skill shows one.
+
+## What `mobile-backend` covers
+
+In the skill today (released in nstack 2.6.0):
+
+- [x] The router
+- [x] The service
+- [x] The repository
+- [x] One query for many rows
+- [x] A transaction
+- [x] Errors: an expected error, a defect, an error of a third-party service
+- [x] What the code must not have
+- [x] The check: the type check, the Effect check, the lint (28 rules), unused code, copied code
+- [x] Evals: 5 cases
+
+Standard in each backend, named by the user, not in the skill yet:
+
+- [ ] **Indexing**
+  - PostgreSQL, "Indexes": https://www.postgresql.org/docs/current/indexes.html
+  - PostgreSQL, "Using EXPLAIN" (proof that a query uses the index): https://www.postgresql.org/docs/current/using-explain.html
+  - Drizzle, "Indexes & Constraints": https://orm.drizzle.team/docs/indexes-constraints
+- [ ] **Search**
+  - PostgreSQL, "Full Text Search": https://www.postgresql.org/docs/current/textsearch.html
+  - PostgreSQL, `pg_trgm` (search with part of a word): https://www.postgresql.org/docs/current/pgtrgm.html
+  - Drizzle, "PostgreSQL full-text search": https://orm.drizzle.team/docs/guides/postgresql-full-text-search
+- [ ] **Cursor based pagination**
+  - Drizzle, "Cursor-based pagination": https://orm.drizzle.team/docs/guides/cursor-based-pagination
+  - Google AIP-158, "Pagination": https://google.aip.dev/158
+- [ ] **Filters**
+  - Drizzle, "Filter and conditional operators": https://orm.drizzle.team/docs/operators
+  - Drizzle, "Select" (a `where` built from optional filters): https://orm.drizzle.team/docs/select
+
+Agreed on 2026-12-01, each with its source and its impact. Not in the skill yet:
+
+- [ ] **A sort order with a tie-breaker.** Part of cursor based pagination.
+  - Source: PostgreSQL, "LIMIT and OFFSET": "When using LIMIT, it is important to use an ORDER BY clause that constrains the result rows into a unique order. Otherwise you will get an unpredictable subset of the query's rows." Drizzle, "Cursor-based pagination": "cursor should be unique and sequential. If you need to order by a non-unique and non-sequential column, you can use multiple columns for cursor."
+  - Impact: without it, a page repeats a row or misses a row.
+- [ ] **A maximum page size.** Part of cursor based pagination.
+  - Source: Google AIP-158: "If the user specifies page_size greater than the maximum permitted by the API, the API should coerce down to the maximum permitted page size." OWASP API4:2023: an API is vulnerable with no limit on the "Number of records per page to return in a single request-response".
+  - Impact: one request can read a full table. The Worker runs out of time or memory.
+- [ ] **Each query has the owner in its `where`.** It waits for the sign-in decision.
+  - Source: OWASP API1:2023: "Every API endpoint that receives an ID of an object, and performs any action on the object, should implement object-level authorization checks."
+  - Impact: "data disclosure to unauthorized parties, data loss, or data manipulation" (OWASP).
+- [ ] **Constraints in the database: unique, foreign key, not null.**
+  - Source: PostgreSQL, "Constraints": "If a user attempts to store data in a column that would violate a constraint, an error is raised." A foreign key "maintains the referential integrity between two related tables".
+  - Impact: the rule holds for each writer, also when the code has a bug.
+- [ ] **A repeated write makes no second row.** The most important one for a phone.
+  - Source: Stripe, "Idempotent requests": "if a connection error occurs, you can safely repeat the request without risk of creating a second object". Google AIP-155: "In the event of a network failure, the client can retry the request, and the server can detect duplication and ensure that the request is only processed once." TanStack Query, "Mutations": "If mutations fail because the device is offline, they will be retried in the same order when the device reconnects."
+  - Impact: the same record is stored twice, and the totals are wrong.
+- [ ] **Migrations: made by the tool, and not changed after they ran.**
+  - Source: Drizzle, "generate": "Based on json differences it will generate SQL migrations". Drizzle, "migrate": "Based on previously applied migrations it will decide which new migrations to run."
+  - Impact: a migration that is changed after it ran does not run again, so the database and the code differ.
+  - Limit: "not changed after they ran" is a conclusion from how the tool works. The Drizzle page does not say those words.
+
+Not added:
+
+- **Two edits of one row at the same time.** RFC 9110 has `If-Match` "to prevent accidental overwrites when multiple user agents might be acting in parallel on the same resource". Google AIP-154 makes it optional: "If the user does not send an etag value at all, the service should permit the request." The impact is only for two writers of one row at the same time. Add it when an app has that.
+
+Links:
+
+- PostgreSQL: https://www.postgresql.org/docs/current/queries-limit.html and https://www.postgresql.org/docs/current/ddl-constraints.html
+- Drizzle: https://orm.drizzle.team/docs/guides/cursor-based-pagination, https://orm.drizzle.team/docs/drizzle-kit-generate, https://orm.drizzle.team/docs/drizzle-kit-migrate
+- Google: https://google.aip.dev/158, https://google.aip.dev/155, https://google.aip.dev/154
+- OWASP: https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/ and https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/
+- Stripe: https://docs.stripe.com/api/idempotent_requests
+- RFC 9110: https://www.rfc-editor.org/rfc/rfc9110
+- TanStack Query: https://tanstack.com/query/latest/docs/framework/react/guides/mutations
+
+## What `mobile-agent` covers
+
+Standard is the functionality that each chat agent has or will need at some point.
+
+The stack of the agent: the Cloudflare Agents SDK in the same Worker as the API, connected to the Hono app with `hono-agents`. One Durable Object for each chat. The model comes through `createAI` and AI Gateway. The tools call the same services as the router.
+
+Two sources apply to each item. The agent reads them first:
+
+- The official Cloudflare skill for agents: https://github.com/cloudflare/skills (skill `agents-sdk`, plugin `cloudflare@claude-plugins-official`). `mobile-agent` does not repeat it. It names it.
+- Cloudflare Agents, "Chat agents" (`AIChatAgent`): https://developers.cloudflare.com/agents/agent-class/communication-channels/chat/chat-agents/index.md
+
+Nothing of the agent is proved yet. The reference server (`docs/mobile-reference-server`) has no agent.
+
+### How the pieces work
+
+The skill shows this picture first. Each item below is one part of it.
+
+The pieces:
+
+- **The Durable Object** is one small server for one chat. It holds the messages of that chat and the open connection to the phone. The agent loop runs inside it.
+- **The model** reads and decides. It cannot touch the database.
+- **A tool** is a function that the model can ask for. It has a name, a description and an input schema.
+- **A service** is the business code. The API routes use it, and the tools use the same one.
+
+One message, from start to end:
+
+1. The phone opens a WebSocket to the Worker. Hono checks the sign-in and passes the connection to the Durable Object of that chat. The work of Hono ends here.
+2. The phone sends the message on that WebSocket. The Durable Object stores it.
+3. The loop starts. The Durable Object sends three things to the model: the instructions, the messages, and the list of tools.
+4. The model decides. It reads the tool descriptions and answers with a tool call. No code of the app selects the tool.
+5. The SDK checks the input against the schema and runs the tool.
+6. The tool calls the service directly. It is a function call in the same Worker. It does not go through Hono or HTTP. The service calls the repository, and the repository writes to Postgres.
+7. The result goes back to the model. The model calls a second tool or writes the reply. The loop ends when the model writes only text, or at the step limit.
+8. Each piece goes to the phone on the WebSocket as it occurs: the tool call, its result, then the text.
+9. The Durable Object stores the final message.
+
+A card in the chat: the model does not draw it. The tool returns the data of the saved entry. That data arrives in the message as a part with a type. The app shows a text part as text, and it shows the part of a tool as its card.
+
+The data of a card is the result of its tool. A "data part" is only for data that comes from no tool, for example a progress indicator (Cloudflare, "Chat agents", part "Data parts").
+
+Source of the steps: Cloudflare, "Chat agents", part "How it works", and its tool samples (`streamText`, `tools`, `stopWhen`).
+
+### The agent
+
+- [ ] **The agent class, and its connection to the Hono app**
+  - Cloudflare, "Chat agents": https://developers.cloudflare.com/agents/agent-class/communication-channels/chat/chat-agents/index.md
+  - Cloudflare, "Think", part "Think vs AIChatAgent": https://developers.cloudflare.com/agents/harnesses/think/index.md
+  - Cloudflare, "Add to an existing project" (`agentsMiddleware()` of `hono-agents`): https://developers.cloudflare.com/agents/getting-started/add-to-existing-project/index.md
+  - The `hono-agents` package: https://github.com/cloudflare/agents/tree/main/packages/hono-agents
+  - Cloudflare example `ai-chat`: https://github.com/cloudflare/agents/tree/main/examples/ai-chat
+  - Durable Objects, "Rules of Durable Objects" (one object for each unit, for example a chat): https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/index.md
+  - Gap: two classes exist, and the stack names none. Cloudflare tags `Think` as Experimental. `AIChatAgent` is "a protocol adapter": the code makes the model call. A decision is necessary.
+- [ ] **Sign-in before the agent**
+  - Cloudflare, "Authentication": "Check the caller in your Worker, before the request reaches the Durable Object." https://developers.cloudflare.com/agents/runtime/routing/authentication/index.md
+  - Cloudflare, "Custom routing" (the server chooses the object, not the client): https://developers.cloudflare.com/agents/runtime/routing/custom-routing/index.md
+  - It waits for the sign-in decision, the same as the owner in each query of `mobile-backend`.
+- [ ] **The model**
+  - Cloudflare, "AI SDK" (`createAI`, a fallback model, errors): https://developers.cloudflare.com/agents/models/ai-sdk/index.md
+  - Cloudflare, "Calling LLMs": https://developers.cloudflare.com/agents/concepts/calling-llms/index.md
+  - The rule of the stack: one module reads `CHAT_MODEL` and `CHAT_MODEL_EFFORT`. No other code names a model.
+- [ ] **The instructions of the agent (the system prompt)**
+  - Anthropic, "Effective context engineering for AI agents": "the smallest possible set of high-signal tokens". https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
+  - Cloudflare, "Context": https://developers.cloudflare.com/agents/concepts/context/index.md
+
+### The tools
+
+- [ ] **A tool: a description, an input schema, and a call of a service**
+  - AI SDK, "Tool Calling": the input schema "is consumed by the LLM, and also used to validate the LLM tool calls". https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling
+  - Cloudflare, "Chat agents", part "Server-side tools".
+  - Cloudflare, "Tools": https://developers.cloudflare.com/agents/concepts/tools/index.md
+  - The rule of the stack: a tool calls the same service as the router. A tool has no business rule and no query.
+  - Gap: no official page shows an Effect service called from a tool. It is not proved.
+- [ ] **Which tools, and how each is named and answers**
+  - Anthropic, "Writing effective tools for agents": https://www.anthropic.com/engineering/writing-tools-for-agents
+  - Anthropic, "Building effective agents": "Change the arguments so that it is harder to make mistakes." https://www.anthropic.com/engineering/building-effective-agents
+  - Anthropic, context engineering: "One of the most common failure modes we see is bloated tool sets".
+- [ ] **An error of a tool**
+  - Anthropic, "Writing effective tools for agents": error answers "clearly communicate specific and actionable improvements, rather than opaque error codes or tracebacks".
+  - AI SDK, "Error Handling": https://ai-sdk.dev/docs/ai-sdk-core/error-handling
+  - The rule of the stack: one place converts the errors to HTTP answers and to tool answers.
+- [ ] **A write of a tool makes no second row**
+  - Cloudflare, "Actions", part "Idempotency and the action ledger": "Use a stable domain identifier — never a timestamp, request id, or random value." https://developers.cloudflare.com/agents/harnesses/think/actions/index.md
+  - Cloudflare, "Durable recovery" (a turn runs again after a stop): https://developers.cloudflare.com/agents/harnesses/think/recovery/index.md
+  - Gap: the ledger is only in `Think`, and it is Experimental. With `AIChatAgent` the service must make the repeated write safe. That is the same rule as in `mobile-backend`.
+- [ ] **Approval by the person before a write with a high impact**
+  - Cloudflare, "Chat agents", part "Tool approval (human-in-the-loop)".
+  - Cloudflare, "Human-in-the-loop patterns": https://developers.cloudflare.com/agents/concepts/agentic-patterns/human-in-the-loop/index.md
+  - OWASP LLM06:2025, "Excessive Agency": "require a human to approve high-impact actions before they are taken". https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+  - Gap: the Cloudflare page uses `needsApproval`. The AI SDK page says that `needsApproval` is deprecated and that new code uses `toolApproval`. Check it with the installed versions.
+- [ ] **A limit on the steps of one turn**
+  - AI SDK, "Loop Control" (`stopWhen`): the default limit "is a safety measure to prevent runaway loops that could result in excessive API calls and costs". https://ai-sdk.dev/docs/agents/loop-control
+- [ ] **What a tool can touch**
+  - OWASP LLM06:2025: "Limit the permissions that LLM extensions are granted to other systems to the minimum necessary".
+  - OWASP LLM01:2025, "Prompt Injection": "handle these functions in code rather than providing them to the model". https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+  - The rule that follows: a tool gets the user from the server. It never gets the user from the model.
+
+### The chat turn
+
+- [ ] **The reply as a stream, a stop, and a second message during a turn**
+  - Cloudflare, "Chat agents", parts "Request cancellation" and "`messageConcurrency`".
+  - Cloudflare, "Client SDK": https://developers.cloudflare.com/agents/agent-class/communication-channels/chat/client-sdk/index.md
+  - The screen side is in `mobile-ui`.
+- [ ] **What the person sees while the agent works**
+  - The turn runs: Cloudflare, "Autonomous responses": "Use `isStreaming` for most UI concerns (disabling the send button, showing a loading indicator)." https://developers.cloudflare.com/agents/agent-class/communication-channels/chat/autonomous-responses/index.md
+  - A tool runs: the part of the tool has a state before it has a result. The app shows that state, for example "Logging your meal". AI SDK, "Chatbot Tool Usage": https://ai-sdk.dev/docs/ai-sdk-ui/chatbot-tool-usage
+  - A long tool gives status before its result: AI SDK, "Tool Calling", part "Preliminary Tool Results": https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling
+  - A status that is not stored: Cloudflare, "Chat agents", part "Transient parts with `onData`".
+  - The turn recovers after a stop: the agent sends a status "so clients can show a \"recovering…\" indicator instead of looking frozen". Cloudflare, "Chat agents", part "Recovering status on the client".
+  - The screen side is in `mobile-ui`.
+- [ ] **A turn that stops before its end**
+  - Cloudflare, "Chat agents", parts "Stream recovery" and "Resumable streaming": "Durable recovery is always on."
+  - Cloudflare, "Durable execution with fibers": https://developers.cloudflare.com/agents/agent-class/durable-execution/index.md
+  - Cloudflare example `resumable-stream-chat`: https://github.com/cloudflare/agents/tree/main/examples/resumable-stream-chat
+  - Cloudflare, "Retries": https://developers.cloudflare.com/agents/agent-class/retries/index.md
+  - The rule of the stack: each call has one owner of its retries.
+- [ ] **The messages of a chat, and a long chat**
+  - Cloudflare, "Chat agents", part "Storage management": the stored messages (`maxPersistedMessages`) and what the model sees (`pruneMessages()`) "are independent".
+  - Cloudflare, "Sessions": https://developers.cloudflare.com/agents/runtime/capabilities/sessions/index.md
+  - Cloudflare, "Limits": https://developers.cloudflare.com/agents/platform/limits/index.md
+  - Gap: the list of chats is in Postgres, and the messages are in the Durable Object. No official page says how the two stay the same.
+- [ ] **Data for the screen that is not text, for example a receipt card**
+  - The card is drawn from the result of its tool. Cloudflare, "Chat agents", part "Server-side tools".
+  - Data that comes from no tool, for example progress: Cloudflare, "Chat agents", part "Data parts".
+- [ ] **A message that the agent starts, for example a reminder**
+  - Cloudflare, "Autonomous responses": https://developers.cloudflare.com/agents/agent-class/communication-channels/chat/autonomous-responses/index.md
+  - Cloudflare, "Schedule tasks": https://developers.cloudflare.com/agents/agent-class/schedule-tasks/index.md
+  - Expo, "Push notifications": https://docs.expo.dev/push-notifications/overview.md
+  - Gap: the Cloudflare page on push is for a browser. A push to a phone goes through Expo.
+
+### The run
+
+- [ ] **A trace of each turn, with its request and its response, for debug**
+  - The user's rule of 2026-12-01: the agent has no automatic test and no eval. The user tests it by hand. Thus each turn must have a trace that shows what the agent got and what it did.
+  - Cloudflare, "Tracing": "Agent tracing helps you understand what an agent did at every turn, including its model calls, tool runs, and approval requests." And: "A turn is one request to an agent and its response." https://developers.cloudflare.com/agents/runtime/observability/tracing/index.md
+  - The trace is a feature of the Cloudflare Agents SDK. No span and no log line is written by hand. The work is configuration only.
+  - Checked on 2026-12-01: the published package `agents` 0.34.1 has `agents/observability/ai` with `wrapAISDK`. The package `@cloudflare/ai-chat` 0.12.3 makes no spans itself, so `AIChatAgent` needs the wrap.
+  - Step 1: set `observability.traces.enabled` to `true` in the Wrangler configuration.
+  - Step 2, with direct AI SDK calls: wrap the AI SDK one time with `wrapAISDK(ai, { storeMessages: true, storeTools: true })` from `agents/observability/ai`. Each call gives the name of the agent, the agent ID and the conversation ID.
+  - Step 2, with `Think`: set `storeMessages = true` and `storeTools = true` on the agent class. Think makes the spans itself.
+  - The messages and the tool data are not stored by default. Without `storeMessages` and `storeTools`, a trace has the times and the tokens but not the request and the response.
+  - Where to read it: the Agents tab of the Cloudflare dashboard. "Session replay" shows the messages, the reasoning and the tool calls of a chat. "Trace" shows each operation of one turn with its time.
+  - The same page: "Only record payloads that are safe to store."
+  - The raw request and the raw response of each model call are also in the AI Gateway log: "Each log can include the prompt, response, provider, timestamp, status, token usage, cost, duration". Logs are on by default. https://developers.cloudflare.com/ai-gateway/observability/logging/index.md
+- [ ] **Cost and use: a rate limit**
+  - AI Gateway, "Rate limiting": "to prevent excessive costs and suspicious activity". https://developers.cloudflare.com/ai-gateway/features/rate-limiting/index.md
+
+## What `mobile-tests` covers
+
+Two kinds of test only: a backend test and an end-to-end test. Three cases only: the happy path, the errors and the guardrails. No component test and no unit test of a function.
+
+Nothing of the agent has an automatic test: no test of a tool, no test of a chat turn, no fake model, no eval. This is the user's rule of 2026-12-01. The user tests the agent by hand, and each turn has a trace (an item of `mobile-agent`).
+
+In the skill today (`plugins/nstack/mobile/test-standards/SKILL.md`, the base of `mobile-tests`). These rules are the same in each stack:
+
+- [x] The two kinds of test
+- [x] The three cases
+- [x] Behavior, not implementation
+- [x] What a test replaces: our own code is never replaced, the database is the test database, a third-party service is its fake, the clock is set by the test
+- [x] A clear test, a fast test, and the ways a test goes wrong
+- [x] The review checklist of a test
+
+Sources of those rules. The exact words for each rule are in `docs/test-standards-sources.md`:
+
+- "Software Engineering at Google", chapters 11 to 14: https://abseil.io/resources/swe-book/html/toc.html
+- Kent Beck, "Test Desiderata": https://kentbeck.github.io/TestDesiderata/
+
+Not in the skill yet: the setup of the mobile stack. Nothing of it is proved in a production app. The reference server has no tests, because tests are for production code only.
+
+### A backend test
+
+It sends a request to an entry point, then it asserts the answer and the stored state.
+
+- [ ] **A request to a route**
+  - Hono, "Testing" (`app.request`): https://hono.dev/docs/guides/testing
+  - Hono, "Testing Helper" (`testClient`, a typed client for a test): https://hono.dev/docs/helpers/testing
+- [ ] **The test runs in the Worker runtime**
+  - Cloudflare, "Vitest integration": "Runs tests in a local Workers runtime" and "Implements isolated per-test-file storage". https://developers.cloudflare.com/workers/testing/vitest-integration/index.md
+  - Cloudflare, "Write your first test": https://developers.cloudflare.com/workers/testing/vitest-integration/write-your-first-test/index.md
+  - Checked on 2026-11-30: the package is `@cloudflare/vitest-plugin`. It supports Vitest 4.1 and Vitest 5.
+- [ ] **The test database: a local PostgreSQL through the database binding**
+  - Decided on 2026-12-01. Proved: 1 test passed in the Worker runtime on a local PostgreSQL 17 (2026-11-30).
+  - The rule: a real PostgreSQL. Never a fake of a repository, never a mock of a query. "Software Engineering at Google", chapter 13: "engineers should prefer to use real implementations". https://abseil.io/resources/swe-book/html/ch13.html
+  - Cloudflare, Hyperdrive, "Local development" (`localConnectionString`): https://developers.cloudflare.com/hyperdrive/configuration/local-development/index.md
+- [ ] **The fake of a third-party service**
+  - The rule is in the skill: one service has one fake, and each test uses that fake.
+  - Effect, `@effect/vitest` (`layer(...)` gives the fake to a block of tests): https://github.com/Effect-TS/effect/tree/main/packages/vitest
+- [ ] **The clock that the test sets**
+  - Effect, `@effect/vitest`: test services "such as `TestClock`".
+- [ ] **The three cases of a route**
+  - The happy path: the answer and the stored state.
+  - The errors: each expected error of the service, with its status.
+  - The guardrails: an input that fails the check, a row of a different owner, a page size above the maximum, a repeated write.
+  - Source: the user's rule of 2026-11-30, and the items of `mobile-backend` in this file.
+
+### An end-to-end test
+
+It uses the built app through its screens, as a person does. The tool is Maestro (decided on 2026-12-01).
+
+- [ ] **The tool: Maestro**
+  - Maestro docs, the index of each page: https://docs.maestro.dev/llms.txt
+  - Maestro, "React Native": "Maestro tests the final bundled binary" and no package is added to the app. https://docs.maestro.dev/get-started/supported-platform/react-native.md
+  - Maestro, "Run your first test with the Maestro CLI": https://docs.maestro.dev/maestro-cli/run-your-first-test-with-the-maestro-cli.md
+  - Maestro, "Maestro MCP Server" (a coding agent writes, runs and debugs a flow): https://docs.maestro.dev/get-started/maestro-mcp.md
+  - Expo, "Run E2E tests with Maestro on Expo Workflows": https://docs.expo.dev/tutorial/cicd/e2e-tests.md
+- [ ] **One flow file is one test of one scenario**
+  - Maestro, "Best Practices: Structuring your Test Suite": "A Flow should test a single user scenario". https://maestro.dev/blog/maestro-best-practices-structuring-your-test-suite
+  - Maestro, "Repository configuration" (the flows are in the repo of the app, in folders by feature): https://docs.maestro.dev/maestro-flows/workspace-management/design-your-test-architecture/repository-configuration.md
+- [ ] **The app under test is a built app, not Expo Go**
+  - Expo, the tutorial above: the `e2e-test` profile in `eas.json` "creates an unsigned APK for Android and a simulator build for iOS".
+  - Maestro, "React Native": "When testing with Expo Go, you cannot use `launchApp` with a custom `appId`".
+  - Checked on 2026-12-01: the development machine has an Android emulator (API 34). It has no Xcode, so it has no iOS Simulator.
+- [ ] **A test finds an element as a person does: by its text**
+  - Maestro, "How to use Selectors", part "Best practices": "Prioritize User-Visible Text", and "Use IDs for Stability: For icons, images, or apps supporting multiple languages". https://docs.maestro.dev/maestro-flows/flow-control-and-logic/how-to-use-selectors.md
+  - So: text first. A `testID` only for an element that has no text.
+  - React Native, "Accessibility" (`accessibilityLabel`, `testID`): https://reactnative.dev/docs/accessibility
+- [ ] **The backend of an end-to-end run**
+  - The rule is in the skill: the real Worker on the test database, and a fake for each third-party service.
+  - The Worker runs on the same local PostgreSQL as the backend tests, through the database binding.
+  - No flow sends a chat message, so no model is in the run.
+- [ ] **Each flow starts from a known state**
+  - The rule: a flow passes alone, in any order, on a device that was reset. It never uses the state that a different flow left.
+  - Maestro, "Sequential execution": "By default, Maestro executes Flows in a non-deterministic order", "Each Flow should be able to run on a completely reset device", and "Do not rely on one Flow leaving the app in a specific state for the next one." https://docs.maestro.dev/maestro-flows/workspace-management/sequential-execution.md
+  - "Software Engineering at Google", chapter 11: "a test should contain all of the information necessary to set up, execute, and tear down its environment", and tests "should not rely on a shared database". https://abseil.io/resources/swe-book/html/ch11.html
+  - The state on the device: the flow starts with `launchApp` and `clearState: true`. On iOS it adds `clearKeychain: true`. Maestro, `launchApp`: https://docs.maestro.dev/reference/commands-available/launchapp.md and `clearState`: https://docs.maestro.dev/reference/commands-available/clearstate.md
+  - The data in the backend: the flow makes its own data in the `onFlowStart` hook. A script (`runScript`) sends requests (`http.post`) to the real routes of the Worker. Maestro, "Hooks": https://docs.maestro.dev/maestro-flows/flow-control-and-logic/hooks.md
+  - Maestro, "Make HTTP requests": "A common pattern is to use the API to seed test data before executing UI interactions", because setup through the screens is "slow and flaky". https://docs.maestro.dev/maestro-flows/javascript/make-http-requests.md
+  - The data goes in through the routes, never direct to the database. "Software Engineering at Google", chapter 14: a direct write "might bypass triggers and checks performed by the actual binaries". https://abseil.io/resources/swe-book/html/ch14.html
+  - No flow shares a row with a different flow: each flow makes its own user, and each row has an owner. Thus no delete between flows is necessary, and flows can run at the same time. How a flow makes its user waits for the sign-in decision.
+  - The database of a run is new: the run makes it and applies the migrations before the first flow.
+- [ ] **Which tests a screen gets: the three cases, through the screens**
+  - The happy path of each flow of the spec, each error that a person can cause, and each guardrail that a person can meet.
+  - Not the chat: a flow that needs an answer of the model gets no end-to-end test.
+  - Source: the user's rules of 2026-11-30 and 2026-12-01.
+- [ ] **Where the tests run on each push.** The home of this item is `mobile-ci`.
+  - Expo, "Pre-packaged jobs", part "Maestro": "Run Maestro tests on an Android Emulator or iOS Simulator build." Expo tags this job as alpha. https://docs.expo.dev/eas/workflows/pre-packaged-jobs.md
+  - Maestro, "Expo EAS Workflows" (the `maestro-cloud` job; it needs a paid Maestro Cloud plan): https://docs.maestro.dev/maestro-cloud/ci-cd-integration/expo-eas.md
+  - Expo skill `eas-workflows`: https://github.com/expo/skills/blob/main/plugins/expo/skills/eas-workflows/SKILL.md
+
+Not part of the standard: Expo, "Unit testing with Jest" and "Testing configuration for Expo Router". They are component tests and unit tests. Also not part: the `e2e` framework of Expo, "Using e2e", and the mock model of AI SDK, "Testing".
+
+Waits for the sign-in decision: how a test signs in, in a backend test and in an end-to-end test.
