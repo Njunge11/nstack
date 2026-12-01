@@ -41,6 +41,62 @@ Three limits from reputable sources. The types stay inferred; these are about wh
 - [ ] **A column that the app reads is not renamed or removed in one step.** The type check finds each place in the repo. It does not find the app versions that are on phones already.
   - Google AIP-180: "Old clients must be able to work against newer servers". https://google.aip.dev/180
 
+## 3. The structure of the repo: by feature
+
+The user's rule of 2026-12-01: a feature is a folder, and everything that builds the feature is in that folder. The repo is one package. The app and the Worker are in it.
+
+```
+<repo>/
+├── src/
+│   ├── app/                              routes only. Each file is thin
+│   │   ├── _layout.tsx
+│   │   └── (tabs)/<route>.tsx            renders the screen of a feature
+│   ├── features/
+│   │   └── <feature>/                    everything of one feature
+│   │       ├── ui/
+│   │       │   ├── <feature>-screen.tsx
+│   │       │   ├── <part>.tsx            one file for each part of the screen
+│   │       │   ├── <feature>.queries.ts  the queries and mutations
+│   │       │   └── cards/<card>.tsx      the chat cards of the feature
+│   │       ├── api/
+│   │       │   ├── <feature>.routes.ts
+│   │       │   ├── <feature>.routes.test.ts
+│   │       │   ├── <feature>.service.ts
+│   │       │   └── <feature>.tools.ts    the agent tools of the feature
+│   │       ├── db/
+│   │       │   └── <feature>.repo.ts
+│   │       └── flows/<scenario>.yaml     the end-to-end flows of the feature
+│   ├── db/schema.ts                      each table. The single source of the types
+│   ├── server/                           the Worker entry: index.ts, runtime.ts, Db.ts
+│   ├── agent/                            the agent class and its instructions
+│   ├── components/                       UI that two features or more use
+│   ├── api/client.ts                     the one typed client of the Worker
+│   └── theme.ts
+├── drizzle/                              the migrations
+├── assets/
+├── app.json, eas.json                    the Expo app
+├── wrangler.jsonc, drizzle.config.ts     the Worker
+├── .github/workflows/
+└── package.json
+```
+
+The rules:
+
+- [ ] A feature is a folder. Each file of a feature is in that folder.
+- [ ] A route file is thin: it reads the route values and renders the screen of a feature. Expo Router makes each file in `src/app` a route, so no other file is there. https://docs.expo.dev/router/reference/src-directory.md
+- [ ] A feature never imports from a different feature. When two features need a component, it moves to `src/components/`.
+- [ ] A file in `ui/` imports Worker code only as a type (`import type`). A lint rule holds this. A normal import puts the database code into the app.
+
+Proved on 2026-12-01 with a new Expo app (SDK 58) and the code of the reference Worker in one feature folder:
+
+- The Worker builds (`wrangler deploy --dry-run`), and its bundle has no app code.
+- The Android bundle of the app builds (`expo export`), and it has no Worker code.
+- The types go from the table to the route to the screen. A wrong field name in the screen fails the type check.
+
+Not run yet: the app on a phone, and the Worker under `wrangler dev`, from this tree.
+
+The same structure as the web standard of nstack (the skill `web-structure`): the feature tree, thin routes, and the move to shared when two features need a thing. The official Expo skill `expo-project-structure` puts files by type; this standard does not follow it.
+
 ## The six skills
 
 - [ ] `mobile-ui`
@@ -442,7 +498,7 @@ It uses the built app through its screens, as a person does. The tool is Maestro
   - Expo, "Run E2E tests with Maestro on Expo Workflows": https://docs.expo.dev/tutorial/cicd/e2e-tests.md
 - [ ] **One flow file is one test of one scenario**
   - Maestro, "Best Practices: Structuring your Test Suite": "A Flow should test a single user scenario". https://maestro.dev/blog/maestro-best-practices-structuring-your-test-suite
-  - Maestro, "Repository configuration" (the flows are in the repo of the app, in folders by feature): https://docs.maestro.dev/maestro-flows/workspace-management/design-your-test-architecture/repository-configuration.md
+  - Maestro, "Repository configuration" (the flows are in the repo of the app. Here: in `src/features/<feature>/flows/`): https://docs.maestro.dev/maestro-flows/workspace-management/design-your-test-architecture/repository-configuration.md
 - [ ] **The app under test is a built app, not Expo Go**
   - Expo, the tutorial above: the `e2e-test` profile in `eas.json` "creates an unsigned APK for Android and a simulator build for iOS".
   - Maestro, "React Native": "When testing with Expo Go, you cannot use `launchApp` with a custom `appId`".
@@ -495,7 +551,7 @@ Nothing of this section is proved by a run of a workflow, because the app has no
   - The tool: Turborepo with `--affected`. Turborepo, "Constructing CI": "You can use the `--affected` flag to only run tasks that have changes", and "CI/CD pipelines are a perfect place to use `--affected`". https://turborepo.dev/docs/crafting-your-repository/constructing-ci.md
   - The same page: the checkout needs the history. "With `actions/checkout`, set `filter: blob:none` and `fetch-depth: 0`." If the history is too short, "all packages will be considered changed".
   - The flag `affectedUsingTaskInputs` makes the selection by task: "a task is only selected if the changed files match its `inputs` configuration". https://turborepo.dev/docs/reference/configuration.md
-  - Each task (format, lint, types, backend tests, end-to-end tests) is a Turborepo task with its `inputs`. Thus a push that changes only the Worker starts no build of the app.
+  - Each task (format, lint, types, backend tests, end-to-end tests) is a Turborepo task with its `inputs`. The repo is one package, so the `inputs` are folders: `ui/` for the app, `api/` and `db/` for the Worker. Thus a push that changes only the Worker starts no build of the app.
 - [ ] **A task with no change comes from the cache**
   - On a GitHub machine: `actions/cache` with the folder `.turbo`. Turborepo, "GitHub Actions": https://turborepo.dev/docs/guides/ci-vendors/github-actions.md
   - On the Mac: the folder of the runner keeps `node_modules`, the Turborepo cache and the Gradle cache between runs (the checkout has `clean: false`). GitHub, "Self-hosted runners": they "Don't need to have a clean instance for every job execution." https://docs.github.com/en/actions/concepts/runners/self-hosted-runners
