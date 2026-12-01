@@ -441,8 +441,7 @@ Not started.
 - The wait for the .zip with the marker file, in a real export. It passed on test files.
 - The send of a form to the Worker, on the emulator. The form itself is proved there: the typed text, the message at the field, the picker, the form in steps.
 - The chat hooks on a phone.
-- A tool that calls an Effect service.
-- The copy of the chat list from the agent to Postgres (`onChatResponse` and a queued task).
+- A real model through AI Gateway, a real trace, the rate limit of the gateway, and a real push through Expo. The agent is proved in the Worker runtime with a mock model: a tool that calls its service, the approval, the step limit, the copy of the chat list to Postgres.
 - A real Google ID token in the Worker. Better Auth is proved in the Worker runtime with a test user: a session, the owner of each row, a 401 with no session.
 - Google sign-in on a phone.
 - The session of an end-to-end test from launch arguments.
