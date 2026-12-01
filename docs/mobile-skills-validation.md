@@ -30,7 +30,7 @@ A skill with one failed line is not done. The orchestrator sends each failed lin
 The rules of section 1 of `docs/mobile-checklist.md`:
 
 - [ ] Each item is the rule in brief, then a code sample.
-- [ ] Each rule is in `SKILL.md`. The skill has no second file with a rule.
+- [ ] Each rule is in `SKILL.md`. A file in `assets/` is complete code that the agent copies. It has no rule that `SKILL.md` does not have.
 - [ ] The skill has no link and no name of a source.
 - [ ] A rule that can correctly be a lint rule has its lint rule.
 - [ ] A line that leaves the agent a decision ("where possible", "usually", "consider") fails.
@@ -57,6 +57,7 @@ Each run is a new session in a scratch project of the stack. The plugin is loade
 - [ ] Three tasks in the words of a developer, with no name of a skill, each start the skill. The transcript shows the `Skill` call with `nstack:<skill>`.
 - [ ] One task of a different skill does not start `<skill>`.
 - [ ] For each of the three tasks, the code that the session wrote follows each rule of the skill that the task uses. The orchestrator reads the code and names each rule.
+- [ ] Each shared file that the project did not have is a copy of the file in `assets/`, with no change. The lint config has the rules of the skill.
 - [ ] The type check and the lint of the scratch project pass after each task.
 - [ ] The session did not ask a question that the skill answers.
 

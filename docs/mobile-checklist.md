@@ -10,6 +10,7 @@ An agent reads this file and writes each mobile skill from it.
 - [ ] Each item of a skill is the rule in brief, then a code sample.
 - [ ] Each item follows the best practice that the tool prescribes.
 - [ ] A rule that can correctly be a lint rule is a lint rule.
+- [ ] A file that each project needs one time (a shared component, a shared hook, a config file) is a complete file in the `assets/` folder of the skill. The agent copies a missing file from there before other work. It never writes such a file by hand.
 
 ## 2. Types: the database is the one source
 
@@ -121,7 +122,7 @@ The stack: Expo SDK 58, Expo Router with native tabs, TanStack Query, Expo UI (`
   → https://docs.maestro.dev/reference/commands-available/takescreenshot.md
 - [ ] The check is not a pixel check. The agent looks for a difference that a person can see.
   → https://raw.githubusercontent.com/expo/skills/main/plugins/expo/skills/expo-web-to-native/SKILL.md
-- [ ] A state that no picture shows (empty, error, loading) needs a design file or a line in the spec.
+- [ ] A state that no picture shows (empty, error, loading) is built with the shared state components of the app. The agent invents no new look for it, and it names each such state in its report.
 
 ### The parts of an app
 
