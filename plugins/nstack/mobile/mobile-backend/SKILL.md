@@ -17,14 +17,30 @@ src/server/auth.ts       Better Auth: `withAuth`, `withSession`, `authOptions`
 src/db/auth-schema.ts    the tables of Better Auth
 ```
 Do these steps in the root of the project, before other work.
-1. Copy each shared file that the project does not have. The command replaces no file.
+1. Copy each shared file. The command copies each shared file over an old version of the project.
 2. Install the packages of the shared files.
 3. Give the lint rules to `eslint.config.js`: the last entry of its `defineConfig` list is `...require("./eslint.worker.js")`. `bunx expo lint` makes `eslint.config.js` when the project has none.
+4. Wire the Worker entry, `src/server/index.ts`: `withAuth` is the first middleware, then the route of Better Auth, then `withSession`, then `withRuntime`, then the router of each feature. Part 7 has the tables of Better Auth, and part 10 has its Worker settings.
 ```sh
-rsync -r --ignore-existing "${CLAUDE_SKILL_DIR}/assets/" .
+rsync -rc "${CLAUDE_SKILL_DIR}/assets/" .
 bun add better-auth @better-auth/expo @better-auth/drizzle-adapter pg && bun add -d @types/pg eslint-plugin-sonarjs "drizzle-kit@$(node -p "require('./node_modules/drizzle-orm/package.json').version")" && bunx expo install "eslint@^9.0.0" eslint-config-expo -- --dev
 [ -f eslint.config.js ] || bunx expo lint || true
 grep -q eslint.worker eslint.config.js || perl -0pi -e 's/,?\s*\]\);?\s*$/,\n  ...require(".\/eslint.worker.js")\n])\n/' eslint.config.js
+```
+```ts
+// src/server/index.ts
+const liveLayer = (env: Env) =>
+  TodoService.layer.pipe(
+    Layer.provide(Db.layer(env.HYPERDRIVE.connectionString)),
+    Layer.provideMerge(CloudflareTracer.layer)
+  )
+const app = new Hono<AppEnv<TodoService>>()
+  .use(withAuth)
+  .all("/api/auth/*", (c) => c.var.auth.handler(c.req.raw))
+  .use(withSession)
+  .use(withRuntime(liveLayer))
+  .route("/todos", todos)
+export type AppType = typeof app
 ```
 
 ## Words
@@ -41,8 +57,11 @@ grep -q eslint.worker eslint.config.js || perl -0pi -e 's/,?\s*\]\);?\s*$/,\n  .
 - **The check**: the two commands `bunx tsc --noEmit` and `bunx expo lint`.
 
 ## The check
-Run the check before you say that the work is done. Each of the two commands must exit with 0. The check refuses code that breaks a rule of this skill, and its message says what to write.
+The work is done only when each of the two commands exits with 0. Run the check before you say that the work is done. The check refuses code that breaks a rule of this skill, and its message says what to write.
 - Fix each finding in the code. Never turn off a rule. Never add a disable comment. Never change a limit.
+- Code that was in the project before the task and that fails the check is corrected in the same change, also in a file that is not Worker code. Never ask if you must correct it. Never end the work with a failed check.
+  - ❌ The last report says: "The lint has 3 errors in old queries with no owner. Must I add the owner?"
+  - ✅ The same change gives the owner to each old query (part 9) and wires sign-in (step 4 of the shared files). The check exits with 0.
 
 ## The files
 ```
@@ -56,23 +75,8 @@ drizzle/                                          the migrations
 ```
 - A feature is a folder. Each file of the feature is in it. No other file of Worker code is in `src`.
 - The chat is a surface, not a feature. `src/chat/` has the general parts. Each feature keeps its tools (`api/<feature>.tools.ts`) and its prompt (`api/<feature>.prompt.ts`).
-- `src/server/index.ts` is the one file that names each feature. A new feature adds two lines to it: its service layer in the live layer, and `.route("/<feature>", <router>)` on the app.
+- `src/server/index.ts` is the one file that names each feature. A new feature adds two lines to it: its service layer in the live layer, and `.route("/<feature>", <router>)` on the app. Step 4 of "The shared files, before other work" has the sample.
 - UI code imports Worker code only with `import type`. `src/server/index.ts` exports the type `AppType` for it.
-```ts
-// src/server/index.ts
-const liveLayer = (env: Env) =>
-  TodoService.layer.pipe(
-    Layer.provide(Db.layer(env.HYPERDRIVE.connectionString)),
-    Layer.provideMerge(CloudflareTracer.layer)
-  )
-const app = new Hono<AppEnv<TodoService>>()
-  .use(withAuth)
-  .all("/api/auth/*", (c) => c.var.auth.handler(c.req.raw))
-  .use(withSession)
-  .use(withRuntime(liveLayer))
-  .route("/todos", todos)
-export type AppType = typeof app
-```
 - A feature never imports from a different feature.
 ```ts
 // ❌ in `src/features/lists/db/lists.repo.ts`: an import from a different feature
@@ -445,7 +449,7 @@ const toRows = (userId: string, key: string, titles: ReadonlyArray<string>) =>
 
 ## 10. Sign-in on the server
 - The library is Better Auth, with its Expo plugin `expo()`. The one provider is Google. The shared file `src/server/auth.ts` has the settings.
-- Better Auth is mounted in the Hono app: `.all("/api/auth/*", ...)` in `src/server/index.ts`, after `withAuth` and before `withSession`. See "The files".
+- Better Auth is mounted in the Hono app: `.all("/api/auth/*", ...)` in `src/server/index.ts`, after `withAuth` and before `withSession`. See step 4 of "The shared files, before other work".
 - `withAuth` makes one auth instance for each request, with a database client of that request. Never make an auth instance at the top level of a file: a Worker cannot keep a database connection between two requests.
 - `withSession` is the one middleware that puts the session in the context of each request: `c.var.user` and `c.var.session`. A request with no session gets a 401. A router never reads the session cookie.
 - Google sign-in: the app sends the ID token of the native Google SDK to `/api/auth`. `clientId` is the list of the client ids of the three platforms, so the Worker accepts the ID token of each platform.
@@ -484,7 +488,7 @@ The check holds each other rule of this skill. It cannot check these items. Chec
 6. Two or more writes that belong together are not in one `repo.atomic(...)`.
 7. A method runs a query one time for each item.
 8. A secret is not read with `Config.Redacted`.
-9. The change edits a shared file.
+9. A shared file is not the same as its file in `assets/`.
 10. The service layer of a new feature is not in the live layer of `src/server/index.ts`.
 11. An expected failure is raised with `Effect.die`.
 12. An input schema has a field that the client cannot set, or the owner comes from the input.
