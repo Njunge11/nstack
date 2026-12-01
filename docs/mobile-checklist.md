@@ -103,7 +103,7 @@ Proved on 2026-12-01 with a new Expo app (SDK 58) and the code of the reference 
 
 Not run yet: the app on a phone, and the Worker under `wrangler dev`, from this tree.
 
-The same structure as the web standard of nstack (the skill `web-structure`): the feature tree, thin routes, and the move to shared when two features need a thing. The official Expo skill `expo-project-structure` puts files by type; this standard does not follow it.
+The official Expo skill `expo-project-structure` puts files by type. This standard does not follow it: the user's rule is by feature.
 
 ## The six skills
 
@@ -606,7 +606,7 @@ Nothing of this section is proved by a run of a workflow, because the app has no
   | Processor time | All of the machine | A service with light limits, so an app in use stays in front |
 
   - The database is the same on the two runners: the run starts a PGlite server on its own port (see `mobile-tests`). No PostgreSQL is installed.
-  - No service container and no Docker (the nstack standard).
+  - No service container and no Docker.
   - The emulator on a GitHub machine: GitHub changelog of 2024-04-02, "Hardware accelerated Android virtualization now available": the Linux machines with 2 processors can use it, and the job must "add the runner user to the KVM user group". https://github.blog/changelog/2024-04-02-github-actions-hardware-accelerated-android-virtualization-now-available/
   - The Android SDK is in the image (`ANDROID_HOME`), so no third-party action is necessary.
   - The emulator flags: Android, "Start the emulator from the command line": `-no-window` ("useful when running the emulator on servers that have no display"), `-port`, `-no-audio`, `-no-boot-anim`. https://developer.android.com/studio/run/emulator-commandline
