@@ -409,10 +409,16 @@ It sends a request to an entry point, then it asserts the answer and the stored 
   - Cloudflare, "Vitest integration": "Runs tests in a local Workers runtime" and "Implements isolated per-test-file storage". https://developers.cloudflare.com/workers/testing/vitest-integration/index.md
   - Cloudflare, "Write your first test": https://developers.cloudflare.com/workers/testing/vitest-integration/write-your-first-test/index.md
   - Checked on 2026-11-30: the package is `@cloudflare/vitest-plugin`. It supports Vitest 4.1 and Vitest 5.
-- [ ] **The test database: a local PostgreSQL through the database binding**
-  - Decided on 2026-12-01. Proved: 1 test passed in the Worker runtime on a local PostgreSQL 17 (2026-11-30).
-  - The rule: a real PostgreSQL. Never a fake of a repository, never a mock of a query. "Software Engineering at Google", chapter 13: "engineers should prefer to use real implementations". https://abseil.io/resources/swe-book/html/ch13.html
-  - Cloudflare, Hyperdrive, "Local development" (`localConnectionString`): https://developers.cloudflare.com/hyperdrive/configuration/local-development/index.md
+- [ ] **The test database: a PGlite server, through the database binding**
+  - Decided on 2026-12-01. PGlite is PostgreSQL in one npm package. No PostgreSQL is installed on the Mac or on a GitHub machine, and the two have the same version.
+  - The server is the official package `@electric-sql/pglite-socket`: "A TCP server that allows PostgreSQL clients to connect to a PGlite database instance." https://pglite.dev/docs/pglite-socket
+  - The Worker does not change. It connects through the Hyperdrive binding with the same driver as in production. Cloudflare, Hyperdrive, "Local development" (`localConnectionString`): https://developers.cloudflare.com/hyperdrive/configuration/local-development/index.md
+  - PGlite does not run inside the Worker. Its docs name "the browser, Node.js and Bun", and not the Workers runtime. Thus it runs as a server next to the Worker. https://pglite.dev/docs/about
+  - The database is in memory, so each run starts with a new database. The run applies the migrations.
+  - Proved on 2026-12-01 with the reference Worker under `wrangler dev` (PGlite 0.6.1, which is PostgreSQL 19.0): the migrations of Drizzle, a write, a read, one transaction, a 404, and 8 requests at the same time (`--max-connections=10`).
+  - Not run yet: a Vitest test in the Worker runtime on the PGlite server. The earlier proof of such a test was on a local PostgreSQL 17 (2026-11-30).
+  - The docs of the server say: "not all use cases are guaranteed to work". If a query of the app fails on it, that is found by the first test of that query.
+  - The rule: a real PostgreSQL engine. Never a fake of a repository, never a mock of a query. "Software Engineering at Google", chapter 13: "engineers should prefer to use real implementations". https://abseil.io/resources/swe-book/html/ch13.html
 - [ ] **The fake of a third-party service**
   - The rule is in the skill: one service has one fake, and each test uses that fake.
   - Effect, `@effect/vitest` (`layer(...)` gives the fake to a block of tests): https://github.com/Effect-TS/effect/tree/main/packages/vitest
@@ -440,14 +446,15 @@ It uses the built app through its screens, as a person does. The tool is Maestro
 - [ ] **The app under test is a built app, not Expo Go**
   - Expo, the tutorial above: the `e2e-test` profile in `eas.json` "creates an unsigned APK for Android and a simulator build for iOS".
   - Maestro, "React Native": "When testing with Expo Go, you cannot use `launchApp` with a custom `appId`".
-  - Checked on 2026-12-01: the development machine has an Android emulator (API 34). It has no Xcode, so it has no iOS Simulator.
+  - The flows run on an Android emulator. The development machine has one (API 34).
+  - Why not iOS: a flow needs a simulator, and the iOS Simulator is a part of Xcode. Xcode is not necessary to write the app or to release it. The app is one codebase, so the flows on Android test the same screens.
 - [ ] **A test finds an element as a person does: by its text**
   - Maestro, "How to use Selectors", part "Best practices": "Prioritize User-Visible Text", and "Use IDs for Stability: For icons, images, or apps supporting multiple languages". https://docs.maestro.dev/maestro-flows/flow-control-and-logic/how-to-use-selectors.md
   - So: text first. A `testID` only for an element that has no text.
   - React Native, "Accessibility" (`accessibilityLabel`, `testID`): https://reactnative.dev/docs/accessibility
 - [ ] **The backend of an end-to-end run**
   - The rule is in the skill: the real Worker on the test database, and a fake for each third-party service.
-  - The Worker runs on the same local PostgreSQL as the backend tests, through the database binding.
+  - The Worker runs on the same PGlite server as the backend tests, through the database binding.
   - No flow sends a chat message, so no model is in the run.
 - [ ] **Each flow starts from a known state**
   - The rule: a flow passes alone, in any order, on a device that was reset. It never uses the state that a different flow left.
@@ -505,9 +512,15 @@ Nothing of this section is proved by a run of a workflow, because the app has no
 - [ ] **The tools of a run**
   - Bun installs the packages and runs the scripts. Bun, "Install and run Bun in GitHub Actions" (the official action `oven-sh/setup-bun`): https://bun.com/docs/guides/runtime/cicd.md
   - The checks are the same commands as the git hooks: format, lint (oxlint), types, the backend tests (Vitest in the Worker runtime), the end-to-end tests (Maestro). The versions are in `docs/mobile-skills-checklist.md`.
-- [ ] **A new push and the run of the old push**
-  - GitHub, "Control the concurrency of workflows and jobs": a `concurrency` group with `cancel-in-progress: true` stops the old run. https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
-  - Gap: a decision is necessary. The CI of an earlier project of the user has no group, because parallel builder sessions each wait for the run of their own commit, and a cancel stopped the run of a different builder.
+- [ ] **Many pushes at the same time**
+  - On the machines of GitHub there is no queue: the runs of different pushes go at the same time. GitHub, "Actions limits": the free plan permits 20 jobs at the same time. https://docs.github.com/en/actions/reference/limits
+  - On the Mac one runner takes one job at a time, so the pushes wait. The workflow has a `concurrency` group for the branch, with `cancel-in-progress: false`.
+  - GitHub, "Control the concurrency of workflows and jobs": "By default, any existing `pending` job or workflow in the same concurrency group will be canceled and the new queued job or workflow will take its place." https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+  - The effect: a run that started always ends. The pushes that wait become one run, of the newest commit. That commit contains the older commits, so one run checks them all.
+  - This is the batch method of Google. "Software Engineering at Google", chapter 23: the CI system "falls back to batching related changes together, which reduces the total number of unique tests to be run".
+  - A builder session waits for the run of the newest commit that contains its commit. It does not wait for a run of its own commit.
+  - `cancel-in-progress: true` is not used on `main`: it stops a run that a different push started.
+  - The queue of GitHub for pull requests ("merge queue") does the same for a repo that uses pull requests: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue
 
 ### The two runners
 
@@ -524,12 +537,11 @@ Nothing of this section is proved by a run of a workflow, because the app has no
 
   | Part | On a GitHub machine (Linux) | On the Mac |
   | --- | --- | --- |
-  | PostgreSQL | It is in the image. The step starts it: `sudo systemctl start postgresql.service` | It runs already. The run makes its own database and drops it at the end |
   | Android emulator | The step permits KVM, makes a virtual device and starts it | A virtual device for the CI only, with no window, on its own port |
   | Caches | `actions/cache` | The folder of the runner |
   | Processor time | All of the machine | A service with light limits, so an app in use stays in front |
 
-  - PostgreSQL on a GitHub machine: the image readme. "PostgreSQL service is disabled by default." The image `ubuntu-latest` has PostgreSQL 18.7. The Mac has PostgreSQL 17. https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md
+  - The database is the same on the two runners: the run starts a PGlite server on its own port (see `mobile-tests`). No PostgreSQL is installed.
   - No service container and no Docker (the nstack standard).
   - The emulator on a GitHub machine: GitHub changelog of 2024-04-02, "Hardware accelerated Android virtualization now available": the Linux machines with 2 processors can use it, and the job must "add the runner user to the KVM user group". https://github.blog/changelog/2024-04-02-github-actions-hardware-accelerated-android-virtualization-now-available/
   - The Android SDK is in the image (`ANDROID_HOME`), so no third-party action is necessary.
@@ -555,11 +567,14 @@ Nothing of this section is proved by a run of a workflow, because the app has no
   - The measure used a processor load only. A real job is not measured.
   - `ProcessType` does not limit memory, and a lack of memory also makes a Mac hang. The Mac has 16 GB. Thus one runner service, one job at a time, and one emulator.
 - [ ] **A run on the Mac uses nothing that the developer uses**
-  - The database: a database with the name of the run, on the local PostgreSQL. Never the development database.
+  - The database: the PGlite server of the run, in memory, on its own port. Never the development database.
   - The emulator: a virtual device for the CI only, on its own port (`-port`). Never the device that the developer has open.
   - The Worker of the end-to-end run: its own port.
   - The files: the folder `_work` of the runner. Never the checkout of the developer.
   - The tools: `oven-sh/setup-bun` puts Bun in the tool folder of the runner. It does not change the tools of the developer.
+- [ ] **The end-to-end tests run on Android**
+  - A Linux machine of GitHub and the Mac each run an Android emulator. No run needs Xcode or a macOS machine of GitHub.
+  - If end-to-end tests on iOS become necessary: Expo runs Maestro on an iOS Simulator on its own machines. Expo, "Pre-packaged jobs", part "Maestro" (Expo tags it as alpha): https://docs.expo.dev/eas/workflows/pre-packaged-jobs.md
 - [ ] **A self-hosted runner only for a private repo**
   - GitHub, "Secure use reference": "self-hosted runners should almost never be used for public repositories on GitHub, because any user can open pull requests against the repository and compromise the environment." https://docs.github.com/en/actions/reference/security/secure-use
 
@@ -572,7 +587,7 @@ Nothing of this section is proved by a run of a workflow, because the app has no
   - The store build is made by Expo Build. Expo, "Trigger builds from CI": `npx eas-cli build --platform all --non-interactive --no-wait`, with the token in `EXPO_TOKEN`. "You are not billed for CI execution time while Expo Build performs the build." https://docs.expo.dev/build/building-on-ci.md
   - A change of JavaScript only goes out with Expo Update. Expo skill `eas-update`: https://github.com/expo/skills/blob/main/plugins/expo/skills/eas-update/SKILL.md
   - Expo skill `eas-app-stores`: https://github.com/expo/skills/blob/main/plugins/expo/skills/eas-app-stores/SKILL.md
-  - The iOS build can only be made by Expo Build: the Mac has no Xcode.
+  - The iOS build is made by Expo Build, on the machines of Expo. Xcode on the Mac is not necessary.
 
 ### What the CI of the earlier project has, and what is taken from it
 
@@ -587,9 +602,3 @@ Not taken:
 - `runs-on: self-hosted` is fixed in the file. A switch needs a commit.
 - The service is `Interactive`. The file limits the workers by hand (`TURBO_CONCURRENCY: 3`), and the measure above shows that other work is still slowed.
 - The run has no `--affected`, and no `actions/cache`. On a GitHub machine each run starts from zero.
-
-### Gaps
-
-- The end-to-end tests on iOS have no runner. The Mac has no Xcode, and a macOS machine of GitHub costs 10 times a Linux machine.
-- The decision on the cancel of an old run (see above).
-- The PostgreSQL of a GitHub machine (18.7) is not the version of the Mac (17).
