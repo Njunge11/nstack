@@ -1,5 +1,4 @@
-import { ConfigProvider, Effect, Layer, Logger, ManagedRuntime } from "effect"
-import { z } from "zod"
+import { ConfigProvider, Effect, Layer, Logger, ManagedRuntime, Predicate, Schema } from "effect"
 
 /** Runs one Effect with the services of the Worker. It takes only an Effect that has no error left. */
 export type Run<R> = <A>(effect: Effect.Effect<A, never, R>) => Promise<A>
@@ -12,8 +11,14 @@ export type Turn<R> = {
   readonly remind: (at: Date, about: string) => Promise<void>
 }
 
+/** The `inputSchema` of a tool, from an Effect Schema. The model gets its JSON Schema, and the SDK checks each input with it. */
+export const toolInput = <S extends Schema.ConstraintDecoder<unknown>>(schema: S) =>
+  Schema.toStandardSchemaV1(Schema.toStandardJSONSchemaV1(schema))
+
 /** The `contextSchema` of a tool. */
-export const turn = <R>() => z.custom<Turn<R>>()
+export const turn = <R>() =>
+  Schema.toStandardSchemaV1(Schema.declare((context): context is Turn<R> =>
+    Predicate.hasProperty(context, "userId") && Predicate.hasProperty(context, "run") && Predicate.hasProperty(context, "remind")))
 
 // The text settings of the Worker feed `Config`. A binding (an object) is not a setting.
 const settings = (env: object) =>

@@ -1,5 +1,3 @@
-// `./chat.turn` is the first import: it starts zod before the `ai` package uses it.
-import { makeRun, type Turn } from "./chat.turn"
 import { AIChatAgent, type ChatResponseResult, type OnChatMessageOptions } from "@cloudflare/ai-chat"
 import { wrapAISDK } from "agents/observability/ai"
 import * as ai from "ai"
@@ -7,6 +5,7 @@ import { Effect, type Layer } from "effect"
 import { chatModel } from "./chat.model"
 import { type ChatNotFound, ChatService } from "./chat.service"
 import { chatTools } from "./chat.tools"
+import { makeRun, type Turn } from "./chat.turn"
 
 // The trace of each turn: the model calls, the tool runs and the approvals. No hand-written span.
 const tracedAI = wrapAISDK(ai)

@@ -23,7 +23,7 @@ A **shared file** is a file that each project needs one time. Each shared file i
 eslint.agent.js                 the lint rules of this skill
 src/chat/api/chat.agent.ts      `ChatAgentBase`: the turn, the copy for the list of chats, the reminder
 src/chat/api/chat.model.ts      `chatModel`, the model module
-src/chat/api/chat.turn.ts       `turn`, the `contextSchema` of each tool. The types `Turn` and `Run`
+src/chat/api/chat.turn.ts       `toolInput` and `turn`, the `inputSchema` and the `contextSchema` of each tool. The types `Turn` and `Run`
 src/chat/api/chat.tools.ts      `chatTools`: the tool `remindLater`
 src/chat/api/chat.gate.ts       `withAgentCookie`, `withChatAgent`
 src/chat/api/chat.routes.ts     `chats`, the router of the list of chats
@@ -38,12 +38,12 @@ The shared files of `mobile-backend` and its sign-in wiring come first: this ski
 2. Install the packages of the shared files.
 3. Give the lint rules to `eslint.config.js`: the last entry of its `defineConfig` list is `...require("./eslint.agent.js")`.
 4. Add the tables `chats` and `pushTokens` to `src/db/schema.ts`. Then make the migration and the types of the Worker.
-5. Add the settings to `wrangler.jsonc`. `CHAT_MODEL` is an id of the AI Gateway catalog. `EXPO_PUSH_URL` is the address of the send endpoint of the push service of Expo. Add `"expo-notifications"` to the `plugins` of `app.json`.
+5. Add the settings to `wrangler.jsonc`. Without the `alias` line, the Worker fails at its start: `ZodLazy is not a constructor`. `CHAT_MODEL` is an id of the AI Gateway catalog. `EXPO_PUSH_URL` is the address of the send endpoint of the push service of Expo. Add `"expo-notifications"` to the `plugins` of `app.json`.
 6. Write `src/chat/api/chat.prompt.ts`: see part 1.
 7. Wire the Worker entry, `src/server/index.ts`: `ChatService.layer` is in the live layer, the class `ChatAgent` is exported, `withAgentCookie` is before `withSession`, `withChatAgent` is after `withRuntime`, and `chats` is a route.
 ```sh
 rsync -rc "${CLAUDE_SKILL_DIR}/assets/" .
-bun add agents @cloudflare/ai-chat hono-agents ai @ai-sdk/provider @ai-sdk/react zod && bunx expo install expo-notifications expo-constants
+bun add agents @cloudflare/ai-chat hono-agents ai @ai-sdk/provider @ai-sdk/react && bunx expo install expo-notifications expo-constants
 grep -q eslint.agent eslint.config.js || perl -0pi -e 's/,?\s*\]\);?\s*$/,\n  ...require(".\/eslint.agent.js")\n])\n/' eslint.config.js
 bunx drizzle-kit generate && bunx wrangler types
 ```
@@ -70,6 +70,7 @@ export type NewChat = typeof chats.$inferInsert
 ```
 ```jsonc
 // wrangler.jsonc
+  "alias": { "zod/v4": "zod" },
   "observability": { "traces": { "enabled": true } },
   "ai": { "binding": "AI" },
   "durable_objects": { "bindings": [{ "name": "ChatAgent", "class_name": "ChatAgent" }] },
@@ -218,11 +219,12 @@ export const todosPrompt = `## Todos
 ```
 
 ## 2. The tools
-- A tool is a `description`, an `inputSchema`, the `contextSchema` and one call of a service: one `context.run(...)` in `execute`. It has no business rule and no query. A tools file imports only `ai`, `zod`, `effect`, `turn` and the service of its feature.
+- A tool is a `description`, an `inputSchema`, the `contextSchema` and one call of a service: one `context.run(...)` in `execute`. It has no business rule and no query. A tools file imports only `ai`, `effect`, `toolInput`, `turn` and the service of its feature.
+- `inputSchema` is an Effect Schema in `toolInput(...)`. The model gets its JSON Schema, and the SDK checks each input with it before `execute`.
 - The name, the inputs and the answer of a tool are written for the model:
   - The name is a verb and its thing: `createTodo`, `listTodos`.
   - The `description` says what the tool does and when the model calls it.
-  - Each input has `.describe(...)` with an example. An input that is an id has the name of its thing: `todoId`, never `id`.
+  - Each input has `.annotate({ description })` with an example. An input that the model can leave out is `Schema.optionalKey(...)`: with `Schema.optional(...)`, the JSON Schema lets the model send `null`, and the check refuses `null`. An input that is an id has the name of its thing: `todoId`, never `id`.
   - The answer has only the fields that the model or the card needs.
 - A tool gets the user from the server: `context.userId`. Never write the user in `inputSchema`: the model can name a different user.
 - A write of a tool makes no second row. The key of the write is `toolCallId`: the service gets it in the place of the `Idempotency-Key` of a route.
@@ -230,17 +232,17 @@ export const todosPrompt = `## Todos
 // src/features/todos/api/todos.tools.ts
 export const createTodo = tool({
   description: "Create one todo for the person. Use it when the person asks to add, note or remember a task.",
-  inputSchema: z.object({
-    title: z.string().min(1).max(255).describe("The task in a few words, for example \"Buy milk\""),
-    priority: z.enum(["low", "normal", "high"]).optional().describe("Leave it out when the person gives no priority")
-  }),
+  inputSchema: toolInput(Schema.Struct({
+    title: Schema.NonEmptyString.check(Schema.isMaxLength(255)).annotate({ description: "The task in a few words, for example \"Buy milk\"" }),
+    priority: Schema.optionalKey(Schema.Literals(["low", "normal", "high"]).annotate({ description: "Leave it out when the person gives no priority" }))
+  })),
   contextSchema: turn<TodoService>(),
   execute: async (input, { context, toolCallId }) =>
     context.run(TodoService.use((service) => service.create(context.userId, toolCallId, input)))
 })
 // ❌ the user from the model, a query and a business rule in the tool, and no key
 export const createTodo = tool({
-  inputSchema: z.object({ userId: z.string(), title: z.string() }),
+  inputSchema: toolInput(Schema.Struct({ userId: Schema.String, title: Schema.String })),
   execute: async ({ userId, title }) => {
     if (title.length > 255) return { error: "too long" }
     return db.insert(todos).values({ userId, title })
@@ -255,9 +257,9 @@ const notFoundAsNull = <A, R>(effect: Effect.Effect<A, TodoNotFound, R>) =>
   effect.pipe(Effect.catchTag("TodoNotFound", () => Effect.succeed(null)))
 export const deleteTodo = tool({
   description: "Delete one todo of the person. The person cannot undo it. Call listTodos first to get the id.",
-  inputSchema: z.object({
-    todoId: z.number().int().describe("The id of the todo, from listTodos")
-  }),
+  inputSchema: toolInput(Schema.Struct({
+    todoId: Schema.Int.annotate({ description: "The id of the todo, from listTodos" })
+  })),
   contextSchema: turn<TodoService>(),
   needsApproval: async () => true,
   execute: async ({ todoId }, { context }) => {

@@ -77,7 +77,7 @@ const userFromServer = rule("A tool gets the user from the server.", (context) =
 
 const toolImports = rule("A tool calls only the service of its feature.", (context) => {
   const feature = /^src\/features\/([a-z0-9-]+)\/api\/\1\.tools$/.exec(path(context))?.[1]
-  const can = (source) => ["ai", "zod", "effect", "src/chat/api/chat.turn"].includes(source) || source === `src/features/${feature}/api/${feature}.service`
+  const can = (source) => ["ai", "effect", "src/chat/api/chat.turn"].includes(source) || source === `src/features/${feature}/api/${feature}.service`
   return {
     ImportDeclaration(node) {
       const source = resolve(context, node.source.value)
