@@ -108,13 +108,13 @@ The stack: Expo SDK 58, Expo Router with native tabs, TanStack Query, Expo UI (`
   → https://code.claude.com/docs/en/chrome.md
 - [ ] The canvas shows the dialog "Save this file?" after about 40 seconds. The agent tells the developer to click "Save file". The agent does not click it: a download is a protected action, and no setting permits it.
   → https://support.claude.com/en/articles/12902446-claude-in-chrome-permissions-guide
-- [ ] The agent waits for `<title of the canvas>-png.zip` in the Downloads folder. It unzips the file with `zipfile` of Python. The `unzip` command of macOS fails on the names.
+- [ ] The agent makes a marker file before the first click. It waits for a `*-png*.zip` in the Downloads folder that is newer than the marker: Chrome adds ` (1)` to the name when an old file has the same name. It unzips the file with `zipfile` of Python. The `unzip` command of macOS fails on the names.
 - [ ] The agent downloads `project/canvas.json` and each `project/*.dc.html` with its artifact tool (the `read` action, with the link).
 - [ ] The name of a picture is the `title` of its board in `canvas.json`. A source file with no board gives a picture with the name of the file.
 - [ ] The agent puts `<Screen>.dc.html` and `<Screen>.png` in the feature of the screen.
 - [ ] The agent builds a screen from the two: the source file for each exact value, the picture for the whole screen.
   → https://help.figma.com/hc/en-us/articles/34855090823063-MCP-server-best-practices
-- [ ] A source file can name a second file and a state (`<dc-import name="..." phase="...">`). The agent reads each file that it names.
+- [ ] A source file can name a second file and a state: `<dc-import name="Today" phase="...">` names the file `Today.dc.html` in the same folder. The agent reads each file that it names.
 - [ ] A value of the design that is a token comes from `src/theme.ts`, not from a number in the screen.
   → https://raw.githubusercontent.com/expo/skills/main/plugins/expo/skills/expo-design-system/SKILL.md
 - [ ] The check: the agent takes a screenshot of the built screen on the emulator, compares it with the picture, and corrects each difference. It repeats this until no difference is left.
@@ -129,7 +129,7 @@ The stack: Expo SDK 58, Expo Router with native tabs, TanStack Query, Expo UI (`
   → https://raw.githubusercontent.com/expo/skills/main/plugins/expo/skills/expo-ui/references/universal.md
 - [ ] The logic of a form is TanStack Form.
   → https://tanstack.com/form/latest/docs/framework/react/guides/react-native.md
-- [ ] The input check is a Standard Schema. It runs while the person types, and the message is at the field.
+- [ ] The input check is a Standard Schema made with Effect Schema (`Schema.toStandardSchemaV1`), the library of the Worker. The app has no second schema library. The check runs while the person types, and the message is at the field.
   → https://tanstack.com/form/latest/docs/framework/react/guides/validation.md
 - [ ] A form in steps (onboarding) is one form, with one `FormGroup` for each step. A step moves forward when its check passes.
   → https://tanstack.com/form/latest/docs/framework/react/guides/form-groups.md
