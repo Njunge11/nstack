@@ -66,6 +66,7 @@ The user's rule of 2026-12-01: a feature is a folder, and everything that builds
 │   │       │   └── <feature>.prompt.ts   the agent instructions on this feature
 │   │       ├── db/
 │   │       │   └── <feature>.repo.ts
+│   │       ├── design/<Screen>.dc.html   the design of each screen of the feature, with its screenshot
 │   │       └── e2e/<scenario>.yaml       the end-to-end tests of the feature (Maestro calls a test a "flow")
 │   ├── db/schema.ts                      each table. The single source of the types
 │   ├── chat/                             the chat surface. It is not a feature
@@ -126,6 +127,39 @@ Two sources apply to each item. The agent reads them first:
 
 - The official Expo skills for agents: https://github.com/expo/skills (plugin `expo@claude-plugins-official`). `mobile-ui` does not repeat them. It names them.
 - The Expo table from a web pattern to its native pattern: https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-web-to-native/references/native-patterns.md
+
+### A screen is built from its design
+
+The designs are in a design artifact. Each screen has a source file (HTML with each exact value: color, size, space, font) and can be shown as a picture.
+
+- [ ] **The agent gets the two: the source file and a screenshot of the design**
+  - The source file is the spec. The agent reads each value from it, and it does not estimate a value from a picture.
+  - The screenshot shows the whole screen: the layout and the intent.
+  - Figma, "Introducing our Dev Mode MCP server": "a screenshot combined with Figma's code outputs performs better than either on their own." And of a screenshot alone: the tool "will spend a lot of time searching the codebase", and it cannot see which token a color is. https://www.figma.com/blog/introducing-figma-mcp-server/
+  - Figma, "MCP server best practices", the required flow: the structured data first, then the screenshot, and "Only after you have both ... start implementation". https://help.figma.com/hc/en-us/articles/34855090823063-MCP-server-best-practices
+  - OpenAI, "Turn Figma designs into code": the same order. "Start with `get_design_context`", then "Run `get_screenshot` for the exact variant before you start coding." https://developers.openai.com/codex/use-cases/figma-designs-to-code
+  - Research, "Design2Code" (NAACL 2025): from a screenshot alone, the models "mostly lag in recalling visual elements from the input webpages and generating correct layout designs". Text added to the screenshot gave "significant improvement ... on most models". https://arxiv.org/abs/2403.03163
+- [ ] **The values go through the theme**
+  - A value of the design that is a token (a color, a space, a type size) comes from `src/theme.ts`, not from a number in the screen.
+  - OpenAI, "Build responsive front-end designs": "When conflicts come up, it should prefer the repo's design-system tokens and only make minimal spacing or sizing adjustments". https://developers.openai.com/codex/use-cases/frontend-designs
+  - Expo skill `expo-design-system`: https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-design-system/SKILL.md
+- [ ] **The check: a screenshot of the built screen next to the screenshot of the design**
+  - The agent builds the screen, takes a screenshot of it on the emulator, compares it with the design, lists the differences, and corrects them. It does this again until no difference is left.
+  - Anthropic, "Best practices for Claude Code": a check that the agent can run is "A browser screenshot next to the mockup", and "ask Claude for *evidence*: the command it ran and its output, or the screenshot." https://code.claude.com/docs/en/best-practices
+  - OpenAI, "Build responsive front-end designs": "Ask Codex to compare the implementation back to the screenshots, not just whether the page builds", and "expect a few rounds of adjustment".
+  - Figma, the same best practices page: "Validate the final UI against the Figma screenshot for both look and behavior."
+  - Expo skill `expo-design-system`: "After building or changing a screen, screenshot it and check it".
+  - The screenshot on the emulator: Maestro, `takeScreenshot`. https://docs.maestro.dev/reference/commands-available/takescreenshot.md
+- [ ] **The check is not a pixel check**
+  - The design file is HTML. The app is native. The two never have the same pixels.
+  - Expo skill `expo-web-to-native`: judge "content and behavior against the web original, not pixels (a nativized screen should look more native, not identical)". https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-web-to-native/SKILL.md
+  - Figma, the same post: a screenshot is "more about what it tells us about design intent than it is a spec for the LLM to replicate one to one".
+  - Thus Maestro `assertScreenshot` is not used for this check. It compares pixels with an older picture of the same app.
+- [ ] **What a picture does not show**
+  - OpenAI, "Build responsive front-end designs": "Use additional screenshots or short notes if they help clarify states that are not clear from one image." The states of a screen (empty, error, loading, a pressed control) each need a design file or a line in the spec.
+- [ ] **The design files of a feature are in the feature**
+  - `src/features/<feature>/design/<Screen>.dc.html`, with the screenshot next to it. The design files of the chat surface are in `src/chat/design/`.
+  - Not run yet: the step that makes a screenshot from a design file.
 
 ### The parts of an app
 
