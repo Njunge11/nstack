@@ -36,6 +36,8 @@ export type AuthEnv = {
 // One auth instance for one request, because the database client is for one request.
 export const withAuth = createMiddleware<AuthEnv>(async (c, next) => {
   const pool = new Pool({ connectionString: c.env.HYPERDRIVE.connectionString, max: 1 })
+  // The pool raises `error` when its idle client closes. With no listener, that is an unhandled error.
+  pool.on("error", () => {})
   c.set("auth", makeAuth(pool))
   try {
     await next()
