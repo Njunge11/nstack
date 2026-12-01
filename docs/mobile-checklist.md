@@ -59,6 +59,8 @@ One package. The app and the Worker are in it.
 │   ├── api/client.ts                     the one typed client of the Worker
 │   └── theme.ts
 ├── drizzle/                              the migrations
+├── test/                                 the test setup, the fakes, the Worker of an end-to-end run
+├── .maestro/                             the config of the flows
 ├── app.json, eas.json                    the Expo app
 ├── wrangler.jsonc, drizzle.config.ts     the Worker
 └── .github/workflows/
@@ -66,7 +68,7 @@ One package. The app and the Worker are in it.
 
 - [ ] A feature is a folder. Each file of the feature is in it.
 - [ ] The chat is a surface, not a feature. `src/chat/` has the general parts. Each feature keeps its tools, its prompt and its cards.
-- [ ] `src/server/index.ts` is the one file that names each feature.
+- [ ] `src/server/index.ts` is the one file that names each feature. The Worker of an end-to-end run, `test/e2e-worker.ts`, names each feature a second time, with the fake of each third-party service.
 - [ ] A feature never imports from a different feature. Shared UI moves to `src/components/`.
 - [ ] A file in `ui/` imports Worker code only as a type (`import type`). A lint rule holds this.
 - [ ] A route file is thin: it renders the screen of a feature.
@@ -333,9 +335,7 @@ The list of chats is in Postgres. The messages are in the Durable Object.
 - Three cases only: the happy path, the errors, the guardrails.
 - No test of anything that needs a model.
 
-In the skill today (`test-standards`, the base of `mobile-tests`):
-
-- [x] The two kinds, the three cases, behavior and not implementation, what a test replaces, a clear and fast test, the review checklist.
+- The two kinds, the three cases, behavior and not implementation, what a test replaces, a clear and fast test, the review checklist.
 
 ### A backend test
 
@@ -444,8 +444,7 @@ Not started.
 - A real model through AI Gateway, a real trace, the rate limit of the gateway, and a real push through Expo. The agent is proved in the Worker runtime with a mock model: a tool that calls its service, the approval, the step limit, the copy of the chat list to Postgres.
 - A real Google ID token in the Worker. Better Auth is proved in the Worker runtime with a test user: a session, the owner of each row, a 401 with no session.
 - Google sign-in on a phone.
-- The session of an end-to-end test from launch arguments.
-- A backend test in the Worker runtime on the PGlite server.
+- An end-to-end run on a phone or on iOS. The flows are proved on the Android emulator with a built app: the session from launch arguments, the data through the routes, each flow alone and in each order.
 - Each workflow of the CI, and a real job under the `Standard` service.
 
 ## Open points
