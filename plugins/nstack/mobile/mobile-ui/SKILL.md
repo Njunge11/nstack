@@ -37,8 +37,7 @@ src/api/query-client.ts                           the `QueryClient` and its list
 src/theme.ts                                      the tokens
 ```
 
-- A feature is a folder. Each file of the feature is in it.
-- The chat is not a feature. `src/chat/ui/` imports the cards of each feature.
+- A feature is a folder. Each file of the feature is in it. The chat is not a feature: `src/chat/ui/` imports the cards of each feature.
 - A route file is thin. It renders one screen and exports `ErrorBoundary`. It has no other code.
 ```tsx
 // src/app/(tabs)/(todos)/index.tsx
@@ -57,15 +56,24 @@ import { TodoRow } from "@/features/todos/ui/todo-row"
 import { EmptyState, ErrorState, InlineError, OfflineState } from "@/components/states"
 ```
 
-- UI code imports Worker code only with `import type`. Only a queries file imports the typed client. `bunx expo lint` refuses the two faults with these rules in `eslint.config.js`:
+- UI code imports Worker code only with `import type`. Only a queries file imports the typed client. `bunx expo lint` refuses these two faults, and each fault that has a message below, with these rules in `eslint.config.js`:
 ```js
 const worker = { regex: "/(server|db)/|\\.(routes|service|repo|tools|prompt)$", allowTypeImports: true, message: "UI code imports Worker code only with `import type`." }
 const client = { group: ["@/api/client"], message: "Only a queries file imports the typed client." }
+const paths = [
+  { name: "react-native", importNames: ["ActivityIndicator"], message: "The first load shows a skeleton, never a spinner." },
+  { name: "@ai-sdk/react", importNames: ["useChat"], message: "The chat screen connects with `useAgentChat`." },
+  ...["zod", "valibot", "yup", "arktype"].map((name) => ({ name, message: "The one schema library is Effect Schema." }))
+]
+const cache = { selector: "ObjectExpression > Property[key.name=/^(staleTime|gcTime|retry|networkMode)$/]", message: "The cache defaults are set one time, in `src/api/query-client.ts`." }
+const query = { selector: "ObjectExpression > Property[key.name=/^(queryKey|queryFn|mutationFn)$/]", message: "A query and a write are written in a queries file." }
+const color = { selector: "Literal[value=/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i]", message: "A color is a token of `src/theme.ts`." }
 const uiFiles = ["src/{app,api,components}/**", "src/chat/ui/**", "src/features/*/ui/**"]
 module.exports = defineConfig([
   expoConfig,
-  { files: uiFiles, rules: { "@typescript-eslint/no-restricted-imports": ["error", { patterns: [worker, client] }] } },
-  { files: ["src/**/*.queries.ts"], rules: { "@typescript-eslint/no-restricted-imports": ["error", { patterns: [worker] }] } }
+  { files: uiFiles, rules: { "@typescript-eslint/no-restricted-imports": ["error", { paths, patterns: [worker, client] }], "no-restricted-syntax": ["error", cache, query, color] } },
+  { files: ["src/**/*.queries.ts"], rules: { "@typescript-eslint/no-restricted-imports": ["error", { paths, patterns: [worker] }], "no-restricted-syntax": ["error", cache, color] } },
+  { files: ["src/api/query-client.ts"], rules: { "no-restricted-syntax": ["error", color] } }
 ])
 ```
 
@@ -73,16 +81,17 @@ module.exports = defineConfig([
 
 The developer gives the link of the canvas. Do these steps in this order.
 
-1. Open the link in the Chrome of the developer. Click, in this order: "Share", "Export", "PNG", "Select all", "Export N PNGs (.zip)".
+1. Make a marker file. Then open the link in the Chrome of the developer. Click, in this order: "Share", "Export", "PNG", "Select all", "Export N PNGs (.zip)".
 2. The canvas shows the dialog "Save this file?" after about 40 seconds. Tell the developer to click "Save file". This click is the one action of the developer. Never click it: a download is a protected action, and no setting permits it.
-3. Wait for `<title of the canvas>-png.zip` in the Downloads folder. Unzip it with `zipfile` of Python. Never run `unzip`: on macOS it fails on the names.
+3. Wait for a `*-png*.zip` in the Downloads folder that is newer than the marker file. Never wait for a fixed name: Chrome adds ` (1)` to the name when an old file has the same name. Unzip the file with `zipfile` of Python. Never run `unzip`: on macOS it fails on the names.
 4. Download `project/canvas.json` and each `project/*.dc.html` with the `read` action of the artifact tool, with the link.
 5. Match each picture with its source file. The name of a picture is the `title` of its board in `canvas.json`. A source file with no board gives a picture with the name of the file.
-6. Read each file that a source file names. `<dc-import name="..." phase="...">` names a second source file and a state of it.
+6. Read each file that a source file names. `<dc-import name="Today" phase="...">` names the file `Today.dc.html` in the same folder, and a state of it.
 7. Put the source file and the picture of each screen in the `design/` folder of the feature of the screen: `src/features/todos/design/Todos.dc.html` and `src/features/todos/design/Todos.png`.
 ```sh
-until [ -f ~/Downloads/"Todos-png.zip" ]; do sleep 2; done
-python3 -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" ~/Downloads/"Todos-png.zip" design-export
+touch /tmp/design-export.marker    # step 1, before the first click
+until zip=$(find ~/Downloads -maxdepth 1 -name '*-png*.zip' -newer /tmp/design-export.marker | head -1); [ -n "$zip" ]; do sleep 2; done
+python3 -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$zip" /tmp/design-export
 ```
 
 - Build the screen from the two. Take each exact value (a size, a color, a text) from the source file. Take the whole screen (the layout, the order of the elements) from the picture.
@@ -222,8 +231,7 @@ export function useRefreshOnFocus(feature: string) {
 - A refresh fails and old content exists: the content stays, with the small label `InlineError`.
 - No network: never set `networkMode`. The query waits (`fetchStatus === "paused"`) and continues when the network returns.
 - Empty: `ListEmptyComponent`. It shows only after a load with zero items.
-- A long list is a `FlatList`. It gets the next page at its end: `onEndReached`.
-- Pull to refresh is `RefreshControl`.
+- A long list is a `FlatList`. It gets the next page at its end: `onEndReached`. Pull to refresh is `RefreshControl`.
 - Search is the search bar of the header: `useSearch`.
 - Search is debounced: the query key gets the text 300 ms after the last key, so one request goes out, not one for each key.
 ```tsx
@@ -265,19 +273,20 @@ export function useRefreshOnFocus(feature: string) {
 
 ## 4. A form
 
-- The controls are Expo UI components from `@expo/ui`: `TextInput`, `FieldGroup`, `Picker`, in one `Host`.
+- The controls are Expo UI components from `@expo/ui`: `TextInput`, `FieldGroup`, `Picker`, in one `Host`. The `value` of `TextInput` is the state of `useNativeState`, never a string and never `defaultValue`. `onChangeText` gives each change to the form. A field and its message are in one `Column`. A `Button` gets its text from `label`, and it is in the `FieldGroup`.
 - The logic is TanStack Form: `useForm` and `form.Field`.
-- The input check is a Standard Schema in `validators.onChange`. It runs while the person types. The message of a wrong input is at the field.
+- The input check is a Standard Schema made with Effect Schema (`Schema.toStandardSchemaV1`), in `validators.onChange`. The app has no second schema library. The check runs while the person types. The message of a wrong input is at the field.
 - The keyboard never covers the field in use: `KeyboardAvoidingView` with `behavior="padding"`. `useHeaderHeight` comes from `expo-router/react-navigation`.
 - The send is a write: `onSubmit` calls `mutate`.
 ```tsx
 // src/features/todos/ui/todo-fields.tsx
 export function TitleField({ field }: { field: AnyFieldApi }) {
+  const title = useNativeState<string>(field.state.value)
   return (
-    <>
-      <TextInput defaultValue={field.state.value} onChangeText={field.handleChange} placeholder="Title" />
+    <Column>
+      <TextInput value={title} onChangeText={field.handleChange} placeholder="Title" />
       {!field.state.meta.isValid && <Text>{field.state.meta.errors.map((issue) => issue.message).join(", ")}</Text>}
-    </>
+    </Column>
   )
 }
 // ... in `PriorityField`
@@ -289,8 +298,9 @@ export function TitleField({ field }: { field: AnyFieldApi }) {
 ```
 ```tsx
 // src/features/todos/ui/todo-form.tsx
-const todoSchema = z.object({ title: z.string().min(1, "Write a title."), priority: z.enum(["low", "normal", "high"]) })
-const defaultValues: z.input<typeof todoSchema> = { title: "", priority: "normal" }
+const TodoInput = Schema.Struct({ title: Schema.NonEmptyString.annotate({ message: "Write a title." }), priority: Schema.Literals(["low", "normal", "high"]) })
+const todoSchema = Schema.toStandardSchemaV1(TodoInput)
+const defaultValues: typeof TodoInput.Type = { title: "", priority: "normal" }
 export function TodoForm() {
   const createTodo = useCreateTodo()
   const headerHeight = useHeaderHeight()
@@ -307,8 +317,8 @@ export function TodoForm() {
             <form.Field name="title">{(field) => <TitleField field={field} />}</form.Field>
             <form.Field name="priority">{(field) => <PriorityField field={field} />}</form.Field>
           </FieldGroup.Section>
+          <Button label="Add" onPress={() => form.handleSubmit()} />
         </FieldGroup>
-        <Button onPress={() => form.handleSubmit()}>Add</Button>
       </Host>
     </KeyboardAvoidingView>
 ```
@@ -316,17 +326,18 @@ export function TodoForm() {
 - A form in steps is one form, with one `form.FormGroup` for each step. A step moves forward when its check passes: `onGroupSubmit`. The last step sends the form.
 ```tsx
 // src/features/todos/ui/todo-steps.tsx
-const step1Schema = z.object({ title: z.string().min(1, "Write a title.") })
-const step2Schema = z.object({ priority: z.enum(["low", "normal", "high"]) })
-const schema = z.object({ step1: step1Schema, step2: step2Schema })
-const defaultValues: z.input<typeof schema> = { step1: { title: "" }, step2: { priority: "normal" } }
+const Step1 = Schema.Struct({ title: Schema.NonEmptyString.annotate({ message: "Write a title." }) })
+const Steps = Schema.Struct({ step1: Step1, step2: Schema.Struct({ priority: Schema.Literals(["low", "normal", "high"]) }) })
+const step1Schema = Schema.toStandardSchemaV1(Step1)
+const schema = Schema.toStandardSchemaV1(Steps)
+const defaultValues: typeof Steps.Type = { step1: { title: "" }, step2: { priority: "normal" } }
 // ... in the component: `const [step, setStep] = useState(0)`, and `validators: { onChange: schema }` in `useForm`
       {step === 0 ? (
         <form.FormGroup name="step1" validators={{ onChange: step1Schema }} onGroupSubmit={() => setStep(step + 1)}>
           {(group) => (
             <FieldGroup>
               <form.Field name="step1.title">{(field) => <TitleField field={field} />}</form.Field>
-              <Button onPress={() => group.handleSubmit()}>Next</Button>
+              <Button label="Next" onPress={() => group.handleSubmit()} />
             </FieldGroup>
           )}
         </form.FormGroup>
@@ -336,7 +347,7 @@ const defaultValues: z.input<typeof schema> = { step1: { title: "" }, step2: { p
           {() => (
             <FieldGroup>
               <form.Field name="step2.priority">{(field) => <PriorityField field={field} />}</form.Field>
-              <Button onPress={() => form.handleSubmit()}>Add</Button>
+              <Button label="Add" onPress={() => form.handleSubmit()} />
             </FieldGroup>
           )}
         </form.FormGroup>
