@@ -1,0 +1,483 @@
+---
+name: mobile-ui
+description: How the UI of an Expo app is written with Expo Router, TanStack Query, TanStack Form, Expo UI and the Hono client. The only way. It gives how a screen is built from its design, the form, the list in pages, the search and the filters, the tabs, the drawer and the sheets, the chat screen, the queries and the mutations of TanStack Query, the four states of a screen, the sign-in button, and where each error shows. Use it before a screen, a form, a list, a search, a tab, a sheet, a navigation route, a data fetch or an error message of such an app is written, changed or reviewed, and when the developer gives the link of a design. It is not for the code of the Worker.
+---
+
+# Mobile UI
+
+## Words
+
+- **Screen**: the component that a route file renders. It is `<feature>-screen.tsx`.
+- **Part**: a component of one screen. It is `<part>.tsx` next to the screen.
+- **Route file**: a file in `src/app/`.
+- **Queries file**: `<feature>.queries.ts`. It has each query and each write of one feature.
+- **Write**: a change that the app sends to the Worker. It is a mutation: a `useMutation` hook in the queries file.
+- **Typed client**: `api` in `src/api/client.ts`. It calls the Worker.
+- **Worker code**: a file in the `api/` folder or the `db/` folder of a feature, in `src/db/` or in `src/server/`.
+- **Canvas**: the design that the developer gives as a link.
+- **Source file**: `<Screen>.dc.html`, the code of one screen of the canvas.
+- **Picture**: `<Screen>.png`, the image of one screen of the canvas.
+- **Token**: a value of the design that has a name in `src/theme.ts`.
+- **Toast**: a short banner at the bottom of the screen that does not block.
+
+## The files
+
+```
+src/app/                                          route files only
+src/features/<feature>/ui/<feature>-screen.tsx    the screen
+src/features/<feature>/ui/<part>.tsx              a part
+src/features/<feature>/ui/<feature>.queries.ts    the queries file
+src/features/<feature>/ui/cards/<card>.tsx        a chat card of the feature
+src/features/<feature>/design/                    the source file and the picture of each screen
+src/chat/ui/                                      the chat screen and its parts
+src/components/                                   UI that two features or more use
+src/api/client.ts                                 the typed client
+src/api/auth-client.ts                            the sign-in client
+src/api/query-client.ts                           the `QueryClient` and its listeners
+src/theme.ts                                      the tokens
+```
+
+- A feature is a folder. Each file of the feature is in it.
+- The chat is not a feature. `src/chat/ui/` imports the cards of each feature.
+- A route file is thin. It renders one screen and exports `ErrorBoundary`. It has no other code.
+```tsx
+// src/app/(tabs)/(todos)/index.tsx
+import { TodosScreen } from "@/features/todos/ui/todos-screen"
+export { ErrorBoundary } from "@/components/error-page"
+export default function Todos() {
+  return <TodosScreen status="open" />
+}
+```
+
+- A feature never imports from a different feature. Shared UI moves to `src/components/`.
+```ts
+// ❌ in `src/features/lists/ui/`: an import from a different feature
+import { TodoRow } from "@/features/todos/ui/todo-row"
+// ✅ the shared UI is in `src/components/`
+import { EmptyState, ErrorState, InlineError, OfflineState } from "@/components/states"
+```
+
+- UI code imports Worker code only with `import type`. Only a queries file imports the typed client. `bunx expo lint` refuses the two faults with these rules in `eslint.config.js`:
+```js
+const worker = { regex: "/(server|db)/|\\.(routes|service|repo|tools|prompt)$", allowTypeImports: true, message: "UI code imports Worker code only with `import type`." }
+const client = { group: ["@/api/client"], message: "Only a queries file imports the typed client." }
+const uiFiles = ["src/{app,api,components}/**", "src/chat/ui/**", "src/features/*/ui/**"]
+module.exports = defineConfig([
+  expoConfig,
+  { files: uiFiles, rules: { "@typescript-eslint/no-restricted-imports": ["error", { patterns: [worker, client] }] } },
+  { files: ["src/**/*.queries.ts"], rules: { "@typescript-eslint/no-restricted-imports": ["error", { patterns: [worker] }] } }
+])
+```
+
+## 1. A screen from its design
+
+The developer gives the link of the canvas. Do these steps in this order.
+
+1. Open the link in the Chrome of the developer. Click, in this order: "Share", "Export", "PNG", "Select all", "Export N PNGs (.zip)".
+2. The canvas shows the dialog "Save this file?" after about 40 seconds. Tell the developer to click "Save file". This click is the one action of the developer. Never click it: a download is a protected action, and no setting permits it.
+3. Wait for `<title of the canvas>-png.zip` in the Downloads folder. Unzip it with `zipfile` of Python. Never run `unzip`: on macOS it fails on the names.
+4. Download `project/canvas.json` and each `project/*.dc.html` with the `read` action of the artifact tool, with the link.
+5. Match each picture with its source file. The name of a picture is the `title` of its board in `canvas.json`. A source file with no board gives a picture with the name of the file.
+6. Read each file that a source file names. `<dc-import name="..." phase="...">` names a second source file and a state of it.
+7. Put the source file and the picture of each screen in the `design/` folder of the feature of the screen: `src/features/todos/design/Todos.dc.html` and `src/features/todos/design/Todos.png`.
+```sh
+until [ -f ~/Downloads/"Todos-png.zip" ]; do sleep 2; done
+python3 -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" ~/Downloads/"Todos-png.zip" design-export
+```
+
+- Build the screen from the two. Take each exact value (a size, a color, a text) from the source file. Take the whole screen (the layout, the order of the elements) from the picture.
+- A value of the design that is a token comes from `src/theme.ts`. Never write its number or its color in a screen.
+```tsx
+// ❌ the values of the design in the screen
+row: { padding: 16, borderBottomWidth: 1, borderBottomColor: "#c6c6c8" },
+// ✅ the tokens
+row: { padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
+// ... in `src/theme.ts`
+export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const
+```
+
+- The check: take a screenshot of the built screen on the emulator, with `takeScreenshot` in a Maestro flow after the step that opens the screen. Compare the screenshot with the picture. Correct each difference. Repeat until no difference is left.
+- The check is not a pixel check. Look for a difference that a person can see: a text, an element, an order, a spacing, a color. A native control (a header, a tab bar, a picker) keeps its native look.
+- A state that no picture shows (empty, error, loading) needs a design file or a line in the spec. Do not invent it. Ask the developer for one of the two.
+```yaml
+- takeScreenshot: Todos
+```
+
+## 2. The data
+
+**The typed client.** One typed client calls the Worker. Each request carries the session cookie.
+```ts
+// src/api/client.ts
+import { hc } from "hono/client"
+import type { AppType } from "../server/index"
+import { authClient } from "./auth-client"
+export const api = hc<AppType>(process.env.EXPO_PUBLIC_API_URL!, {
+  headers: async () => ({ Cookie: await authClient.getCookie() }),
+  init: { credentials: "omit" }
+})
+```
+
+**A query.**
+- Each query is one `queryOptions` in the queries file. A screen gives it to `useQuery`. A screen never writes a `queryKey` or a `queryFn`.
+- A list in pages is an infinite query with a cursor: one `infiniteQueryOptions`.
+- Infer the type of an answer from the route with `InferResponseType`. Never write an answer type by hand.
+- Each filter value is in the query key.
+- `placeholderData: keepPreviousData` keeps the old list on the screen while a new filter loads.
+- The cache defaults are set one time, in the `QueryClient`. No query sets `staleTime`, `gcTime` or `retry`.
+```ts
+// src/features/todos/ui/todos.queries.ts
+export type TodoPage = InferResponseType<typeof api.todos.$get, 200>
+export type Todo = TodoPage["items"][number]
+export type TodoFilters = { q: string; status: "all" | "open" | "done" }
+export const todoListOptions = (filters: TodoFilters) =>
+  infiniteQueryOptions({
+    queryKey: ["todos", "list", filters],
+    queryFn: ({ pageParam }) => parseResponse(api.todos.$get({ query: { ...filters, cursor: pageParam } })),
+    initialPageParam: "",
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    placeholderData: keepPreviousData
+  })
+export const todoOptions = (id: number) =>
+  queryOptions({
+    queryKey: ["todos", "detail", id],
+    queryFn: () => parseResponse(api.todos[":id"].$get({ param: { id: String(id) } }))
+  })
+```
+
+**A write.**
+- The send of a form is a write.
+- A write invalidates the queries that it changes: `invalidateQueries` with the key of the feature.
+- A write shows on the screen before the backend answers. `onMutate` puts the new value in the cache. When the write fails, `onError` puts the old value back and shows the toast.
+```ts
+export function useCreateTodo() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (json: Pick<Todo, "title" | "priority">) => parseResponse(api.todos.$post({ json })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["todos"] }),
+    onError: () => showToast("The todo was not saved. Try again.")
+  })
+}
+// ...
+export const useSetCompleted = () =>
+  useMutation({
+    mutationFn: (todo: Todo) => parseResponse(api.todos[":id"].$patch({ param: { id: String(todo.id) }, json: { completed: todo.completed } })),
+    onMutate: async (newTodo, context) => {
+      await context.client.cancelQueries({ queryKey: ["todos", "detail", newTodo.id] })
+      const previousTodo = context.client.getQueryData(todoOptions(newTodo.id).queryKey)
+      context.client.setQueryData(todoOptions(newTodo.id).queryKey, newTodo)
+      return { previousTodo, newTodo }
+    },
+    onError: (err, newTodo, onMutateResult, context) => {
+      context.client.setQueryData(todoOptions(newTodo.id).queryKey, onMutateResult?.previousTodo)
+      showToast("The change was not saved. Try again.")
+    },
+    onSettled: (newTodo, error, variables, onMutateResult, context) => context.client.invalidateQueries({ queryKey: ["todos"] })
+  })
+```
+
+**The `QueryClient`.** Data is fetched again at three events: the network returns (`onlineManager`), the app returns to the front (`focusManager`), a screen gets focus (`useRefreshOnFocus`). Each screen with a query calls `useRefreshOnFocus` with the name of its feature. `useFocusEffect` comes from `expo-router`. The root layout of part 5 starts `onAppStateChange`.
+```ts
+// src/api/query-client.ts
+export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60 * 1000 } } })
+onlineManager.setEventListener((setOnline) => {
+  return NetInfo.addEventListener((state) => {
+    setOnline(!!state.isConnected)
+  })
+})
+export function onAppStateChange(status: AppStateStatus) {
+  if (Platform.OS !== "web") {
+    focusManager.setFocused(status === "active")
+  }
+}
+export function useRefreshOnFocus(feature: string) {
+  const firstTimeRef = React.useRef(true)
+  useFocusEffect(
+    React.useCallback(() => {
+      if (firstTimeRef.current) {
+        firstTimeRef.current = false
+        return
+      }
+      queryClient.refetchQueries({ queryKey: [feature], stale: true, type: "active" })
+    }, [feature])
+  )
+}
+```
+
+**A prefetch.** The next screen is prefetched where the person starts the move to it: `onPressIn` of the row.
+```tsx
+// src/features/todos/ui/todo-row.tsx
+  const prefetch = () => {
+    void queryClient.query(todoOptions(todo.id)).catch(noop)
+  }
+// ...
+    <Link href={{ pathname: "/todos/[id]", params: { id: todo.id } }} asChild>
+      <Pressable onPressIn={prefetch} style={styles.row}>
+```
+
+## 3. A screen with data
+
+- Each screen has four states: loading, error, empty, content. Write them in this order.
+- Loading: the first load shows a skeleton with the layout of the content, for example `TodosSkeleton`. Never a spinner (`ActivityIndicator`).
+- Error: a load fails and the screen has no content. `ErrorState` is in the screen, with a retry.
+- A refresh fails and old content exists: the content stays, with the small label `InlineError`.
+- No network: never set `networkMode`. The query waits (`fetchStatus === "paused"`) and continues when the network returns.
+- Empty: `ListEmptyComponent`. It shows only after a load with zero items.
+- A long list is a `FlatList`. It gets the next page at its end: `onEndReached`.
+- Pull to refresh is `RefreshControl`.
+- Search is the search bar of the header: `useSearch`.
+- Search is debounced: the query key gets the text 300 ms after the last key, so one request goes out, not one for each key.
+```tsx
+// src/features/todos/ui/todos-screen.tsx
+  const search = useSearch({ placeholder: "Search todos" })
+  const q = useDebounce(search, 300)
+  const { data, error, fetchStatus, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery(todoListOptions({ q, status }))
+  useRefreshOnFocus("todos")
+  if (data === undefined) {
+    if (error) return <ErrorState message="The todos did not load. Check the network." onRetry={() => refetch()} />
+    if (fetchStatus === "paused") return <OfflineState />
+    return <TodosSkeleton />
+  }
+  return (
+    <>
+      {error && <InlineError message="The todos did not refresh. These are the saved todos." onRetry={() => refetch()} />}
+      <FlatList
+        data={data.pages.flatMap((page) => page.items)}
+        keyExtractor={(todo) => String(todo.id)}
+        renderItem={({ item }) => <TodoRow todo={item} />}
+        ListEmptyComponent={<EmptyState message="No todos here. Add a todo." />}
+        onEndReached={() => { if (hasNextPage && !isFetchingNextPage) fetchNextPage() }}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+      />
+```
+```ts
+// src/components/use-search.ts, in the effect of `useSearch(options)`. The hook returns `search`.
+    const headerSearchBarOptions: SearchBarProps = {
+      ...options,
+      onChangeText(e) { setSearch(e.nativeEvent.text); options.onChangeText?.(e) },
+      onSearchButtonPress(e) { setSearch(e.nativeEvent.text); options.onSearchButtonPress?.(e) },
+      onCancelButtonPress(e) { setSearch(""); options.onCancelButtonPress?.(e) }
+    }
+    navigation.setOptions({ headerShown: true, headerSearchBarOptions })
+// ... in the effect of `useDebounce(value, delay)`. The hook returns `debounced`.
+    const timer = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(timer)
+```
+
+## 4. A form
+
+- The controls are Expo UI components from `@expo/ui`: `TextInput`, `FieldGroup`, `Picker`, in one `Host`.
+- The logic is TanStack Form: `useForm` and `form.Field`.
+- The input check is a Standard Schema in `validators.onChange`. It runs while the person types. The message of a wrong input is at the field.
+- The keyboard never covers the field in use: `KeyboardAvoidingView` with `behavior="padding"`. `useHeaderHeight` comes from `expo-router/react-navigation`.
+- The send is a write: `onSubmit` calls `mutate`.
+```tsx
+// src/features/todos/ui/todo-fields.tsx
+export function TitleField({ field }: { field: AnyFieldApi }) {
+  return (
+    <>
+      <TextInput defaultValue={field.state.value} onChangeText={field.handleChange} placeholder="Title" />
+      {!field.state.meta.isValid && <Text>{field.state.meta.errors.map((issue) => issue.message).join(", ")}</Text>}
+    </>
+  )
+}
+// ... in `PriorityField`
+    <Picker selectedValue={field.state.value} onValueChange={field.handleChange}>
+      <Picker.Item label="Low" value="low" />
+      <Picker.Item label="Normal" value="normal" />
+      <Picker.Item label="High" value="high" />
+    </Picker>
+```
+```tsx
+// src/features/todos/ui/todo-form.tsx
+const todoSchema = z.object({ title: z.string().min(1, "Write a title."), priority: z.enum(["low", "normal", "high"]) })
+const defaultValues: z.input<typeof todoSchema> = { title: "", priority: "normal" }
+export function TodoForm() {
+  const createTodo = useCreateTodo()
+  const headerHeight = useHeaderHeight()
+  const form = useForm({
+    defaultValues,
+    validators: { onChange: todoSchema },
+    onSubmit: ({ value }) => createTodo.mutate(value, { onSuccess: () => router.back() })
+  })
+  return (
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1 }}>
+      <Host style={{ flex: 1 }}>
+        <FieldGroup>
+          <FieldGroup.Section title="New todo">
+            <form.Field name="title">{(field) => <TitleField field={field} />}</form.Field>
+            <form.Field name="priority">{(field) => <PriorityField field={field} />}</form.Field>
+          </FieldGroup.Section>
+        </FieldGroup>
+        <Button onPress={() => form.handleSubmit()}>Add</Button>
+      </Host>
+    </KeyboardAvoidingView>
+```
+
+- A form in steps is one form, with one `form.FormGroup` for each step. A step moves forward when its check passes: `onGroupSubmit`. The last step sends the form.
+```tsx
+// src/features/todos/ui/todo-steps.tsx
+const step1Schema = z.object({ title: z.string().min(1, "Write a title.") })
+const step2Schema = z.object({ priority: z.enum(["low", "normal", "high"]) })
+const schema = z.object({ step1: step1Schema, step2: step2Schema })
+const defaultValues: z.input<typeof schema> = { step1: { title: "" }, step2: { priority: "normal" } }
+// ... in the component: `const [step, setStep] = useState(0)`, and `validators: { onChange: schema }` in `useForm`
+      {step === 0 ? (
+        <form.FormGroup name="step1" validators={{ onChange: step1Schema }} onGroupSubmit={() => setStep(step + 1)}>
+          {(group) => (
+            <FieldGroup>
+              <form.Field name="step1.title">{(field) => <TitleField field={field} />}</form.Field>
+              <Button onPress={() => group.handleSubmit()}>Next</Button>
+            </FieldGroup>
+          )}
+        </form.FormGroup>
+      ) : null}
+      {step === 1 ? (
+        <form.FormGroup name="step2">
+          {() => (
+            <FieldGroup>
+              <form.Field name="step2.priority">{(field) => <PriorityField field={field} />}</form.Field>
+              <Button onPress={() => form.handleSubmit()}>Add</Button>
+            </FieldGroup>
+          )}
+        </form.FormGroup>
+      ) : null}
+```
+
+## 5. Navigation
+
+- Navigation is file routes of Expo Router. Each route file is in `src/app/`.
+- A sheet that is its own screen (a form, a picker, a filter) is a route with `presentation: "formSheet"`.
+- A sheet whose content has its own navigation is a route folder with `presentation: "modal"`. Its `_layout.tsx` has its own `Stack`.
+```tsx
+// src/app/_layout.tsx
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", onAppStateChange)
+    return () => subscription.remove()
+  }, [])
+// ...
+    <QueryClientProvider client={queryClient}>
+      <Stack>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="todos/new" options={{ presentation: "formSheet", sheetGrabberVisible: true, sheetAllowedDetents: [0.5, 1.0], title: "New todo" }} />
+        <Stack.Screen name="todos/plan" options={{ presentation: "modal", headerShown: false }} />
+```
+
+- Tabs are native tabs: `NativeTabs` from `expo-router/native-tabs`.
+```tsx
+// src/app/(tabs)/_layout.tsx
+    <NativeTabs>
+      <NativeTabs.Trigger name="(todos)">
+        <NativeTabs.Trigger.Label>Todos</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="checklist" md="checklist" />
+      </NativeTabs.Trigger>
+```
+
+- A side nav is the drawer: `Drawer` from `expo-router/drawer`.
+```tsx
+// src/app/archive/_layout.tsx
+    <Drawer>
+      <Drawer.Screen name="index" options={{ drawerLabel: "Done", title: "Done todos" }} />
+      <Drawer.Screen name="all" options={{ drawerLabel: "All", title: "All todos" }} />
+    </Drawer>
+```
+
+- Each route name is typed. `app.json` has `"experiments": { "typedRoutes": true }`. The `href` of a route with a parameter is an object with `pathname` and `params`: see `todo-row.tsx` in part 2.
+- A sheet that stays inside a screen (a panel over the content) is the `BottomSheet` of `@expo/ui`, with `isPresented` and `onDismiss`.
+```tsx
+// src/features/todos/ui/todo-screen.tsx
+      <BottomSheet isPresented={isOpen} onDismiss={() => setIsOpen(false)} snapPoints={["half", "full"]}>
+        <Column>
+          <Text>{`Priority: ${todo.priority}`}</Text>
+          <Text>{`Created: ${new Date(todo.createdAt).toLocaleDateString()}`}</Text>
+        </Column>
+      </BottomSheet>
+```
+
+## 6. The chat screen
+
+- The chat screen connects with `useAgent` and `useAgentChat`, over a WebSocket. Pass `host`: a phone has no origin. Never call `useChat`.
+- The parts of the chat screen: the message list is a `ScrollView` that scrolls to its end at each change of `messages`. The card of a tool is drawn from the output of the tool, when `part.state` is `"output-available"`. `KeyboardPaddingView` is the keyboard padding, at the end of the list and under the input.
+- An error of a chat turn shows in the chat, at the message, with a retry: `regenerate`. The turn itself is in `mobile-agent`.
+```tsx
+// src/chat/ui/chat-screen.tsx
+  const agent = useAgent({ agent: "ChatAgent", host: process.env.EXPO_PUBLIC_API_HOST })
+  const { messages, error, sendMessage, regenerate } = useAgentChat({ agent })
+// ... in an effect on `messages`
+    scrollViewRef.current?.scrollToEnd({ animated: true })
+// ...
+      <ScrollView ref={scrollViewRef} keyboardDismissMode="interactive" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.messages}>
+        {messages.map((m) => <Message key={m.id} message={m} />)}
+        {error && <InlineError message="The reply stopped." onRetry={() => regenerate()} />}
+        <KeyboardPaddingView />
+      </ScrollView>
+      <View style={styles.composer}>
+        <TextInput style={styles.input} placeholder="Ask about the todos..." value={input} onChangeText={setInput} onSubmitEditing={submit} />
+        <KeyboardPaddingView />
+      </View>
+// ... in `Message`, for each part of `message.parts`
+        case "text":
+          return isUser ? <UserMessage part={part} /> : <Text style={styles.text}>{part.text}</Text>
+        case "tool-createTodo":
+          return part.state === "output-available" ? <TodoCard {...(part.output as Todo)} /> : null
+// ... in `src/chat/ui/keyboard-padding.tsx`
+        const keyboard = useAnimatedKeyboard()
+// ...
+            height: Math.max(keyboard.height.get(), bottom)
+```
+
+## 7. Errors: which one shows where
+
+1. A wrong input: the message is at the field. See part 4.
+2. A write fails: the toast, and the old value comes back. See `onError` in part 2.
+3. A load fails or a refresh fails: `ErrorState` or `InlineError`. See part 3.
+4. No network: the query waits and continues. See part 3.
+5. An error of a chat turn: in the chat, at the message. See part 6.
+6. An error that the code did not expect: `ErrorBoundary` of the route, with a retry.
+7. An alert (`Alert.alert`) is only for critical information that needs an action, for example a loss of data that cannot be undone.
+8. The text of an error says what happened and what the person can do. Never a code.
+```tsx
+// src/components/error-page.tsx
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return <ErrorState message="This screen stopped. Your data is safe." onRetry={retry} />
+}
+// ... the toast, in `src/components/toast.tsx`
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
+const TOAST_ENTER = FadeInDown.duration(300).easing(EASE_OUT)
+const TOAST_EXIT = FadeOutDown.duration(250).easing(EASE_OUT)
+// ...
+    <Animated.View
+      entering={TOAST_ENTER}
+      exiting={TOAST_EXIT}
+      style={[styles.toast, { position: "absolute", bottom: insets.bottom + spacing.md, left: spacing.md, right: spacing.md }]}
+    >
+// ❌ an alert for information, and a text with a code
+Alert.alert("Error", `Request failed: ${error.status}`)
+// ✅ an alert before a loss of data that cannot be undone
+    Alert.alert("Delete this todo?", "You cannot undo this.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => deleteTodo.mutate(id, { onSuccess: () => router.back() }) }
+    ])
+// ✅ a text that says what happened and what the person can do
+    onError: () => showToast("The todo was not deleted. Try again.")
+```
+
+## 8. Sign-in
+
+- The library is Better Auth with its Expo plugin. `scheme` is the `scheme` of `app.json`.
+- The one provider is Google. The native Google SDK gives an ID token, and the app sends it to Better Auth.
+```tsx
+// src/api/auth-client.ts
+export const authClient = createAuthClient({
+  baseURL: process.env.EXPO_PUBLIC_API_URL,
+  plugins: [expoClient({ scheme: "myapp", storagePrefix: "myapp", storage: SecureStore })]
+})
+// ... in `src/features/auth/ui/sign-in-screen.tsx`
+    await GoogleSignin.hasPlayServices()
+    const response = await GoogleSignin.signIn()
+    if (isSuccessResponse(response) && response.data.idToken) {
+      const { error } = await authClient.signIn.social({ provider: "google", idToken: { token: response.data.idToken } })
+      if (!error) {
+        router.replace("/")
+      }
+    }
+```
