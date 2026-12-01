@@ -475,7 +475,7 @@ The user's rules of 2026-12-01:
 
 - The CI runs on the machines of GitHub. When the credits are finished, it runs on the Mac of the developer.
 - The switch between the two is one step.
-- A run on the Mac never slows other work on the Mac.
+- A run on the Mac never makes the Mac hang. The browser and each other app in use keep their speed. A run that is much slower on the Mac is not acceptable.
 - A push runs only the checks and the tests of what it changed. All tests run before a deploy.
 - The tools are the fastest that exist.
 
@@ -527,7 +527,7 @@ Nothing of this section is proved by a run of a workflow, because the app has no
   | PostgreSQL | It is in the image. The step starts it: `sudo systemctl start postgresql.service` | It runs already. The run makes its own database and drops it at the end |
   | Android emulator | The step permits KVM, makes a virtual device and starts it | A virtual device for the CI only, with no window, on its own port |
   | Caches | `actions/cache` | The folder of the runner |
-  | Processor time | All of the machine | Only what other work does not use |
+  | Processor time | All of the machine | A service with light limits, so an app in use stays in front |
 
   - PostgreSQL on a GitHub machine: the image readme. "PostgreSQL service is disabled by default." The image `ubuntu-latest` has PostgreSQL 18.7. The Mac has PostgreSQL 17. https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md
   - No service container and no Docker (the nstack standard).
@@ -535,24 +535,25 @@ Nothing of this section is proved by a run of a workflow, because the app has no
   - The Android SDK is in the image (`ANDROID_HOME`), so no third-party action is necessary.
   - The emulator flags: Android, "Start the emulator from the command line": `-no-window` ("useful when running the emulator on servers that have no display"), `-port`, `-no-audio`, `-no-boot-anim`. https://developer.android.com/studio/run/emulator-commandline
   - Maestro: the install command and the flag `--device` that selects the emulator of the CI. https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli.md and https://docs.maestro.dev/maestro-cli/maestro-cli-commands-and-options.md
-- [ ] **A run on the Mac never slows other work: the service is a `Background` service**
+- [ ] **A run on the Mac never makes the Mac hang: the service is a `Standard` service**
   - The runner is a launchd service. GitHub, "Configuring the self-hosted runner application as a service": `./svc.sh install`. https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/configure-the-application
-  - The file that `svc.sh` writes has `ProcessType` `Interactive`. The macOS manual (`man launchd.plist`) says of `Interactive`: such jobs "run with the same resource limitations as apps, that is to say, none".
-  - The same manual, `Background`: "The resource limits applied to Background jobs are intended to prevent them from disrupting the user experience."
-  - The setting: `ProcessType` is `Background` in the file of the service in `~/Library/LaunchAgents`. Each process of a job gets the limit of the service.
-  - Measured on 2026-12-01 on the development machine (Apple M2 Pro, 6 performance cores and 4 efficiency cores). The CI was a load of 10 processes in a launchd service. The other work was 6 processes with a fixed quantity of work, 4.65 seconds with no load.
+  - The file that `svc.sh` writes has `ProcessType` `Interactive`. The macOS manual (`man launchd.plist`) says of `Interactive`: such jobs "run with the same resource limitations as apps, that is to say, none". Thus a run competes with the apps of the developer as an equal.
+  - The same manual, `Standard`: "the system will apply light resource limits to the job, throttling its CPU usage and I/O bandwidth."
+  - The setting: `ProcessType` is `Standard` in the file of the service in `~/Library/LaunchAgents`. Each process of a job gets the limit of the service.
+  - Measured on 2026-12-01 on the development machine (Apple M2 Pro, 6 performance cores and 4 efficiency cores). The CI was a load of 10 processes in a launchd service.
+  - "App in use" is a small piece of work each 20 ms, as a UI does. "Heavy work" is 6 processes with a fixed quantity of work.
 
-  | `ProcessType` of the service | Time of the other work | Speed of the load |
-  | --- | --- | --- |
-  | `Interactive` (what `svc.sh` writes) | 10.1 to 11.1 s | 100% |
-  | `Interactive` with `Nice` 20 | 11.4 to 12.5 s | 88% |
-  | `Standard` | 5.4 to 5.8 s | 63% |
-  | `Interactive` with `taskpolicy -c utility` | 6.1 to 6.2 s | 27% |
-  | `Background` | 4.8 to 5.2 s | 9% |
+  | `ProcessType` of the service | App in use, median | Heavy work | Speed of the CI |
+  | --- | --- | --- | --- |
+  | No CI run | 5.7 ms | 4.65 s | |
+  | `Interactive` (what `svc.sh` writes) | 10.6 ms | 10.1 to 11.1 s | 100% |
+  | `Standard` | 4.5 ms | 5.4 to 5.8 s | 63% |
+  | `Background` | 5.3 ms | 4.8 to 5.2 s | 9% |
 
-  - The cost: a `Background` run has about 11 times less processor speed. Thus a run on the Mac must be small, and "only what the push changed" is a condition of this setting.
+  - `Standard` keeps an app in use at its speed, and the CI keeps about two thirds of its speed. `Background` is not used: the CI is about 11 times slower.
+  - Also measured, and not used: `Interactive` with `Nice` 20 (heavy work 11.4 to 12.5 s), and `taskpolicy -c utility` (CI speed 27%).
   - The measure used a processor load only. A real job is not measured.
-  - `ProcessType` does not limit memory. The Mac has 16 GB, so one runner service and one job at a time.
+  - `ProcessType` does not limit memory, and a lack of memory also makes a Mac hang. The Mac has 16 GB. Thus one runner service, one job at a time, and one emulator.
 - [ ] **A run on the Mac uses nothing that the developer uses**
   - The database: a database with the name of the run, on the local PostgreSQL. Never the development database.
   - The emulator: a virtual device for the CI only, on its own port (`-port`). Never the device that the developer has open.
