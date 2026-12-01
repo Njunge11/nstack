@@ -4,18 +4,12 @@ An agent reads this file and writes each mobile skill from it.
 
 **The form of each item:** one decision, then one reference. The reference is code or a page with code that the agent pulls and follows. An item with no link is a rule of the user or a result of our own run.
 
-Each link was opened on 2026-12-01.
-
 ## 1. How a mobile skill is written
 
-The user's rules.
-
-- [ ] A mobile skill is much smaller than a web skill.
 - [ ] A skill shows the agent what to do, with code. It does not tell.
 - [ ] Each item of a skill is the rule in brief, then a code sample.
 - [ ] Each item follows the best practice that the tool prescribes.
 - [ ] A rule that can correctly be a lint rule is a lint rule.
-- [ ] Keep it simple.
 
 ## 2. Types: the database is the one source
 
@@ -34,7 +28,7 @@ The user's rules.
 
 ## 3. The structure of the repo: by feature
 
-The user's rule. One package. The app and the Worker are in it.
+One package. The app and the Worker are in it.
 
 ```
 <repo>/
@@ -78,7 +72,7 @@ The user's rule. One package. The app and the Worker are in it.
 
 ## 4. Sign-in
 
-The user's rule: Google now. Apple and other providers later.
+Google now. Apple and other providers later.
 
 - [ ] The library is Better Auth, with its Expo plugin.
   → https://better-auth.com/docs/integrations/expo.md
@@ -115,7 +109,7 @@ The stack: Expo SDK 58, Expo Router with native tabs, TanStack Query, Expo UI (`
 - [ ] The canvas shows the dialog "Save this file?" after about 40 seconds. The agent tells the developer to click "Save file". The agent does not click it: a download is a protected action, and no setting permits it.
   → https://support.claude.com/en/articles/12902446-claude-in-chrome-permissions-guide
 - [ ] The agent waits for `<title of the canvas>-png.zip` in the Downloads folder. It unzips the file with `zipfile` of Python. The `unzip` command of macOS fails on the names.
-- [ ] The agent downloads `project/canvas.json` and each `project/*.dc.html` with its artifact tool (the `read` action, with the link). No dialog shows for these.
+- [ ] The agent downloads `project/canvas.json` and each `project/*.dc.html` with its artifact tool (the `read` action, with the link).
 - [ ] The name of a picture is the `title` of its board in `canvas.json`. A source file with no board gives a picture with the name of the file.
 - [ ] The agent puts `<Screen>.dc.html` and `<Screen>.png` in the feature of the screen.
 - [ ] The agent builds a screen from the two: the source file for each exact value, the picture for the whole screen.
@@ -214,7 +208,7 @@ The stack: Expo SDK 58, Expo Router with native tabs, TanStack Query, Expo UI (`
 
 ## `mobile-backend`
 
-In the skill today, released in nstack 2.6.0:
+In the skill today:
 
 - [x] The router, the service, the repository, one query for many rows, a transaction, the errors, what the code must not have, the checks, 5 evals.
 
@@ -310,7 +304,7 @@ The skill shows this first.
 
 ### The chat list and the messages: two stores
 
-The list of chats is in Postgres. The messages are in the Durable Object. This is a system design rule, not a rule of a tool.
+The list of chats is in Postgres. The messages are in the Durable Object.
 
 - [ ] Each fact has one owner. No code writes one fact to the two stores in one step.
   → https://www.confluent.io/blog/using-logs-to-build-a-solid-data-infrastructure-or-why-dual-writes-are-a-bad-idea/
@@ -334,8 +328,6 @@ The list of chats is in Postgres. The messages are in the Durable Object. This i
 - [ ] Nothing of the agent has an automatic test or an eval. The user tests it by hand with the trace.
 
 ## `mobile-tests`
-
-The user's rules:
 
 - Two kinds of test only: a backend test and an end-to-end test.
 - Three cases only: the happy path, the errors, the guardrails.
@@ -385,13 +377,8 @@ In the skill today (`test-standards`, the base of `mobile-tests`):
 
 ## `mobile-ci`
 
-The user's rules:
-
 - The CI runs on the machines of GitHub. When the credits are finished, it runs on the Mac.
-- The switch is one step.
-- A run on the Mac never makes the Mac hang, and it is not much slower.
-- A push runs only the checks of what it changed. All tests run before a deploy.
-- The tools are the fastest that exist.
+- A run on the Mac never makes the Mac hang.
 
 ### What runs, and when
 
@@ -430,9 +417,9 @@ The user's rules:
   → https://docs.maestro.dev/maestro-cli/maestro-cli-commands-and-options.md
 - [ ] The runner on the Mac is a launchd service.
   → https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/configure-the-application
-- [ ] The `ProcessType` of that service is `Standard`, not `Interactive`. Measured: an app in use keeps its speed, and the CI keeps about two thirds of its speed.
+- [ ] The `ProcessType` of that service is `Standard`, not `Interactive`.
   → `man launchd.plist` (key `ProcessType`)
-- [ ] On the Mac: one runner, one job at a time, one emulator. The Mac has 16 GB.
+- [ ] On the Mac: one runner, one job at a time, one emulator.
 - [ ] A run on the Mac uses nothing that the developer uses: its own database, emulator, ports and folder.
 - [ ] A self-hosted runner only for a private repo.
   → https://docs.github.com/en/actions/reference/security/secure-use
@@ -450,18 +437,10 @@ The user's rules:
 
 Not started.
 
-## Proved by a run
-
-- The types go from the table to the route to the screen. A wrong field name in the screen fails the type check.
-- The feature tree builds: the Worker bundle has no app code, and the Android bundle has no Worker code.
-- The Worker on a PGlite server through the database binding: the migrations, a write, a read, a transaction, a 404, 8 requests at the same time.
-- The export of the canvas: the agent did each click up to the save dialog, the developer clicked "Save file", and the .zip had 65 pictures at 2× (780 × 1688 for a screen). Each picture matched its source file by the rule of the names.
-- The `Standard` service on the Mac, with a processor load.
-
 ## Not run yet
 
 - The app on a phone, and the Worker under `wrangler dev`, from the feature tree.
-- The wait for the .zip as one step of a run. The export was proved in two parts.
+- The wait for the .zip in the Downloads folder as one step of a run.
 - TanStack Form in an Expo app.
 - The chat hooks on a phone.
 - A tool that calls an Effect service.
