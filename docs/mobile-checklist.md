@@ -149,8 +149,8 @@ The stack: Expo SDK 58, Expo Router with native tabs, TanStack Query, Expo UI (`
   → https://tanstack.com/query/latest/docs/framework/react/guides/paginated-queries.md
 - [ ] Search is the search bar of the header.
   → https://raw.githubusercontent.com/expo/skills/main/plugins/expo/skills/expo-router/references/search.md
-- [ ] Search sends no request for each key (`useDeferredValue`).
-  → https://react.dev/reference/react/useDeferredValue
+- [ ] Search is debounced: the query key gets the text 300 ms after the last key, so one request goes out, not one for each key.
+  → https://raw.githubusercontent.com/expo/skills/main/plugins/expo/skills/expo-router/references/search.md (part "Debounced Search")
 - [ ] Navigation is file routes of Expo Router.
   → https://raw.githubusercontent.com/expo/skills/main/plugins/expo/skills/expo-router/SKILL.md
 - [ ] Each route name is typed.
