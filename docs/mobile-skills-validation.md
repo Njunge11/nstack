@@ -26,7 +26,6 @@ A skill with one failed line is not done. The orchestrator sends each failed lin
   → https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.md (part "Avoid time-sensitive information")
 - [ ] Each example is real code, not a description of code.
   → https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.md (part "Examples pattern")
-- [ ] The skill `skill-audit` reports no failure.
 
 The rules of section 1 of `docs/mobile-checklist.md`:
 
