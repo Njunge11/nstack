@@ -62,13 +62,13 @@ The user's rule of 2026-12-01: a feature is a folder, and everything that builds
 │   │       │   ├── <feature>.routes.ts
 │   │       │   ├── <feature>.routes.test.ts
 │   │       │   ├── <feature>.service.ts
-│   │       │   └── <feature>.tools.ts    the agent tools of the feature
+│   │       │   ├── <feature>.tools.ts    the agent tools of the feature
+│   │       │   └── <feature>.prompt.ts   the agent instructions on this feature
 │   │       ├── db/
 │   │       │   └── <feature>.repo.ts
 │   │       └── flows/<scenario>.yaml     the end-to-end flows of the feature
 │   ├── db/schema.ts                      each table. The single source of the types
 │   ├── server/                           the Worker entry: index.ts, runtime.ts, Db.ts
-│   ├── agent/                            the agent class and its instructions
 │   ├── components/                       UI that two features or more use
 │   ├── api/client.ts                     the one typed client of the Worker
 │   └── theme.ts
@@ -83,6 +83,10 @@ The user's rule of 2026-12-01: a feature is a folder, and everything that builds
 The rules:
 
 - [ ] A feature is a folder. Each file of a feature is in that folder.
+- [ ] The agent has no folder of its own. Its parts are in the features:
+  - The chat is a feature (`features/chat/`). It has the chat screen in `ui/`, and the agent class and the general instructions in `api/` (`ChatAgent.ts`, `chat.prompt.ts`).
+  - Each other feature has its own tools and its own instructions (`<feature>.tools.ts`, `<feature>.prompt.ts`). The description of a tool is in the tool.
+  - `src/server/index.ts` is the one file that names each feature. It gives the routes, the tools and the instructions of each feature to the app and to the agent.
 - [ ] A route file is thin: it reads the route values and renders the screen of a feature. Expo Router makes each file in `src/app` a route, so no other file is there. https://docs.expo.dev/router/reference/src-directory.md
 - [ ] A feature never imports from a different feature. When two features need a component, it moves to `src/components/`.
 - [ ] A file in `ui/` imports Worker code only as a type (`import type`). A lint rule holds this. A normal import puts the database code into the app.
