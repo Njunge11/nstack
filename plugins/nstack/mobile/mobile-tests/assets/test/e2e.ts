@@ -1,10 +1,11 @@
 import { spawn } from "node:child_process"
-import { homedir } from "node:os"
+import { findTools } from "./e2e-tools"
 import startDatabase from "./pglite-server"
 
-// One run of the flows: `bun test/e2e.ts`. It starts the PGlite server and the Worker of the run,
-// runs Maestro, and stops the two.
-const api = new URL("http:127.0.0.1:8787").origin
+// One run of the flows: `bun test/e2e.ts`. It finds the Android SDK, Maestro and the emulator, starts the PGlite server
+// and the Worker of the run, runs Maestro, and stops the two.
+const tools = await findTools()
+const api = "http://127.0.0.1:8787"
 process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = "postgres://postgres:postgres@127.0.0.1:5434/postgres"
 
 const stopDatabase = await startDatabase()
@@ -36,7 +37,7 @@ const flows = process.argv.slice(2)
 const maestro = spawn(
   "maestro",
   ["test", "--config", ".maestro/config.yaml", "-e", `API_URL=${api}`, ...(flows.length > 0 ? flows : ["src/features"])],
-  { stdio: "inherit", env: { ...process.env, PATH: `${process.env.PATH}:${homedir()}/.maestro/bin` } }
+  { stdio: "inherit", env: tools }
 )
 const status = await new Promise<number>((resolve) => maestro.on("exit", (code) => resolve(code ?? 1)))
 await stop(status)

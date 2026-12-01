@@ -31,7 +31,7 @@ The rules of section 1 of `docs/mobile-checklist.md`:
 
 - [ ] Each item is the rule in brief, then a code sample.
 - [ ] Each rule is in `SKILL.md`. A file in `assets/` is complete code that the agent copies. It has no rule that `SKILL.md` does not have.
-- [ ] The skill has no link and no name of a source.
+- [ ] The skill has no link to a source and no name of a source. A local address and an install command in the code of a shared file are not links: they are written as plain text, never built from parts to pass a search.
 - [ ] A rule that can correctly be a lint rule has its lint rule.
 - [ ] A line that leaves the agent a decision ("where possible", "usually", "consider") fails.
 

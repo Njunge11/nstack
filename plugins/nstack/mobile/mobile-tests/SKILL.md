@@ -14,6 +14,7 @@ eslint.tests.js              the lint rules of this skill
 test/pglite-server.ts        the start of the PGlite server, with each migration of `drizzle/`
 test/sign-in.ts              `signIn` of a backend test, and `e2e`, the route that makes the user of a flow
 test/worker.ts               `testApp` and `TestDb`
+test/e2e-tools.ts            `findTools`: the build and a run find the Android SDK, Maestro and the emulator
 test/e2e-build.ts            the build of the app for the flows
 test/e2e.ts                  one run of the flows
 .maestro/config.yaml         the config of the flows
@@ -21,7 +22,7 @@ test/e2e.ts                  one run of the flows
 src/api/launch-session.ts    `readLaunchSession`: the app reads the session of a flow
 app.config.ts                the build for the flows permits HTTP to the Worker of the run
 ```
-The shared files of `mobile-backend` and its sign-in wiring come first: this skill uses `withAuth`, `withSession`, `withRuntime` and `Db`. Then do these steps in the root of the project, before other work.
+First, run the copy command of the skill `mobile-backend` in the root of the project: this skill uses the newest `withAuth`, `withSession`, `withRuntime` and `Db`, and the sign-in wiring of that skill. Then do these steps in the root of the project, before other work.
 1. Copy each shared file. The command copies each shared file over an old version of the project. It copies `app.config.ts` only when the project has none.
 2. Install the packages of the shared files.
 3. Give the lint rules to `eslint.config.js`: the last entry of its `defineConfig` list is `...require("./eslint.tests.js")`.
@@ -377,7 +378,7 @@ expect(res.status).toBe(404)
 - The tool is Maestro. A test is a YAML file, and Maestro calls it a flow.
 - One flow is one test of one scenario. The flows of a feature are in its `e2e/` folder: `flows` of `.maestro/config.yaml` finds them.
 - The app under test is a built app, never Expo Go: `bun test/e2e-build.ts` makes a release build and installs it. The flow starts it with `appId` and `launchApp`. Never `openLink` with an `exp://` address.
-- The flows run on an Android emulator. The emulator runs before the build and before a run: `adb devices` shows it as `device`.
+- The flows run on an Android emulator. `bun test/e2e-build.ts` and `bun test/e2e.ts` find the Android SDK, Maestro and the emulator with `findTools`: never set `ANDROID_HOME` or the `PATH` for them. When the Android SDK, Maestro or an emulator that runs is missing, the script exits with 1 and one message. Do what the message says, then run the script again. For no emulator, the message gives the command that starts one.
 - A flow finds an element by its text: `tapOn: Todos`. A `testID` is only for an element that has no text, for example an icon button. The flow finds it with `id`.
 - A flow passes alone, in any order. It never uses the state of a different flow. Maestro runs the flows in an order that is not fixed.
 - A flow starts with a reset app: `launchApp` with `clearState: true`.
@@ -456,8 +457,7 @@ const app = new Hono<AppEnv<TodoService | ChatService>>()
 export default app
 ```
 ```sh
-adb devices                                         # the emulator is in the list
-bun test/e2e-build.ts                               # after each change of the app
+bun test/e2e-build.ts                               # after each change of the app. With no emulator, its message gives the start command
 bun test/e2e.ts                                     # each flow
 bun test/e2e.ts src/features/todos/e2e/list-todos.yaml    # one flow alone
 ```
