@@ -122,7 +122,7 @@ Each task is a script of `package.json`. `typecheck`, `lint` and `test` are the 
         restore-keys: |
           ${{ runner.os }}-turbo-
 ```
-- On the Mac, the folder of the runner keeps the caches between jobs: the checkout has `clean: false`. `.turbo`, `.ci` and `node_modules` stay in the folder.
+- On the Mac, the folder of the runner keeps the caches between jobs: the checkout has `clean: false`. `.turbo`, `.ci` and `node_modules` stay in the folder. The task `flows` removes `.e2e`, the output of the last run of the flows, at its start.
 ```yaml
 # ❌ the default: the checkout removes each file that git ignores, and each job starts with no cache
       - uses: actions/checkout@v7

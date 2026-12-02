@@ -36,7 +36,11 @@ Every skill loads on its own with `/nstack:<skill>`. This table shows which ones
 | `trpc-backend-tests` | Partly — the test-quality rules are structure-free; the harness setup expects tests in `features/**/{api,db}/__tests__/`. |
 | `e2e-tests` | Partly — the test-quality rules and the design check are structure-free; the setup expects the suite in `packages/e2e/` and the design source files in `docs/designs/`. |
 | `mobile-backend` | Yes — it names the files of a feature in a Cloudflare Worker with Hono, Effect and Drizzle: the router, the service and the repository. |
-| `test-standards` | No — the rules for a test, the same in each stack. |
+| `mobile-ui` | Yes — it builds a screen from its design with the standard parts of an Expo app, in the feature tree. |
+| `mobile-agent` | Yes — it names the files of the chat agent of a feature: the tools, the prompt and the chat cards. |
+| `mobile-tests` | Yes — the backend tests of a route and the Maestro flows of a feature, in the feature tree. |
+| `mobile-ci` | Yes — it copies the workflows, the turbo config, the CI scripts and the git hooks into the repo. |
+| `mobile-review` | No — a read-only reviewer agent checks the diff of a feature against the review checklist of each mobile skill, and each built screen against its design. |
 | `open-feature-pr` | No — branch, title, and body conventions only. |
 | `state-machines` | No — XState rules for the machine module, the server that moves it, and the React client that renders it. |
 | `skill-audit` | No — it audits skills, not your code. |
