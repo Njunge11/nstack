@@ -383,6 +383,7 @@ expect(res.status).toBe(404)
 - A flow finds an element by its text: `tapOn: Todos`. A `testID` is only for an element that has no text, for example an icon button. The flow finds it with `id`.
 - A flow passes alone, in any order. It never uses the state of a different flow. Maestro runs the flows in an order that is not fixed.
 - A flow starts with a reset app: `launchApp` with `clearState: true`.
+- A flow stops the app before its scripts: `stopApp` is the first step of `onFlowStart`. `bun test/e2e.ts` turns off the animations of the emulator for the run. Without the two, the clear of `launchApp` starts a timer of Android, and its end kills the new launch on and off: the flow stays on the splash screen.
 - A flow makes its own data before it starts: `onFlowStart` runs `.maestro/sign-in.js`, then the data script of the flow.
 - The data goes in through the real routes of the Worker, with `http.post` in the data script. Never direct to the database.
 - Each `http.post` has a `body`. Maestro refuses a POST that has none: `method POST must have a request body.` A route that takes no input gets `body: JSON.stringify({})`.
@@ -394,6 +395,7 @@ expect(res.status).toBe(404)
 # A person with two todos sees the two todos on the Todos tab.
 appId: com.example.todos
 onFlowStart:
+  - stopApp
   - runScript: ../../../../.maestro/sign-in.js
   - runScript: list-todos.js
 ---
@@ -437,7 +439,7 @@ flows:
 **The run.** The backend of a run is the real Worker on the PGlite server, with a fake for each third-party service.
 - `test/e2e-worker.ts` is the Worker of the run. It has each router of `src/server/index.ts`. The layer of each service is its `layerNoDeps`, with its real repository and the fake of each third-party service. `e2e` is before `withAuth`.
 - A new feature adds two lines to it: its service layer, and its `.route(...)`.
-- `bun test/e2e.ts` starts the PGlite server and the Worker of the run, runs each flow with Maestro, and stops the two. It exits with 0 only when each flow passes. With the path of one flow as its argument, it runs that flow alone.
+- `bun test/e2e.ts` starts the PGlite server and the Worker of the run, turns off the animations of the emulator, runs each flow with Maestro, turns the animations on again, and stops the two. It exits with 0 only when each flow passes. With the path of one flow as its argument, it runs that flow alone.
 - The build and a run have three options for the CI. Each option is an environment variable that the skill `mobile-ci` sets: `E2E_DEVICE` is the serial of the emulator, `E2E_API_PORT` is the port of the Worker of the run, and `E2E_DB_PORT` is the port of the PGlite server. With no option, the build and a run use the first emulator that runs, the port 8787 and the port 5434.
 ```ts
 // test/e2e-worker.ts
@@ -487,7 +489,7 @@ Reject the test if an item is true.
 18. A guardrail test does not assert that the stored state is the same as before the request.
 19. A route has no test for one of its guardrails: an input that fails the check, a row of a different owner, a page size above the maximum, a repeated write.
 20. It is a test of the agent: of `src/chat/`, of a tool, or of something that needs a model. Or a flow sends a chat message.
-21. A flow does not start with `launchApp` and `clearState: true`, or it has no user of its own, or its data does not go in through a route.
+21. A flow does not start with `launchApp` and `clearState: true`, or `stopApp` is not the first step of its `onFlowStart`, or it has no user of its own, or its data does not go in through a route.
 22. A flow finds an element that has a text by its `id`.
 23. A service reads the time with `new Date()` or `Date.now()`.
 24. A shared file is not the same as its file in `assets/`, or the check does not exit with 0.
