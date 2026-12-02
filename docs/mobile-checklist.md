@@ -452,8 +452,7 @@ Not started.
 - A real Google ID token in the Worker. Better Auth is proved in the Worker runtime with a test user: a session, the owner of each row, a 401 with no session.
 - Google sign-in on a phone.
 - An end-to-end run on a phone or on iOS. The flows are proved on the Android emulator with a built app: the session from launch arguments, the data through the routes, each flow alone and in each order.
-- Each workflow of the CI on GitHub, and a real job under the `Standard` service. The CI is proved on the Mac with no emulator: the selection of the tasks, the cache, the fingerprint, the repack with no Gradle build, the gate and the watch with a fake memory pressure, and the store build or update decision with a fake Expo CLI.
-- The CI with an emulator: the emulator of the CI with no window on its port, the flows with `--device` and the ports of the CI, the native build with no Gradle daemon, and the watch on a real build.
+- Each workflow of the CI on GitHub, and a real job under the `Standard` service. The CI is proved on the Mac, outside a job: the selection of the tasks, the cache, the fingerprint, the store build or update decision with a fake Expo CLI, and the task `flows` on the emulator of the CI (no window, its own port, `--device`, the ports of the CI) with a repack and with a native build that uses no Gradle daemon. The gate is proved with a fake memory pressure. The watch stopped a real Gradle build and the emulator at a fake critical value, and no process was left.
 - A real answer of the Expo CLI and of `gh` in the deploy and in the setup of the runner variable.
 
 ## Open points
