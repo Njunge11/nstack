@@ -451,7 +451,36 @@ The list of chats is in Postgres. The messages are in the Durable Object.
 
 ## `mobile-review`
 
-Not started.
+- The review is the last step before the push. It finds what the lint and the type check cannot find.
+- The reviewer did not write the code. It changes no file.
+
+### Who reviews
+
+- [ ] The review runs in a separate agent of the plugin, with none of the conversation of the builder (`context: fork` with `agent`).
+  → https://code.claude.com/docs/en/skills.md (part "Run skills in a subagent")
+- [ ] The reviewer agent has only tools that read, and Bash.
+  → https://code.claude.com/docs/en/sub-agents.md
+- [ ] A hook of the plugin refuses each command of the reviewer that writes: an edit, a commit, a push. The check of the skills is permitted.
+  → https://code.claude.com/docs/en/hooks.md
+- [ ] A walk with no fault is a normal result. The reviewer reports a fault only when the words of an item name it.
+  → https://code.claude.com/docs/en/best-practices.md
+
+### What it reviews
+
+- [ ] The diff of the feature: each commit that is not on `origin/main`, and each change that is not committed.
+- [ ] Each mobile skill has a `## Review checklist`: only the rules of that skill that its check cannot hold. Each line is numbered and says when to reject.
+- [ ] The rubric is the `## Review checklist` of each mobile skill whose files the diff touches. The reviewer loads that skill and checks each item against the changed files. The review skill repeats no rule of a different skill.
+- [ ] The reviewer runs the check of the skills one time. It runs no flow, and it starts no emulator and no build.
+- [ ] The design verdict: for each screen of the diff that has a design, the reviewer opens the picture of the design and the screenshot that the builder saved, as a pair, and gives its own verdict. A difference that a person can see is a fault. It is not a pixel check.
+- [ ] The design check of the builder saves the screenshot of each screen at a fixed path, so that the reviewer finds it.
+  → https://docs.maestro.dev/reference/commands-available/takescreenshot.md
+- [ ] A screen with a design and no saved screenshot is a fault.
+- [ ] With a feature checklist: each test line of the checklist has its test (a backend test or a flow). A line with no test is a fault, and a skipped test is a fault.
+
+### The verdict
+
+- [ ] One count line for each list, then one line for each fault: the file and the line, the item, and the change that corrects it. A pass is silent.
+- [ ] The builder corrects each fault in one commit, then pushes. The reviewer never corrects one.
 
 ## Not run yet
 
