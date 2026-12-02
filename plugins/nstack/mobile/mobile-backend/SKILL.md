@@ -21,11 +21,13 @@ Do these steps in the root of the project, before other work.
 2. Install the packages of the shared files.
 3. Give the lint rules to `eslint.config.js`: the last entry of its `defineConfig` list is `...require("./eslint.worker.js")`. `bunx expo lint` makes `eslint.config.js` when the project has none.
 4. Wire the Worker entry, `src/server/index.ts`: `withAuth` is the first middleware, then the route of Better Auth, then `withSession`, then `withRuntime`, then the router of each feature. Part 7 has the tables of Better Auth, and part 10 has its Worker settings.
+5. Add the local files of Wrangler to `.gitignore`: `.dev.vars` has the local secrets, and `.wrangler/` has the local state.
 ```sh
 rsync -rc "${CLAUDE_SKILL_DIR}/assets/" .
 bun add better-auth @better-auth/expo @better-auth/drizzle-adapter pg && bun add -d @types/pg eslint-plugin-sonarjs "drizzle-kit@$(node -p "require('./node_modules/drizzle-orm/package.json').version")" && bunx expo install "eslint@^9.0.0" eslint-config-expo -- --dev
 [ -f eslint.config.js ] || bunx expo lint || true
 grep -q eslint.worker eslint.config.js || perl -0pi -e 's/,?\s*\]\);?\s*$/,\n  ...require(".\/eslint.worker.js")\n])\n/' eslint.config.js
+grep -q '^\.wrangler/' .gitignore || printf '.dev.vars*\n.wrangler/\n' >> .gitignore
 ```
 ```ts
 // src/server/index.ts
@@ -487,7 +489,7 @@ The check holds each other rule of this skill. It cannot check these items. Chec
 5. A row type is written by hand.
 6. Two or more writes that belong together are not in one `repo.atomic(...)`.
 7. A method runs a query one time for each item.
-8. A secret is not read with `Config.Redacted`.
+8. A secret is not read with `Config.Redacted`, or `.gitignore` does not have `.dev.vars*` and `.wrangler/`.
 9. A shared file is not the same as its file in `assets/`.
 10. The service layer of a new feature is not in the live layer of `src/server/index.ts`.
 11. An expected failure is raised with `Effect.die`.
