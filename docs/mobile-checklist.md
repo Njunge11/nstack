@@ -435,6 +435,8 @@ The list of chats is in Postgres. The messages are in the Durable Object.
   → https://docs.expo.dev/build/building-on-ci.md
 - [ ] A change of JavaScript only goes out with Expo Update.
   → https://raw.githubusercontent.com/expo/skills/main/plugins/expo/skills/eas-update/SKILL.md
+- [ ] The deploy asks Expo if the fingerprint has a build. A fingerprint with no build gets a store build. A fingerprint with a build gets an update. No file of the runner records it: a runner loses its files.
+  → https://docs.expo.dev/eas/workflows/examples/deploy-to-production.md
 
 ## `mobile-review`
 
