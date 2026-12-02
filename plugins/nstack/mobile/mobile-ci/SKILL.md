@@ -1,6 +1,6 @@
 ---
 name: mobile-ci
-description: How the CI of an Expo app with a Cloudflare Worker backend is written with GitHub Actions, Turborepo and Bun. The only way. It gives the two workflows (the CI of a push and the deploy), the setup step, the selection of the tasks that a push changed, the caches, the native build that is made one time for each fingerprint and repacked for a change of JavaScript, the two runners (a GitHub machine and a self-hosted runner on a Mac) and the switch between them, the emulator of the CI, the memory rules of a job on the Mac, and the deploy of the Worker and of the app. Use it before a workflow, a CI job, a pipeline, a GitHub Action, a self-hosted runner, the turbo config, a build cache or a deploy of such an app is written, changed or reviewed - and when the developer says that the CI is slow, that the CI runs too much, that the GitHub credits are finished, that the Mac hangs during a CI run, or asks to deploy the Worker, to make a store build or to send an update of the app.
+description: How the CI of an Expo app with a Cloudflare Worker backend is written with GitHub Actions, Turborepo and Bun. The only way. It gives the two workflows (the CI of a push and the deploy), the setup step, the selection of the tasks that a push changed, the caches, the native build that is made one time for each fingerprint and repacked for a change of JavaScript, the two runners (a GitHub machine and a self-hosted runner on a Mac) and the switch between them, the emulator of the CI, the memory rules of a job on the Mac, the deploy of the Worker and of the app, and the git hooks of a commit and of a push. Use it before a workflow, a CI job, a GitHub Action, a git hook, a self-hosted runner, the turbo config, a build cache or a deploy of such an app is written, changed or reviewed - and when the developer says that the CI is slow, that the GitHub credits are finished, that the Mac hangs during a CI run, or asks to deploy the Worker, to make a store build or to send an update of the app.
 ---
 
 # CI
@@ -21,16 +21,18 @@ test/ci-app.ts                                  the fingerprint, the native buil
 test/ci-emulator.ts                             the start and the stop of the emulator of the CI
 test/ci-memory.ts                               the gate and the watch
 test/ci-store.ts                                the deploy of the app: a store build or an update
+lefthook.yml                                    the hooks
+commitlint.config.js                            the rules of the message of a commit
 ```
 First, run the copy command of the skill `mobile-tests` in the root of the project: this skill uses the newest `test/e2e-tools.ts`, `test/e2e-build.ts` and `test/e2e.ts`. Then do these steps in the root of the project, before other work.
 1. Copy each shared file. The command copies each shared file over an old version of the project.
-2. Install the packages of the shared files.
+2. Install the packages of the shared files. The install script of `lefthook` installs the hooks.
 3. Give `package.json` the four tasks and the `packageManager` field. Without that field, `turbo` stops.
 4. Add the two cache folders to `.gitignore`.
 5. Select the runner of the repository. A repository with no `CI_RUNNER` starts no job. The command sets `CI_RUNNER` only when the repository has none: it never changes the runner that the developer selected. In a folder with no GitHub repository, the command fails and sets nothing: give the developer the command `gh variable set CI_RUNNER --body ubuntu-latest` in your report.
 ```sh
 rsync -rc "${CLAUDE_SKILL_DIR}/assets/" .
-bun add -d turbo @expo/repack-app
+bun add -d turbo @expo/repack-app lefthook @commitlint/cli @commitlint/config-conventional
 bun pm pkg set scripts.typecheck="bunx tsc --noEmit" scripts.lint="bunx expo lint" scripts.test="bunx vitest run" scripts.flows="bun test/ci-flows.ts" packageManager="bun@$(bun --version)"
 grep -q '^\.turbo/' .gitignore || printf '.turbo/\n.ci/\n' >> .gitignore
 names="$(gh variable list --json name --jq '.[].name')" && { echo "$names" | grep -qx CI_RUNNER || gh variable set CI_RUNNER --body ubuntu-latest; }
@@ -51,6 +53,7 @@ names="$(gh variable list --json name --jq '.[].name')" && { echo "$names" | gre
 - **Memory pressure**: the value of `sysctl -n kern.memorystatus_vm_pressure_level` on the Mac. 1 is normal, 2 is a warning, 4 is critical.
 - **Gate**: `bun test/ci-memory.ts`. It reads the memory pressure each 5 seconds, and exits with 0 as soon as the value is normal. After 3 minutes with no normal value, it exits with 1.
 - **Watch**: `bun test/ci-memory.ts <command>`. It runs the command, and stops it when the memory pressure becomes critical.
+- **Hook**: a command that git runs at a commit or at a push. `lefthook.yml` has each hook.
 - **The check**: the three commands `actionlint`, `bunx tsc --noEmit` and `bunx expo lint`.
 
 ## The check
@@ -401,4 +404,45 @@ for (const platform of platforms) {
   const build = builds.find((candidate) => !noBuild.includes(candidate.status))
   if (build === undefined) {
     console.log(`${platform}: the fingerprint ${fingerprint.hash} has no build. The store build starts.`)
+```
+
+## 4. The hooks
+- Git runs the hooks, with Lefthook. `bun install` installs them: after a clone, no person runs a setup command.
+```sh
+bun install    # installs the hooks: pre-commit, commit-msg and pre-push
+```
+- A commit runs the lint and the type check. A fault stops the commit.
+```yaml
+# lefthook.yml
+pre-commit:
+  jobs:
+    - name: lint and typecheck
+      glob: "*.{ts,tsx,js,mjs,mts}"
+      run: bunx turbo run lint typecheck
+```
+- The message of a commit follows Conventional Commits, and it has no Claude attribution line: `commitlint.config.js`.
+```sh
+# ❌ no type, and an attribution line
+git commit -m "Added the due date" -m "Co-Authored-By: Claude"
+# ✅
+git commit -m "feat(todos): a todo has a due date"
+```
+- A push runs the backend tests. A test that fails stops the push. The flows run in the CI only: a hook starts no emulator.
+```yaml
+# ❌ an emulator and a build on the machine of the developer at each push
+pre-push:
+  jobs:
+    - name: flows
+      run: bunx turbo run flows
+# ✅ lefthook.yml
+pre-push:
+  jobs:
+    - name: backend tests
+      run: bunx turbo run test
+```
+- No hook is skipped. A hook that fails names the fault: correct the fault, then run the same git command again.
+```sh
+# ❌
+git commit --no-verify -m "feat(todos): a todo has a due date"
+LEFTHOOK=0 git push
 ```

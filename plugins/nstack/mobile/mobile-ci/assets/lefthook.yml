@@ -1,0 +1,21 @@
+# The git hooks of the repo, run by Lefthook. `bun install` installs them.
+# `LEFTHOOK=0` and `--no-verify` skip a hook: never use them.
+
+# A commit: the lint and the type check. A job that fails stops the commit.
+pre-commit:
+  jobs:
+    - name: lint and typecheck
+      glob: "*.{ts,tsx,js,mjs,mts}"
+      run: bunx turbo run lint typecheck
+
+# The message of a commit: Conventional Commits, and no Claude attribution line.
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: bunx commitlint --edit {1}
+
+# A push: the backend tests. The flows run in the CI only: a hook starts no emulator.
+pre-push:
+  jobs:
+    - name: backend tests
+      run: bunx turbo run test

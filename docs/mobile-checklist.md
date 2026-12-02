@@ -438,6 +438,17 @@ The list of chats is in Postgres. The messages are in the Durable Object.
 - [ ] The deploy asks Expo if the fingerprint has a build. A fingerprint with no build gets a store build. A fingerprint with a build gets an update. No file of the runner records it: a runner loses its files.
   → https://docs.expo.dev/eas/workflows/examples/deploy-to-production.md
 
+### The hooks
+
+- [ ] Git runs the hooks, with Lefthook. `bun install` installs them.
+  → https://lefthook.dev/installation/node/
+- [ ] A commit runs the lint and the type check. A fault stops the commit.
+  → https://lefthook.dev/configuration/jobs/
+- [ ] The message of a commit follows Conventional Commits, and it has no Claude attribution line.
+  → https://commitlint.js.org/guides/local-setup.html
+- [ ] A push runs the backend tests. The flows run in the CI only: a hook starts no emulator.
+- [ ] No hook is skipped (`--no-verify`, `LEFTHOOK=0`).
+
 ## `mobile-review`
 
 Not started.
