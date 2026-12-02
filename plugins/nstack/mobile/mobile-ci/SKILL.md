@@ -349,8 +349,8 @@ The deploy needs three secrets of the repository: `CLOUDFLARE_API_TOKEN`, `DATAB
 
 Before the first deploy, the developer does two things one time, on the machine of the developer: the first store build, which makes the project on Expo, `eas.json` and the credentials, and the setup of Expo Update.
 ```sh
-eas build --platform all
-eas update:configure
+bunx eas-cli build --platform all
+bunx eas-cli update:configure
 ```
 - The Worker is deployed with the official action, after the migrations: `preCommands` runs `bunx drizzle-kit migrate` before the deploy.
 ```yaml
