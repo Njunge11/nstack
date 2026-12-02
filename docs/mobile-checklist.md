@@ -418,6 +418,11 @@ The list of chats is in Postgres. The messages are in the Durable Object.
 - [ ] The `ProcessType` of that service is `Standard`, not `Interactive`.
   → `man launchd.plist` (key `ProcessType`)
 - [ ] On the Mac: one runner, one job at a time, one emulator.
+- [ ] On the Mac, a build of the CI uses no Gradle daemon. A daemon keeps its memory after the build.
+  → https://docs.gradle.org/current/userguide/gradle_daemon.html
+- [ ] A job stops its emulator at its end, also after a step that failed (`if: always()`).
+  → https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
+- [ ] On the Mac, a job starts its build and its emulator only when the memory pressure of the Mac is normal. A watch stops the build and the emulator when the pressure becomes critical. The `Standard` service gives back processor time. It gives back no memory: an emulator, a Gradle build and the work of the developer together filled the memory of a 16 GB Mac, and the Mac restarted.
 - [ ] A run on the Mac uses nothing that the developer uses: its own database, emulator, ports and folder.
 - [ ] A self-hosted runner only for a private repo.
   → https://docs.github.com/en/actions/reference/security/secure-use
