@@ -14,7 +14,7 @@ eslint.tests.js              the lint rules of this skill
 test/pglite-server.ts        the start of the PGlite server, with each migration of `drizzle/`
 test/sign-in.ts              `signIn` of a backend test, and `e2e`, the route that makes the user of a flow
 test/worker.ts               `testApp` and `TestDb`
-test/e2e-tools.ts            `findTools`: the build and a run find the Android SDK, Maestro and the emulator
+test/e2e-tools.ts            `findTools`: the build and a run find the Android SDK, Maestro and the emulator. The options of the CI
 test/e2e-build.ts            the build of the app for the flows
 test/e2e.ts                  one run of the flows
 .maestro/config.yaml         the config of the flows
@@ -437,6 +437,7 @@ flows:
 - `test/e2e-worker.ts` is the Worker of the run. It has each router of `src/server/index.ts`. The layer of each service is its `layerNoDeps`, with its real repository and the fake of each third-party service. `e2e` is before `withAuth`.
 - A new feature adds two lines to it: its service layer, and its `.route(...)`.
 - `bun test/e2e.ts` starts the PGlite server and the Worker of the run, runs each flow with Maestro, and stops the two. It exits with 0 only when each flow passes. With the path of one flow as its argument, it runs that flow alone.
+- The build and a run have three options for the CI. Each option is an environment variable that the skill `mobile-ci` sets: `E2E_DEVICE` is the serial of the emulator, `E2E_API_PORT` is the port of the Worker of the run, and `E2E_DB_PORT` is the port of the PGlite server. With no option, the build and a run use the first emulator that runs, the port 8787 and the port 5434.
 ```ts
 // test/e2e-worker.ts
 export { ChatAgent } from "../src/server/index"
