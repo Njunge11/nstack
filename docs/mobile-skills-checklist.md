@@ -286,15 +286,14 @@ The 6 skills that nstack builds:
 
 Not built: `mobile-standards`. The Expo skills cover it.
 
-7. The pipeline skills get a mobile path. Today 9 files name the web skills directly: `implementation-planner`, `implement-backend`, `implement-frontend`, `implement-steps`, `review-backend-feature`, `review-frontend-feature`, `open-feature-pr`, and the two reviewer agents. No copy of them for mobile. Each one reads the stack of the repo and uses the skills of that stack. Each mobile skill has its own Review checklist, as each web skill has, and the review skill walks it. This item comes after the 6 skills, because it needs their checklists.
+7. The pipeline skills get a mobile path. Today 9 files name the web skills directly: `implementation-planner`, `implement-backend`, `implement-frontend`, `implement-steps`, `review-backend-feature`, `review-frontend-feature`, `open-feature-pr`, and the two reviewer agents. No copy of them for mobile. Each one reads the stack of the repo and uses the skills of that stack. Each mobile skill has its own Review checklist, as each web skill has, and the review skill walks it. This item comes after the 6 skills, because it needs their checklists. Done for the planner, the three lanes and `open-feature-pr`: each skill has a `web.md` and a `mobile.md`, and reads only the file of the stack of the project. The review of a mobile feature is the skill `mobile-review`, so the two web review skills and their agents have no mobile path.
 
 ## How the web skills and the mobile skills stay apart
 
 Decision: nstack stays one plugin. No special install and no settings for each repo.
 
 - Each skill names its stack in its name and its description (`trpc-backend-standards`, `hono-backend-standards`). Claude selects a skill from its description (Claude Code, "Extend Claude with skills").
-- The scaffold skill writes the stack into `CLAUDE.md` of the repo.
-- The shared skills (planner, implement, review) read the stack of the repo and name only the skills of that stack.
+- The shared skills (planner, implement, push) find the stack from the project files and read only the steps of that stack: `expo` in the dependencies of the root `package.json` is mobile, `next` in the root `package.json` or in `apps/<app>/package.json` is web. With two marks or no mark, the skill asks the developer.
 - Proof for each mobile skill: an eval case with a web task where the mobile skill must not be invoked, and a mobile task where the web skill must not be invoked.
 - The official Expo and Cloudflare plugins work this way: they are on in each repo and rely on their descriptions.
 

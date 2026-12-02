@@ -8,7 +8,7 @@ nstack is a Claude Code plugin that turns a spec into tested, reviewed pull requ
 
 The skills are in three folders of the plugin. Each skill loads with `/nstack:<skill>`, from each folder.
 
-- `web/`: the skills for the Next.js + tRPC + Drizzle stack, and the spec-to-PR pipeline.
+- `web/`: the skills for the Next.js + tRPC + Drizzle stack, and the pipeline from a spec to a PR. The five pipeline skills (`implementation-planner`, `implement-backend`, `implement-frontend`, `implement-steps`, `open-feature-pr`) work for the two stacks: each one finds the stack of the project (`next` or `expo` in the dependencies of `package.json`) and reads only the steps of that stack, `web.md` or `mobile.md` in its folder.
 - `mobile/`: the skills for an Expo app with a Hono, Effect and Drizzle backend on Cloudflare Workers.
 - `skills/`: the tools that build nstack itself (`skill-audit`, `eval-standards`).
 
@@ -106,6 +106,8 @@ Example: your spec is `docs/growth/spec.md`.
 1. **Plan.** Run `/nstack:implementation-planner docs/growth/spec.md`. The planner audits the repo, asks you about the spec's open decisions, then writes `docs/growth/tracker.md` and one checklist per PR. Each tracker row carries a `/goal` run command.
 2. **Build.** Copy one checklist's `/goal` command from the tracker and run it. The command starts the right lane — `implement-backend`, `implement-frontend`, or `implement-steps` — and keeps it working until every Done item is proven in the transcript. The lane runs in the `/goal` session itself: it loads its standards, builds test-first, and runs an independent, read-only review in a subagent that reports a per-item verdict. The session fixes every `fail` line, then pushes the branch once and opens the PR. A slice with a Backend and a Frontend section builds both in the same session and opens one PR.
 3. **Merge.** Read the PR and the review verdict, then merge.
+
+In an Expo project the same three commands apply, with these differences: no scaffold step, the lanes use the mobile skills, the review is `mobile-review`, and each checklist ends with a push to `main` in the place of a PR.
 
 You can also invoke any skill directly with `/nstack:<skill>` — for example `/nstack:frontend-standards` loads the frontend rules while you work by hand. Skills also load automatically when your task matches their descriptions.
 
