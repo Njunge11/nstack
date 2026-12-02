@@ -135,10 +135,19 @@ row: { padding: 16, borderBottomWidth: 1, borderBottomColor: "#c6c6c8" },
 row: { padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
 ```
 
-- The check: take a screenshot of the built screen on the emulator, with `takeScreenshot` in a Maestro flow after the step that opens the screen. Compare the screenshot with the picture. Correct each difference. Repeat until no difference is left.
+- The check: take a screenshot of the built screen on the emulator, with `takeScreenshot` in a Maestro flow after the step that opens the screen. The name of the screenshot is the name of the picture: `Todos` for `Todos.png`. Compare the screenshot with the picture. Correct each difference. Repeat until no difference is left.
+- Each run of the flows saves the screenshot at one path: `.e2e/<run>/<flow>/takeScreenshot/<Screen>.png`. `.e2e` is `testOutputDir` of `.maestro/config.yaml`, a shared file of the skill `mobile-tests`. `<run>` is the folder of one run: its name is the time of the run. `<flow>` is the name of the flow file. Never move a screenshot: the review opens the screenshot of the newest run at this path. `.gitignore` has `.e2e/`.
 - The check is not a pixel check. Look for a difference that a person can see: a text, an element, an order, a spacing, a color. A native control (a header, a tab bar, a picker) keeps its native look.
 ```yaml
+# src/features/todos/e2e/list-todos.yaml
+- assertVisible: Call the bank
 - takeScreenshot: Todos
+# .maestro/config.yaml
+testOutputDir: .e2e
+```
+```sh
+grep -q '^\.e2e/' .gitignore || printf '.e2e/\n' >> .gitignore
+find .e2e -path '*/takeScreenshot/Todos.png' | sort | tail -1    # the screenshot `Todos` of the newest run
 ```
 
 - A state that no picture shows (empty, error, loading) is built with the shared state components of `src/components/states.tsx`: `EmptyState`, `ErrorState`, `InlineError`, `OfflineState`, and `Skeleton` for each bar of a skeleton. Never invent a new look for such a state, and never leave the state out. Name each such state in the report of the work.
@@ -472,3 +481,17 @@ export const authClient = createAuthClient({
       }
     }
 ```
+
+## Review checklist
+`bunx expo lint` cannot hold these rules. Check them by hand. Reject the change if an item is true.
+1. A value of the design that is a token is written as a number in a screen.
+2. A state that no picture shows is left out, or its look is not a shared state component of `src/components/states.tsx`.
+3. A screen with a query does not have the four states (loading, error, empty, content), or its first load shows no skeleton.
+4. A write does not invalidate the queries that it changes.
+5. A write that fails shows no toast, or the old value does not come back.
+6. A filter value is not in the query key.
+7. The type of an answer is written by hand.
+8. A route file has code that is not its one screen and the export of `ErrorBoundary`, or it does not export `ErrorBoundary`.
+9. A feature imports from a different feature.
+10. The text of an error has a code, or it does not say what happened and what the person can do.
+11. `Alert.alert` shows information that needs no action.

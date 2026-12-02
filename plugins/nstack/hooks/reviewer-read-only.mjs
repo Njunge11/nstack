@@ -1,10 +1,11 @@
-// PreToolUse hook. Outside the two nstack reviewer agents it does nothing.
+// PreToolUse hook. Outside the three nstack reviewer agents it does nothing.
 // Inside them it denies every tool call that can write: any tool but Bash,
 // and any Bash command that is not on the read-only allowlist below.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const REVIEWER = /(^|:)(backend|frontend)-feature-reviewer$/;
+const REVIEWER = /(^|:)((backend|frontend)-feature|mobile)-reviewer$/;
+const MOBILE_REVIEWER = /(^|:)mobile-reviewer$/;
 
 const READ_TOOLS = new Set([
   "cat", "ls", "head", "tail", "wc", "grep", "rg", "find", "jq", "sort", "uniq", "cut", "tr", "diff", "echo", "printf", "pwd",
@@ -16,6 +17,10 @@ const GIT_READ = new Set([
 ]);
 const GATE_SCRIPTS = new Set(["lint", "typecheck", "test", "test:run", "test:changed", "format:check"]);
 const GATE_BINS = new Set(["vitest", "oxlint", "bun", "eve"]);
+// The check commands of the mobile skills. The mobile reviewer runs each one
+// exactly as the skills write it: no other argument and no variable before it.
+const MOBILE_CHECKS = new Set(["bunx tsc --noEmit", "bunx expo lint", "bunx vitest run", "actionlint"]);
+const STREAM_REDIRECT = /^\d*>(&[12]|\/dev\/null)$/;
 
 // Splits a command line into segments on unquoted ; && || | and newlines.
 // Returns null when it finds an unquoted write redirect or a command
@@ -101,8 +106,13 @@ function gateAllowed(args) {
   return false;
 }
 
-export function segmentAllowed(segment) {
+function mobileCheckAllowed(segment) {
+  return MOBILE_CHECKS.has(words(segment).filter((w) => !STREAM_REDIRECT.test(w)).join(" "));
+}
+
+export function segmentAllowed(segment, mobile = false) {
   const args = words(segment);
+  if (mobile && mobileCheckAllowed(segment)) return true;
   while (args.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(args[0])) args.shift();
   const [bin, ...rest] = args;
   if (!bin) return true;
@@ -121,7 +131,7 @@ export function segmentAllowed(segment) {
     if (bin === "rg") return !rest.some((a) => a === "--pre" || a.startsWith("--pre="));
     return true;
   }
-  return gateAllowed(args);
+  return mobile ? false : gateAllowed(args);
 }
 
 export function decide(input) {
@@ -130,7 +140,9 @@ export function decide(input) {
   const command = input.tool_input?.command ?? "";
   const parts = segments(command);
   if (parts === null) return `the ${input.agent_type} agent is read-only: no output redirect to a file and no command substitution.`;
-  const bad = parts.find((p) => !segmentAllowed(p));
+  const mobile = MOBILE_REVIEWER.test(input.agent_type);
+  const bad = parts.find((p) => !segmentAllowed(p, mobile));
+  if (bad && mobile) return `the ${input.agent_type} agent is read-only: "${bad}" is not a read command and not a check command of the mobile skills (${[...MOBILE_CHECKS].join(", ")}). Do not run it. Report the change as a fault line of the verdict.`;
   if (bad) return `the ${input.agent_type} agent is read-only: "${bad}" is not a read command or a review gate. Report the change as a fail line instead.`;
   return null;
 }

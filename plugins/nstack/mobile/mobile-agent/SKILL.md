@@ -454,3 +454,22 @@ const tracedAI = wrapAISDK(ai)
 ```
 - Nothing of the agent has an automatic test or an eval. The developer tests the agent by hand with the trace. Never write a test file for `src/chat/`, for a tools file or for a prompt file, never write an eval, and never import a mock model (`ai/test`).
 
+## Review checklist
+The check holds each other rule of this skill. It cannot check these items. Check them by hand. Reject the change if an item is true.
+1. A tool has a business rule: a condition on data that is not the conversion of an expected error to an answer for the model.
+2. The name of a tool is not a verb and its thing, or its `description` does not say what the tool does and when the model calls it.
+3. An input of a tool has no `.annotate({ description })`, or an input that is an id has the name `id`.
+4. An input that the model can leave out is `Schema.optional(...)`.
+5. The answer of a tool has a field that the model and the card do not need.
+6. A write of a tool does not give `toolCallId` to the service as its key.
+7. A write with a high impact (a payment, a delete, an action outside the app) has no `needsApproval`.
+8. An expected error of the service does not become an `Error` with a text that says what was wrong and which call corrects it.
+9. The prompt of a feature is not in `instructions` of `ChatAgent`, or its tools are not in `tools`.
+10. A section of the instructions has no Markdown header, or the section of a feature is not in its prompt file.
+11. The client makes the name of a chat object, or `withSession` is not before `withChatAgent`.
+12. A tool call in the chat screen has no `ToolPart` with `running` in the words of the person.
+13. `useAgentChat` has `resume: false`, or code stores a piece of the reply or sends it again.
+14. Code writes one fact to the two stores in one step.
+15. A delete of a chat calls `destroy()` before it removes the row in Postgres.
+16. `functionId` is the id of a chat or of a user.
+17. A shared file is not the same as its file in `assets/`.

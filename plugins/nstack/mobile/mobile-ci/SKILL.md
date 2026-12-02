@@ -446,3 +446,17 @@ pre-push:
 git commit --no-verify -m "feat(todos): a todo has a due date"
 LEFTHOOK=0 git push
 ```
+
+## Review checklist
+The check holds each other rule of this skill. It cannot check these items. Check them by hand. Reject the change if an item is true.
+1. A shared file is not the same as its file in `assets/`.
+2. `package.json` does not have the four tasks with their commands, or it has no `packageManager` field.
+3. `.gitignore` does not have `.turbo/` and `.ci/`.
+4. A workflow has `npm`, `npx`, `yarn` or `pnpm`.
+5. The `runs-on` of a workflow is not `${{ vars.CI_RUNNER }}`.
+6. A workflow has a second job, a `matrix`, an `if` with `runner.environment`, or a step for one runner only.
+7. A workflow calls `maestro`, or it starts `bun test/ci-emulator.ts start`, `bun test/ci-app.ts` or `bun test/e2e-build.ts` without `bun test/ci-memory.ts` before it.
+8. The `concurrency` of a workflow has `cancel-in-progress: true`.
+9. The checkout of a workflow has no `clean: false`, or the step that stops the emulator has no `if: ${{ always() }}`.
+10. A workflow deploys the Worker before `bunx drizzle-kit migrate`.
+11. The message of a commit has no Conventional Commits type, or it has a Claude attribution line.

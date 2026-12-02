@@ -90,3 +90,91 @@ test("the hook prints a deny decision for a blocked call", async () => {
   }).toString();
   assert.equal(quiet, "");
 });
+
+const mobile = (command, tool_name = "Bash") => reviewer(command, tool_name, "nstack:mobile-reviewer");
+
+test("the mobile reviewer may run the read commands and the check of the mobile skills", () => {
+  for (const command of [
+    "git diff origin/main",
+    "git diff origin/main --name-only",
+    "git diff origin/main -- src/features/todos",
+    "git log --oneline origin/main..HEAD",
+    "git status --short",
+    "git ls-files --others --exclude-standard",
+    "git show HEAD:src/db/schema.ts",
+    "bunx tsc --noEmit",
+    "bunx expo lint",
+    "bunx vitest run",
+    "actionlint",
+    "bunx tsc --noEmit 2>&1 | tail -20",
+    "bunx expo lint; echo $?",
+    "cd apps/mobile && bunx vitest run",
+    "find .maestro/output -path '*/takeScreenshot/Todos.png' | sort | tail -1",
+    "ls src/features/todos/design",
+    "diff /plugins/nstack/mobile/mobile-backend/assets/src/server/Db.ts src/server/Db.ts",
+    "grep -rn 'it.effect.skip' src/features",
+  ]) {
+    assert.equal(decide(mobile(command)), null, command);
+  }
+  assert.equal(decide(reviewer("git diff origin/main", "Bash", "mobile-reviewer")), null);
+});
+
+test("the mobile reviewer may not run a command that writes, a build, a flow or a different check", () => {
+  for (const command of [
+    "git commit -m 'fix: the review'",
+    "git commit -am fix",
+    "git push",
+    "git push origin main",
+    "git fetch origin main",
+    "git checkout main",
+    "git stash",
+    "git add -A",
+    "rm src/features/todos/ui/todos-screen.tsx",
+    "rm -rf src",
+    "echo x > src/theme.ts",
+    "git diff origin/main > review.diff",
+    "bunx tsc --noEmit > tsc.log",
+    "bun add zod",
+    "bun install",
+    "bunx tsc",
+    "bunx tsc --noEmit --outDir dist",
+    "bunx expo lint --fix",
+    "bunx vitest",
+    "bunx vitest run -u",
+    "bunx expo prebuild",
+    "bunx expo run:android",
+    "bunx drizzle-kit generate",
+    "bunx turbo run lint typecheck",
+    "bun test/e2e.ts",
+    "bun test/e2e-build.ts",
+    "bun test/ci-emulator.ts start",
+    "maestro test src/features",
+    "NODE_OPTIONS=--require=./x.js bunx tsc --noEmit",
+    "pnpm lint",
+    "pnpm exec vitest run",
+    "git status && touch x",
+    "echo $(rm x)",
+  ]) {
+    assert.match(decide(mobile(command)) ?? "", /read-only/, command);
+  }
+  assert.match(decide(reviewer("git push", "Bash", "mobile-reviewer")) ?? "", /read-only/);
+});
+
+test("the mobile reviewer may not call a file-writing tool", () => {
+  for (const tool of ["Edit", "Write", "MultiEdit", "NotebookEdit", "PowerShell"]) {
+    assert.match(decide(mobile("", tool)) ?? "", /read-only/, tool);
+  }
+});
+
+test("the check of the mobile skills is only for the mobile reviewer", () => {
+  for (const command of ["bunx tsc --noEmit", "bunx expo lint", "bunx vitest run", "actionlint"]) {
+    assert.match(decide(reviewer(command)) ?? "", /read-only/, command);
+  }
+});
+
+test("the message of a refused command of the mobile reviewer names the check commands", () => {
+  const reason = decide(mobile("bun add zod"));
+  assert.match(reason, /"bun add zod" is not a read command and not a check command of the mobile skills/);
+  assert.match(reason, /bunx tsc --noEmit, bunx expo lint, bunx vitest run, actionlint/);
+  assert.match(reason, /Report the change as a fault line of the verdict\./);
+});
