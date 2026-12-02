@@ -1,0 +1,47 @@
+{
+  "futureFlags": { "affectedUsingTaskInputs": true },
+  "envMode": "loose",
+  "concurrency": "1",
+  "tasks": {
+    "typecheck": {
+      "inputs": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "*.ts", "*.mts", "tsconfig.json"]
+    },
+    "lint": {
+      "inputs": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "*.ts", "*.mts", "*.js"]
+    },
+    "test": {
+      "inputs": [
+        "src/features/*/api/**",
+        "src/features/*/db/**",
+        "src/chat/api/**",
+        "src/chat/db/**",
+        "src/db/**",
+        "src/server/**",
+        "drizzle/**",
+        "test/fakes/**",
+        "test/pglite-server.ts",
+        "test/sign-in.ts",
+        "test/worker.ts",
+        "vitest.config.mts",
+        "wrangler.jsonc"
+      ]
+    },
+    "flows": {
+      "inputs": [
+        "src/features/*/ui/**",
+        "src/features/*/e2e/**",
+        "src/chat/ui/**",
+        "src/app/**",
+        "src/components/**",
+        "src/api/**",
+        "src/theme.ts",
+        "assets/**",
+        "app.json",
+        "app.config.ts",
+        ".maestro/**",
+        "test/e2e*.ts",
+        "test/ci-*.ts"
+      ]
+    }
+  }
+}

@@ -1,0 +1,52 @@
+# The deploy: each task runs, then the Worker and the app go out. The developer starts it.
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+# What a job uses for itself: its emulator, its ports and its databases. The developer uses none of them.
+env:
+  CI_AVD: ci
+  E2E_DEVICE: emulator-5580
+  E2E_API_PORT: 8797
+  E2E_DB_PORT: 5444
+  CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgres://postgres:postgres@127.0.0.1:5443/postgres
+
+jobs:
+  deploy:
+    runs-on: ${{ vars.CI_RUNNER }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          clean: false
+      - uses: ./.github/actions/setup
+      - run: bunx turbo run typecheck lint test flows
+      - if: ${{ always() }}
+        run: bun test/ci-emulator.ts stop
+      # The Worker: the migrations first, then the deploy.
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          preCommands: bunx drizzle-kit migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # The app: a fingerprint with no store build gets a store build. A change of JavaScript only goes out as an update.
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: |
+          fingerprint="$(bun test/ci-app.ts fingerprint)"
+          if [ -e ".ci/store/$fingerprint" ]; then
+            eas update --channel production --message "$GITHUB_SHA" --environment production
+          else
+            eas build --platform all --non-interactive --no-wait
+            mkdir -p .ci/store
+            touch ".ci/store/$fingerprint"
+          fi

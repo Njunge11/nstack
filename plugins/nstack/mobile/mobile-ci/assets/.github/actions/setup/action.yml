@@ -1,0 +1,58 @@
+# The setup step of each job. The steps of a workflow are the same on the two runners:
+# this step reads `runner.environment` and does the differences.
+name: Setup
+description: Bun, the packages, the caches, and the differences of the two runners.
+runs:
+  using: composite
+  steps:
+    - if: runner.environment == 'self-hosted' && !github.event.repository.private
+      shell: bash
+      run: |
+        echo "This repository is public, and CI_RUNNER selects a self-hosted runner. A self-hosted runner is only for a private repository. Select the GitHub machine with this command, then push again: gh variable set CI_RUNNER --body ubuntu-latest"
+        exit 1
+
+    - uses: oven-sh/setup-bun@v2
+    - shell: bash
+      run: bun install
+
+    # A GitHub machine starts empty: the caches come from `actions/cache`.
+    # On the Mac, the folder of the runner keeps `.turbo` and `.ci` between runs.
+    - if: runner.environment == 'github-hosted'
+      uses: actions/cache@v4
+      with:
+        path: .turbo
+        key: ${{ runner.os }}-turbo-${{ github.sha }}
+        restore-keys: |
+          ${{ runner.os }}-turbo-
+    - id: fingerprint
+      shell: bash
+      run: echo "hash=$(bun test/ci-app.ts fingerprint)" >> "$GITHUB_OUTPUT"
+    - if: runner.environment == 'github-hosted'
+      uses: actions/cache@v4
+      with:
+        path: .ci/app
+        key: ${{ runner.os }}-app-${{ steps.fingerprint.outputs.hash }}
+    - if: runner.environment == 'github-hosted'
+      uses: actions/cache@v4
+      with:
+        path: .ci/store
+        key: ${{ runner.os }}-store-${{ steps.fingerprint.outputs.hash }}
+
+    # A GitHub machine: the job permits KVM, then it gets Maestro and the AVD of the CI.
+    - if: runner.environment == 'github-hosted'
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+    - if: runner.environment == 'github-hosted'
+      shell: bash
+      run: |
+        curl -fsSL "https://get.maestro.mobile.dev" | bash
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "emulator" "system-images;android-34;google_apis;x86_64"
+        echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n "$CI_AVD" -k "system-images;android-34;google_apis;x86_64"
+
+    # The Mac: a build uses no Gradle daemon. A daemon keeps its memory after the build.
+    - if: runner.environment == 'self-hosted'
+      shell: bash
+      run: echo "GRADLE_OPTS=-Dorg.gradle.daemon=false" >> "$GITHUB_ENV"

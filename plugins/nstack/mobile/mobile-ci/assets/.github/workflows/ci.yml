@@ -1,0 +1,32 @@
+# The CI: a push runs only the tasks of what it changed.
+name: CI
+
+on:
+  push:
+
+# Pushes that wait become one run of the newest commit. A run that started always ends.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+# What a job uses for itself: its emulator, its ports and its databases. The developer uses none of them.
+env:
+  CI_AVD: ci
+  E2E_DEVICE: emulator-5580
+  E2E_API_PORT: 8797
+  E2E_DB_PORT: 5444
+  CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgres://postgres:postgres@127.0.0.1:5443/postgres
+
+jobs:
+  ci:
+    runs-on: ${{ vars.CI_RUNNER }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          clean: false
+      - uses: ./.github/actions/setup
+      - run: bunx turbo run typecheck lint test flows --affected
+      - if: ${{ always() }}
+        run: bun test/ci-emulator.ts stop
