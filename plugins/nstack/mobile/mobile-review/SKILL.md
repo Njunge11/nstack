@@ -18,7 +18,7 @@ The review is the last step before the push. It finds what the lint and the type
 - **Check**: the four commands of the checks of the mobile skills: `bunx tsc --noEmit`, `bunx expo lint`, `bunx vitest run` and `actionlint`.
 - **Picture**: `src/features/<feature>/design/<Screen>.png`, the image of the design of one screen.
 - **Screenshot**: the image of the built screen. The design check of `mobile-ui` saves it at one path, and the builder ran that check: `.e2e/<run>/<flow>/takeScreenshot/<Screen>.png`. It has the name of its picture.
-- **Feature checklist**: the file with the tasks of the feature. Its path is the argument of this skill: `$ARGUMENTS`. When no path is between the two marks, the review has no feature checklist.
+- **Feature checklist**: the file with the tasks of the feature. Its path is the argument of this skill: `$ARGUMENTS`. When no path is between the two marks, the review has no feature checklist: never search for one.
 - **Test line**: a list line of the feature checklist under a heading that has the word `test`. It states one behavior.
 - **Fault**: a place in the diff that an item rejects, a screen that does not look like its picture, a picture with no screenshot, a test line with no test, or a command of the check that does not exit with 0.
 - **Verdict**: the answer of the review. Part 7 has its format.
