@@ -32,11 +32,6 @@ runs:
       with:
         path: .ci/app
         key: ${{ runner.os }}-app-${{ steps.fingerprint.outputs.hash }}
-    - if: runner.environment == 'github-hosted'
-      uses: actions/cache@v4
-      with:
-        path: .ci/store
-        key: ${{ runner.os }}-store-${{ steps.fingerprint.outputs.hash }}
 
     # A GitHub machine: the job permits KVM, then it gets Maestro and the AVD of the CI.
     - if: runner.environment == 'github-hosted'

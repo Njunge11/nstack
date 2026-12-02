@@ -20,19 +20,20 @@ test/ci-flows.ts                                the task `flows`
 test/ci-app.ts                                  the fingerprint, the native build and the repack
 test/ci-emulator.ts                             the start and the stop of the emulator of the CI
 test/ci-memory.ts                               the gate and the watch
+test/ci-store.ts                                the deploy of the app: a store build or an update
 ```
 First, run the copy command of the skill `mobile-tests` in the root of the project: this skill uses the newest `test/e2e-tools.ts`, `test/e2e-build.ts` and `test/e2e.ts`. Then do these steps in the root of the project, before other work.
 1. Copy each shared file. The command copies each shared file over an old version of the project.
 2. Install the packages of the shared files.
 3. Give `package.json` the four tasks and the `packageManager` field. Without that field, `turbo` stops.
 4. Add the two cache folders to `.gitignore`.
-5. Select the runner of the repository. A repository with no `CI_RUNNER` starts no job.
+5. Select the runner of the repository. A repository with no `CI_RUNNER` starts no job. The command sets `CI_RUNNER` only when the repository has none: it never changes the runner that the developer selected. In a folder with no GitHub repository, the command fails and sets nothing: give the developer the command `gh variable set CI_RUNNER --body ubuntu-latest` in your report.
 ```sh
 rsync -rc "${CLAUDE_SKILL_DIR}/assets/" .
 bun add -d turbo @expo/repack-app
 bun pm pkg set scripts.typecheck="bunx tsc --noEmit" scripts.lint="bunx expo lint" scripts.test="bunx vitest run" scripts.flows="bun test/ci-flows.ts" packageManager="bun@$(bun --version)"
 grep -q '^\.turbo/' .gitignore || printf '.turbo/\n.ci/\n' >> .gitignore
-gh variable set CI_RUNNER --body ubuntu-latest
+names="$(gh variable list --json name --jq '.[].name')" && { echo "$names" | grep -qx CI_RUNNER || gh variable set CI_RUNNER --body ubuntu-latest; }
 ```
 
 ## Words
@@ -40,7 +41,7 @@ gh variable set CI_RUNNER --body ubuntu-latest
 - **Task**: a script of `package.json` that `turbo.json` names. The four tasks are `typecheck`, `lint`, `test` and `flows`.
 - **Tasks of the app**: `typecheck`, `lint` and `flows`. **Tasks of the Worker**: `typecheck`, `lint` and `test`.
 - **GitHub machine**: a runner that GitHub gives for one job: `ubuntu-latest`. It starts empty.
-- **The Mac**: the Mac of the developer. It has one self-hosted runner, in the folder `~/actions-runner`.
+- **The Mac**: the Mac of the developer. Each repository has its own self-hosted runner on it. The folder of the runner of a repository is `~/actions-runner-<name of the repository>`.
 - **Setup step**: `.github/actions/setup/action.yml`. It is the second step of each job.
 - **Native build**: the release build of the app that Gradle makes: `bun test/e2e-build.ts`.
 - **Store build**: the build of the app for the stores. Expo Build makes it.
@@ -48,7 +49,7 @@ gh variable set CI_RUNNER --body ubuntu-latest
 - **Repack**: a new `.apk` from an old native build and the JavaScript of the commit. Gradle does not run.
 - **Emulator of the CI**: the Android emulator of a job: the AVD `ci`, the serial `emulator-5580`, no window.
 - **Memory pressure**: the value of `sysctl -n kern.memorystatus_vm_pressure_level` on the Mac. 1 is normal, 2 is a warning, 4 is critical.
-- **Gate**: `bun test/ci-memory.ts`. It exits with 0 only when the memory pressure is normal.
+- **Gate**: `bun test/ci-memory.ts`. It reads the memory pressure each 5 seconds, and exits with 0 as soon as the value is normal. After 3 minutes with no normal value, it exits with 1.
 - **Watch**: `bun test/ci-memory.ts <command>`. It runs the command, and stops it when the memory pressure becomes critical.
 - **The check**: the three commands `actionlint`, `bunx tsc --noEmit` and `bunx expo lint`.
 
@@ -245,10 +246,11 @@ spawn(emulator, ["-avd", avd])
 // test/e2e.ts
   [...(device === undefined ? [] : [`--device=${device}`]), "test", "--config", ".maestro/config.yaml", "-e", `API_URL=${api}`, ...(flows.length > 0 ? flows : ["src/features"])],
 ```
-- The runner of the Mac is a launchd service: `./svc.sh install` makes it from `bin/actions.runner.plist.template`, and `./svc.sh start` starts it. The developer adds the runner to the repository first, then runs these commands one time in the root of the project.
+- The runner of the Mac is a launchd service: `./svc.sh install` makes it from `bin/actions.runner.plist.template`, and `./svc.sh start` starts it. The developer adds the runner to the repository first, in the folder `~/actions-runner-<name of the repository>`. Then the developer runs these commands one time in the root of the project. The commands take the name of the repository from git.
 ```sh
-cp .github/runner/actions.runner.plist.template ~/actions-runner/bin/actions.runner.plist.template
-cd ~/actions-runner && ./svc.sh install && ./svc.sh start
+runner=~/actions-runner-$(basename -s .git "$(git remote get-url origin)")
+cp .github/runner/actions.runner.plist.template "$runner/bin/actions.runner.plist.template"
+cd "$runner" && ./svc.sh install && ./svc.sh start
 ```
 - The `ProcessType` of that service is `Standard`, not `Interactive`. With `Interactive`, a job has no limit, as an app. With `Standard`, macOS limits the processor time and the disk speed of a job. For a service that is installed with `Interactive`: `./svc.sh stop`, `./svc.sh uninstall`, then the two commands above.
 ```xml
@@ -260,9 +262,9 @@ cd ~/actions-runner && ./svc.sh install && ./svc.sh start
     <string>Standard</string>
 ```
 ```sh
-plutil -extract ProcessType raw ~/Library/LaunchAgents/actions.runner.*.plist    # prints Standard
+plutil -extract ProcessType raw "$(cat ~/actions-runner-$(basename -s .git "$(git remote get-url origin)")/.service)"    # prints Standard
 ```
-- On the Mac: one runner, one job at a time, one emulator. A runner runs one job at a time, so the Mac gets one runner only. A workflow has one job: no second job, no `matrix`. Turbo runs one task at a time: `"concurrency": "1"`. The start of the emulator of the CI stops an emulator that an old job left.
+- On the Mac: one runner, one job at a time, one emulator. A runner runs one job at a time, so a repository gets one runner only. A workflow has one job: no second job, no `matrix`. Turbo runs one task at a time: `"concurrency": "1"`. The start of the emulator of the CI stops an emulator that an old job left.
 ```json
 // turbo.json
   "concurrency": "1",
@@ -287,7 +289,7 @@ plutil -extract ProcessType raw ~/Library/LaunchAgents/actions.runner.*.plist   
       - if: ${{ always() }}
         run: bun test/ci-emulator.ts stop
 ```
-- On the Mac, a job starts its build and its emulator only when the memory pressure is normal: the gate. A watch stops the build and the emulator when the memory pressure becomes critical. The `Standard` service gives back processor time. It gives back no memory: an emulator, a Gradle build and the work of the developer together filled the memory of a 16 GB Mac, and the Mac restarted. `test/ci-flows.ts` runs each step of the task `flows` through the gate and under the watch. Never start `bun test/ci-emulator.ts start`, `bun test/ci-app.ts` or `bun test/e2e-build.ts` in a workflow without `bun test/ci-memory.ts` before it.
+- On the Mac, a job starts its build and its emulator only when the memory pressure is normal: the gate. On a Mac in use, the memory pressure is 2 for a short time, some times in one hour: the gate waits a maximum of 3 minutes for a normal value. A watch stops the build and the emulator when the memory pressure becomes critical. The `Standard` service gives back processor time. It gives back no memory: an emulator, a Gradle build and the work of the developer together filled the memory of a 16 GB Mac, and the Mac restarted. `test/ci-flows.ts` runs each step of the task `flows` through the gate and under the watch. Never start `bun test/ci-emulator.ts start`, `bun test/ci-app.ts` or `bun test/e2e-build.ts` in a workflow without `bun test/ci-memory.ts` before it.
 ```ts
 // test/ci-flows.ts
 const steps = [
@@ -302,10 +304,15 @@ for (const step of steps) {
 }
 spawnSync("bun", ["test/ci-emulator.ts", "stop"], { stdio: "inherit" })
 // test/ci-memory.ts: the gate
-const level = pressure()
-if (level !== normal) {
-  console.error(`The memory pressure of this Mac is ${level}, and only 1 is normal. The job starts no build and no emulator. Close the apps that use the most memory, then run the job again.`)
-  process.exit(1)
+const start = Date.now()
+let level = pressure()
+while (level !== normal) {
+  if (Date.now() - start >= gateLimit) {
+    console.error(`The memory pressure of this Mac is ${level}, and only 1 is normal. The gate waited 3 minutes for a normal value. The job starts no build and no emulator. Close the apps that use the most memory, then run the job again.`)
+    process.exit(1)
+  }
+  await new Promise((resolve) => setTimeout(resolve, interval))
+  level = pressure()
 }
 // test/ci-memory.ts: the watch
   const now = pressure()
@@ -317,7 +324,7 @@ if (level !== normal) {
     process.exit(1)
   }
 ```
-- A job on the Mac uses nothing that the developer uses: its own database, emulator, ports and folder. The `env` of each workflow has them. The AVD `ci` is made one time in the Device Manager of Android Studio, with the name `ci`. The database of the backend tests is on the port 5443, and the database of the flows on the port 5444: the developer has 5433 and 5434. The Worker of the flows is on the port 8797: the developer has 8787. The folder is the checkout that the runner makes inside `~/actions-runner`: the job never reads the checkout of the developer.
+- A job on the Mac uses nothing that the developer uses: its own database, emulator, ports and folder. The `env` of each workflow has them. The AVD `ci` is made one time in the Device Manager of Android Studio, with the name `ci`. The database of the backend tests is on the port 5443, and the database of the flows on the port 5444: the developer has 5433 and 5434. The Worker of the flows is on the port 8797: the developer has 8787. The folder is the checkout that the runner makes inside the folder of the runner: the job never reads the checkout of the developer.
 ```yaml
 # .github/workflows/ci.yml
 env:
@@ -339,6 +346,12 @@ env:
 
 ## 3. The deploy
 The deploy needs three secrets of the repository: `CLOUDFLARE_API_TOKEN`, `DATABASE_URL` and `EXPO_TOKEN`. `DATABASE_URL` is the address of the production database, for `drizzle.config.ts`.
+
+Before the first deploy, the developer does two things one time, on the machine of the developer: the first store build, which makes the project on Expo, `eas.json` and the credentials, and the setup of Expo Update.
+```sh
+eas build --platform all
+eas update:configure
+```
 - The Worker is deployed with the official action, after the migrations: `preCommands` runs `bunx drizzle-kit migrate` before the deploy.
 ```yaml
 # ❌ the Worker goes out before its tables
@@ -352,27 +365,40 @@ The deploy needs three secrets of the repository: `CLOUDFLARE_API_TOKEN`, `DATAB
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 ```
-- The store build of the app is made by Expo Build, started from the CI: `eas build` with `--non-interactive` and `--no-wait`. The job does not wait for the build. A fingerprint gets one store build: the file `.ci/store/<fingerprint>` records it. On a GitHub machine, the setup step gives `.ci/store` to `actions/cache`.
+- The store build of the app is made by Expo Build, started from the CI: `eas build` with `--non-interactive` and `--no-wait`. The job does not wait for the build. `test/ci-store.ts` starts the store build of each platform that has none.
 ```yaml
 # .github/workflows/deploy.yml
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
-# ...
-            eas build --platform all --non-interactive --no-wait
-            mkdir -p .ci/store
-            touch ".ci/store/$fingerprint"
+      - run: bun test/ci-store.ts
 ```
-- A change of JavaScript only goes out with Expo Update: the fingerprint has a store build, so the job runs `eas update`. A new fingerprint gets no update: the app on the phones does not have its native code.
-```yaml
-# ❌ an update on each deploy: after a native change, the JavaScript calls native code that the app on the phones does not have
-      - run: eas update --channel production --message "$GITHUB_SHA" --environment production
-# ✅ .github/workflows/deploy.yml
-      - run: |
-          fingerprint="$(bun test/ci-app.ts fingerprint)"
-          if [ -e ".ci/store/$fingerprint" ]; then
-            eas update --channel production --message "$GITHUB_SHA" --environment production
-          else
-            eas build --platform all --non-interactive --no-wait
+```ts
+// test/ci-store.ts
+    eas(["build", "--platform", platform, "--profile", "production", "--non-interactive", "--no-wait"], "inherit")
+```
+- A change of JavaScript only goes out with Expo Update: the fingerprint has a build, so `test/ci-store.ts` runs `eas update` for that platform. A new fingerprint gets no update: the app on the phones does not have its native code.
+```ts
+// ❌ an update on each deploy: after a native change, the JavaScript calls native code that the app on the phones does not have
+eas(["update", "--channel", "production", "--message", commit, "--environment", "production", "--non-interactive"], "inherit")
+// ✅ test/ci-store.ts
+  } else {
+    console.log(`${platform}: the fingerprint ${fingerprint.hash} has the build ${build.id} (${build.status}). The update goes out.`)
+    eas(["update", "--channel", "production", "--platform", platform, "--message", commit, "--environment", "production", "--non-interactive"], "inherit")
+  }
+```
+- The deploy asks Expo if the fingerprint has a build. A fingerprint with no build gets a store build. A fingerprint with a build gets an update. No file of the runner records it: a runner loses its files. For each platform, `eas fingerprint:generate` gives the fingerprint of the `production` environment, and `eas build:list` with `--fingerprint-hash` gives the builds of that fingerprint. A build that is errored or canceled is no build. A build that is in progress is a build.
+```ts
+// test/ci-store.ts
+const platforms = ["android", "ios"]
+// A build with one of these statuses is no build. A build that is new, in the queue, in progress or finished is a build.
+const noBuild = ["ERRORED", "CANCELED", "PENDING_CANCEL"]
+// ...
+for (const platform of platforms) {
+  const fingerprint = JSON.parse(eas(["fingerprint:generate", "--platform", platform, "--environment", "production", "--json", "--non-interactive"], "pipe")) as { hash: string }
+  const builds = JSON.parse(eas(["build:list", "--platform", platform, "--fingerprint-hash", fingerprint.hash, "--build-profile", "production", "--limit", "50", "--json", "--non-interactive"], "pipe")) as ReadonlyArray<{ id: string; status: string }>
+  const build = builds.find((candidate) => !noBuild.includes(candidate.status))
+  if (build === undefined) {
+    console.log(`${platform}: the fingerprint ${fingerprint.hash} has no build. The store build starts.`)
 ```

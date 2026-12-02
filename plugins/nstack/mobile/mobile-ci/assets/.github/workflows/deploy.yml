@@ -36,17 +36,9 @@ jobs:
           preCommands: bunx drizzle-kit migrate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      # The app: a fingerprint with no store build gets a store build. A change of JavaScript only goes out as an update.
+      # The app, for each platform: a fingerprint with no build gets a store build. A fingerprint with a build gets an update.
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
-      - run: |
-          fingerprint="$(bun test/ci-app.ts fingerprint)"
-          if [ -e ".ci/store/$fingerprint" ]; then
-            eas update --channel production --message "$GITHUB_SHA" --environment production
-          else
-            eas build --platform all --non-interactive --no-wait
-            mkdir -p .ci/store
-            touch ".ci/store/$fingerprint"
-          fi
+      - run: bun test/ci-store.ts
