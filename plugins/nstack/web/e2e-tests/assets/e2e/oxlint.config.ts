@@ -12,19 +12,68 @@ import { defineConfig } from "oxlint";
  */
 const NO_LIMIT =
   "A flow sets no time limit: each step of flowSteps has the limit of the config (support/steps.ts). Make two steps of a step that needs more time.";
+
+/**
+ * The faults that make a run pass or fail at random, each with one fixed
+ * shape in the code (e2e-tests, Review checklist and "A test that fails").
+ * They apply to each file of the package: a flow, a helper and the config.
+ */
+const GUARDS = [
+  {
+    selector: "CallExpression[callee.property.name='waitForTimeout']",
+    message:
+      "No fixed wait (e2e-tests 3): it is too short on a busy machine and too long on a free one. Use an assertion that waits: `await expect(locator).toBeVisible()`.",
+  },
+  {
+    selector: "Literal[value='networkidle']",
+    message:
+      "A quiet network is not the sign that a screen is ready (e2e-tests 5): the app prefetches without end. Wait for what the screen shows.",
+  },
+  {
+    selector: "CallExpression[callee.property.name=/^(skip|fixme|only)$/]",
+    message:
+      "No test is skipped and no run is narrowed to one test (e2e-tests, A test that fails, 4). Fix the app or the test.",
+  },
+  {
+    selector: "CallExpression[callee.property.name='serial']",
+    message:
+      "No serial mode (e2e-tests 7): steps that build on each other are one test, with one step of flowSteps per step.",
+  },
+  {
+    selector: "Property[key.name='mode'][value.value='serial']",
+    message:
+      "No serial mode (e2e-tests 7): steps that build on each other are one test, with one step of flowSteps per step.",
+  },
+  {
+    selector:
+      "CallExpression[callee.property.name=/^(toHaveScreenshot|toMatchSnapshot)$/]",
+    message:
+      "No pixel baseline (e2e-tests 13): it is a picture of what the builder made. Use `expectDesign` or `shot`, which compare the screen with the design.",
+  },
+  {
+    selector: "Property[key.name='retries']",
+    message:
+      "No second try (e2e-tests, A test that fails, 5): a test that passes on a second try still has a cause. Find it in the trace and remove it.",
+  },
+];
 export default defineConfig({
   plugins: ["typescript"],
   jsPlugins: [jigPlugin],
   categories: { correctness: "off" },
   options: { typeAware: true, denyWarnings: true },
   ignorePatterns: [".output/**"],
-  rules: { "typescript/no-floating-promises": "error" },
+  rules: {
+    "typescript/no-floating-promises": "error",
+    "nstack/restricted-syntax": ["error", ...GUARDS],
+  },
   overrides: [
     {
       files: ["flows/**/*.ts"],
       rules: {
+        // An override replaces the options of a rule, so a flow gets the guards again.
         "nstack/restricted-syntax": [
           "error",
+          ...GUARDS,
           {
             selector:
               "CallExpression[callee.object.name='test'][callee.property.name=/^(setTimeout|slow)$/]",
