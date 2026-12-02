@@ -494,6 +494,7 @@ The list of chats is in Postgres. The messages are in the Durable Object.
 - An end-to-end run on a phone or on iOS. The flows are proved on the Android emulator with a built app: the session from launch arguments, the data through the routes, each flow alone and in each order.
 - Each workflow of the CI on GitHub, and a real job under the `Standard` service. The CI is proved on the Mac, outside a job: the selection of the tasks, the cache, the fingerprint, the store build or update decision with a fake Expo CLI, and the task `flows` on the emulator of the CI (no window, its own port, `--device`, the ports of the CI) with a repack and with a native build that uses no Gradle daemon. The gate is proved with a fake memory pressure. The watch stopped a real Gradle build and the emulator at a fake critical value, and no process was left.
 - A real answer of the Expo CLI and of `gh` in the deploy and in the setup of the runner variable.
+- The review at the end of a real feature that a builder made from a checklist of the planner. The review is proved with three new sessions on a project with 13 planted faults that pass the lint and the type check: each session ran the review in the reviewer agent, found each fault, reported no false fault and changed no file, and the hook refused each command of the reviewer that was not a read command. The path of the screenshot of the design check is proved by a run on the emulator.
 
 ## Open points
 
