@@ -45,19 +45,6 @@ const app = new Hono<AppEnv<TodoService>>()
 export type AppType = typeof app
 ```
 
-## Words
-- **Worker code**: a file in `src/server/`, in `src/db/`, or in the `api/` folder or the `db/` folder of a feature.
-- **Router**: the file with the HTTP routes of one feature.
-- **Service**: the class with the business rules of one feature.
-- **Repository**: the class with the database queries of one feature.
-- **Expected error**: a failure that the spec names, for example "not found" or "not permitted". The client gets an answer with its own status.
-- **Defect**: a failure that the spec does not name: a bug, or a fault of the database. The client gets a 500.
-- **Third-party service**: a system that we do not run and that the backend calls over the network.
-- **Owner**: the user of a row. It is the user id of the session of the request: `c.var.user.id`.
-- **Key**: the value of the header `Idempotency-Key`. The app makes one key for one write, and sends the same key when it sends the write again.
-- **Cursor**: the sort values of the last row of a page, as one text. The client sends it back to get the next page.
-- **The check**: the two commands `bunx tsc --noEmit` and `bunx expo lint`.
-
 ## The check
 The work is done only when each of the two commands exits with 0. Run the check before you say that the work is done. The check refuses code that breaks a rule of this skill, and its message says what to write.
 - Fix each finding in the code. Never turn off a rule. Never add a disable comment. Never change a limit.
