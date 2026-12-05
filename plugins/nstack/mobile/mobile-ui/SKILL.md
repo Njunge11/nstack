@@ -49,21 +49,6 @@ import { Toast } from "@/components/toast"
     </QueryClientProvider>
 ```
 
-## Words
-
-- **Screen**: the component that a route file renders. It is `<feature>-screen.tsx`.
-- **Part**: a component of one screen. It is `<part>.tsx` next to the screen.
-- **Route file**: a file in `src/app/`.
-- **Queries file**: `<feature>.queries.ts`. It has each query and each write of one feature.
-- **Write**: a change that the app sends to the Worker. It is a mutation: a `useMutation` hook in the queries file.
-- **Typed client**: `api` in `src/api/client.ts`. It calls the Worker.
-- **Worker code**: a file in the `api/` folder or the `db/` folder of a feature, in `src/db/` or in `src/server/`.
-- **Canvas**: the design that the developer gives as a link.
-- **Source file**: `<Screen>.dc.html`, the code of one screen of the canvas.
-- **Picture**: `<Screen>.png`, the image of one screen of the canvas.
-- **Token**: a value of the design that has a name in `src/theme.ts`.
-- **Toast**: a short banner at the bottom of the screen that does not block.
-
 ## The files
 
 ```
