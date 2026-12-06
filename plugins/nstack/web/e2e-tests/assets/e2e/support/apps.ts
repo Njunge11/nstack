@@ -12,9 +12,8 @@ import { fileURLToPath } from "node:url";
  */
 
 // One row per app: `web-scaffold-repo` writes them. The ports start at 3100.
-// `sessionHours`: how long a session of the app lasts from its sign-in.
 const APPS = {
-  web: { port: 3100, width: 1440, height: 900, home: "/", sessionHours: 24 },
+  web: { port: 3100, width: 1440, height: 900, home: "/" },
 } as const;
 
 export type AppName = keyof typeof APPS;
@@ -62,13 +61,19 @@ export const themeCss = path.join(
 export const outputDir = path.join(packageDir, ".output");
 
 /**
- * The checkout that keeps the saved sessions: the main one. A worktree of
- * the repo has its own `.output`, and with its own sessions it signs in
- * again on its first run. A server limits that (the links an address gets in
- * a day, the devices of an account), so each worktree uses the sessions of
- * the main checkout and signs in only when they are too old.
+ * The Playwright output folder of a run: its traces and the saved sign-ins.
+ * Playwright empties it before each run (Playwright docs, "Authentication":
+ * the browser state under the output folder "is automatically cleaned up
+ * before every test run").
  */
-function sessionCheckout(): string {
+export const resultsDir = path.join(outputDir, "results");
+
+/**
+ * The main checkout of the repo. A worktree of the repo has its own
+ * `.output`, and the test database server and the file store are one for
+ * the machine: they are in the main checkout.
+ */
+function mainCheckoutOf(): string {
   try {
     const gitDir = execFileSync(
       "git",
@@ -83,11 +88,11 @@ function sessionCheckout(): string {
   }
 }
 
-const mainCheckout = sessionCheckout();
+const mainCheckout = mainCheckoutOf();
 
 /**
  * The files that each checkout of the repo uses: the data folder of the test
- * database server and the saved sessions. They are in the main checkout.
+ * database server and of the file store. They are in the main checkout.
  */
 export const sharedOutputDir = path.join(
   mainCheckout,
@@ -95,7 +100,7 @@ export const sharedOutputDir = path.join(
   ".output",
 );
 
-/** `12-order-list` as `12_order_list`: a part of a database name. */
+/** `83-add-exporter` as `83_add_exporter`: a part of a database name. */
 export function checkoutKeyOf(folder: string): string {
   return path
     .basename(folder)
@@ -105,21 +110,20 @@ export function checkoutKeyOf(folder: string): string {
 }
 
 /**
- * What names the test database and the sessions of this checkout: empty for
- * the main checkout, the folder name for a worktree. Two builders work in
- * two worktrees at the same time, each on a schema of its own, so a
- * worktree has its own copy of the test database and of the sessions.
+ * What names the test databases of this checkout: empty for the main
+ * checkout, the folder name for a worktree. Two builders work in two
+ * worktrees at the same time, each on a schema of its own, so a worktree has
+ * its own test databases.
  */
 export const checkoutKey =
   mainCheckout === repoRoot ? "" : checkoutKeyOf(repoRoot);
 
-/** The saved sessions of the main checkout: a new worktree starts from a copy. */
-export const baseStateDir = path.join(sharedOutputDir, "state");
-
-/** Where the saved sessions of this checkout live. */
-export const stateDir = checkoutKey
-  ? path.join(baseStateDir, checkoutKey)
-  : baseStateDir;
+/**
+ * Where a run saves each sign-in: in the folder that Playwright empties
+ * before each run. A run starts on a new database (`test-database.ts`), so a
+ * sign-in of an older run opens nothing: each run signs in again.
+ */
+export const stateDir = path.join(resultsDir, "state");
 
 /**
  * The browser state of a person who is signed out. The flows start signed
@@ -178,11 +182,6 @@ export function appOf(name: AppName, width: number = APPS[name].width) {
     home: app.home,
     /** The signed-in browser state the `session` project saves. */
     statePath: path.join(stateDir, `${name}.json`),
-    /**
-     * How old the saved state can be: half the life of a session. An older
-     * session can end in the middle of a run, and each test after it fails.
-     */
-    stateMaxAgeMs: (app.sessionHours * 60 * 60 * 1000) / 2,
     /** Where `next build` writes the app. */
     buildDir: path.join(repoRoot, "apps", name, ".next"),
     /** Everything the server printed, the emails of the console sender among it. */

@@ -3,12 +3,9 @@ import { randomBytes } from "node:crypto";
 import {
   appendFileSync,
   chmodSync,
-  cpSync,
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
-  rmSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -17,12 +14,10 @@ import postgres from "postgres";
 
 // Plain node runs this file (`run.ts`): the import names the full file.
 import {
-  baseStateDir,
   checkoutKey,
   checkoutKeyOf,
   repoRoot,
   sharedOutputDir,
-  stateDir,
 } from "./apps.ts";
 
 /**
@@ -33,21 +28,20 @@ import {
  * of each step pays one round trip to it. Measured on one repo: 188 ms for a
  * statement there and 0.1 ms here.
  *
- * - The data folder is beside the saved sessions, in the main checkout: one
- *   server for each checkout of the repo. `initdb` makes it on the first run
- *   and refuses a folder that holds files (PostgreSQL docs, "Creating a
- *   Database Cluster"). To start from an empty database, delete
- *   `packages/e2e/.output/postgres` of the main checkout and
- *   `packages/e2e/.output/state`.
- * - Each worktree has its own database on that server, and its own saved
- *   sessions. Two builders work in two worktrees at the same time, each on
- *   a schema of its own: with one database, the schema push of one run
- *   removed the tables of the other, or had a question and wrote nothing.
- *   The first run of a worktree copies the database of the main checkout
- *   (`CREATE DATABASE ... TEMPLATE`: PostgreSQL docs, "Template Databases")
- *   and its sessions, so it signs in no person again. The copy needs a
- *   source with no connection: one run is active at a time. A run removes
- *   the database and the sessions of a worktree that git knows no more.
+ * - Each run starts on a new database: the run removes the database of the
+ *   run before it (`DROP DATABASE`), makes an empty one (`CREATE DATABASE`)
+ *   and writes the start data (`START_DATA`). So no test meets a row of an
+ *   older run, and a test that passes needs only what it makes and what the
+ *   start data holds. Measured on one repo: the start data takes 8.7 s on
+ *   an empty database and 9.3 s on a database that holds it, so a kept
+ *   database saves no time.
+ * - The data folder is in the main checkout: one server for each checkout of
+ *   the repo. `initdb` makes it on the first run and refuses a folder that
+ *   holds files (PostgreSQL docs, "Creating a Database Cluster").
+ * - Each worktree has its own database on that server. Two builders work in
+ *   two worktrees, each on a schema of its own, and a person can read the
+ *   database of the last run of a checkout. A run removes the database of a
+ *   worktree that git knows no more.
  * - The server listens on the loopback address only, on a port that no
  *   other server uses, and makes no socket file. Each connection gives the
  *   password of the data folder (`--auth=scram-sha-256`: the docs say not to
@@ -166,55 +160,40 @@ function worktreeKeys(): Set<string> {
 }
 
 /**
- * Makes the database of this checkout when the server has none. A worktree
- * gets a copy of the database of the main checkout and of its sessions. The
- * database and the sessions of a worktree that is gone are removed.
+ * Makes the empty database of this run. The database of the run before it
+ * goes first, with each connection that a person left open on it
+ * (PostgreSQL docs, `DROP DATABASE`, `FORCE`). The database of a worktree
+ * that is gone is removed too.
  */
 async function makeDatabase(): Promise<void> {
   const sql = postgres(urlOf("postgres"), { max: 1, onnotice: () => {} });
   try {
     const rows = await sql<{ name: string }[]>`
       select datname as name from pg_database`;
-    const names = rows.map((row) => row.name);
-    if (!names.includes(BASE)) await sql.unsafe(`create database ${BASE}`);
-
     const live = worktreeKeys();
-    for (const name of names) {
+    for (const { name } of rows) {
       if (!name.startsWith(`${BASE}_`)) continue;
-      const key = name.slice(BASE.length + 1);
-      if (live.has(key)) continue;
-      await sql.unsafe(`drop database if exists ${quoted(name)}`);
-      rmSync(path.join(baseStateDir, key), { recursive: true, force: true });
+      if (live.has(name.slice(BASE.length + 1))) continue;
+      await sql.unsafe(`drop database if exists ${quoted(name)} with (force)`);
     }
-
-    if (NAME === BASE || names.includes(NAME)) return;
-    await sql.unsafe(`create database ${quoted(NAME)} template ${BASE}`);
-    // The sessions of the copy are the sessions of its source. The files keep
-    // their age: a session is used for half of its life only.
-    rmSync(stateDir, { recursive: true, force: true });
-    mkdirSync(stateDir, { recursive: true });
-    if (!existsSync(baseStateDir)) return;
-    for (const file of readdirSync(baseStateDir)) {
-      if (!file.endsWith(".json")) continue;
-      cpSync(path.join(baseStateDir, file), path.join(stateDir, file), {
-        preserveTimestamps: true,
-      });
-    }
+    await sql.unsafe(`drop database if exists ${quoted(NAME)} with (force)`);
+    await sql.unsafe(`create database ${quoted(NAME)}`);
   } finally {
     await sql.end();
   }
 }
 
 /**
- * What each flow finds on file, in the order of the commands. Each command
- * changes nothing on its second run.
+ * What each flow finds on file, in the order of the commands. A run writes
+ * it one time, on its empty database.
  *
  * - `db:push`: the schema of this checkout.
  *
  * The repo adds one row for each seed command: the account that the session
- * setup signs in as, and each row that a screen reads and no flow makes (a
- * setting, a rate, a bank account). A flow that fails on an empty database
- * and passes on the remote one names such a row.
+ * setup signs in as, each row that a screen reads and no flow makes (a
+ * setting, a rate, a bank account), and each person that more than one flow
+ * uses or that a flow signs in and cannot make. A flow that fails on an
+ * empty database and passes on the remote one names such a row.
  */
 const START_DATA: readonly (readonly [workspace: string, script: string])[] = [
   ["{{SCOPE}}/db", "db:push"],
@@ -236,90 +215,12 @@ function buildForStartData(): void {
 }
 
 /**
- * What `drizzle-kit push` prints when it has a question and no terminal: is
- * a table (or a column) new, or the new name of one that the database has?
- * It then writes nothing and ends with code 0, so the exit code proves
- * nothing.
+ * What `drizzle-kit push` prints when it has a question and no terminal. It
+ * then writes nothing and ends with code 0, so the exit code proves nothing.
+ * It asks when the database holds a table that the checkout does not know:
+ * an empty database gives it no question.
  */
 const PUSH_ASKED = "Interactive prompts require a TTY";
-
-/** True when the output of a `db:push` shows that the schema was not written. */
-export function pushAsked(output: string): boolean {
-  return output.includes(PUSH_ASKED);
-}
-
-/** What the newest migration snapshot of this checkout holds. */
-function schemaOfCheckout(): {
-  tables: Map<string, Set<string>>;
-  enums: Set<string>;
-} {
-  const drizzleDir = path.join(repoRoot, "packages", "db", "drizzle", "meta");
-  const journal: { entries: { idx: number }[] } = JSON.parse(
-    readFileSync(path.join(drizzleDir, "_journal.json"), "utf8"),
-  );
-  const newest = Math.max(...journal.entries.map((entry) => entry.idx));
-  const snapshot: {
-    tables: Record<string, { columns: Record<string, unknown> }>;
-    enums: Record<string, unknown>;
-  } = JSON.parse(
-    readFileSync(
-      path.join(drizzleDir, `${String(newest).padStart(4, "0")}_snapshot.json`),
-      "utf8",
-    ),
-  );
-  return {
-    tables: new Map(
-      Object.entries(snapshot.tables).map(([name, table]) => [
-        name,
-        new Set(Object.keys(table.columns)),
-      ]),
-    ),
-    enums: new Set(Object.keys(snapshot.enums)),
-  };
-}
-
-/**
- * Removes each table, each column and each enum of `public` that this
- * checkout does not know. The copy of a worktree can hold them: its source
- * had the schema of a different checkout, or main removed a table after the
- * copy. With them gone, a schema push only adds, and has no question. Only
- * for the database of a worktree, which no second checkout uses.
- */
-export async function dropUnknown(url: string): Promise<void> {
-  const { tables, enums } = schemaOfCheckout();
-  const sql = postgres(url, { max: 1, onnotice: () => {} });
-  try {
-    const columns = await sql<{ table: string; column: string }[]>`
-      select table_name as table, column_name as column
-      from information_schema.columns
-      where table_schema = 'public'`;
-    const dropped = new Set<string>();
-    for (const { table, column } of columns) {
-      const known = tables.get(`public.${table}`);
-      if (!known) {
-        if (dropped.has(table)) continue;
-        dropped.add(table);
-        await sql.unsafe(
-          `drop table if exists public.${quoted(table)} cascade`,
-        );
-      } else if (!known.has(column)) {
-        await sql.unsafe(
-          `alter table public.${quoted(table)} drop column if exists ${quoted(column)} cascade`,
-        );
-      }
-    }
-    const types = await sql<{ name: string }[]>`
-      select t.typname as name from pg_type t
-      join pg_namespace n on n.oid = t.typnamespace
-      where n.nspname = 'public' and t.typtype = 'e'`;
-    for (const { name } of types) {
-      if (enums.has(`public.${name}`)) continue;
-      await sql.unsafe(`drop type if exists public.${quoted(name)} cascade`);
-    }
-  } finally {
-    await sql.end();
-  }
-}
 
 /** Runs one command of the start data on `url`, and answers what it printed. */
 function runStartCommand(workspace: string, script: string, url: string) {
@@ -337,41 +238,29 @@ function runStartCommand(workspace: string, script: string, url: string) {
   return run.stdout + run.stderr;
 }
 
-/** Writes the start data on the database `url`. */
-async function writeStartData(url: string): Promise<void> {
+/** Writes the start data on the empty database `url`. */
+function writeStartData(url: string): void {
   buildForStartData();
   for (const [workspace, script] of START_DATA) {
-    let output = runStartCommand(workspace, script, url);
-    if (!pushAsked(output)) continue;
-    // The database of a worktree is its own: remove what the checkout does
-    // not know, and push one more time.
-    if (NAME !== BASE) {
-      await dropUnknown(url);
-      output = runStartCommand(workspace, script, url);
-    }
-    if (pushAsked(output)) {
+    const output = runStartCommand(workspace, script, url);
+    if (output.includes(PUSH_ASKED)) {
       throw new Error(
-        [
-          `${workspace} ${script} did not write the schema of this checkout to the test database ${NAME}.`,
-          "drizzle-kit had a question and no terminal: the database holds a table, a column or an enum that this checkout does not know, and this checkout adds one.",
-          "Fix: when your schema change has no migration yet, run `pnpm --filter <scope>/db db:generate`. When main has a newer migration, run `git pull --rebase origin main` and make your own migration again on top of main. Then run again.",
-          "Do not change a flow for this, and do not empty the test database.",
-        ].join("\n"),
+        `${workspace} ${script} did not write the schema of this checkout to the empty test database ${NAME}: drizzle-kit had a question and no terminal.`,
       );
     }
   }
 }
 
 /**
- * Starts the server and writes the start data. Answers the URL of the
- * database of the run.
+ * Starts the server, makes the new database of the run and writes the start
+ * data. Answers the URL of that database.
  */
 export async function startTestDatabase(): Promise<string> {
   if (!existsSync(path.join(dataDir, "PG_VERSION"))) makeCluster();
   if (!runs()) tool("pg_ctl", ["start", "-w", "-D", dataDir, "-l", serverLog]);
   await makeDatabase();
   const url = urlOf(NAME);
-  await writeStartData(url);
+  writeStartData(url);
   return url;
 }
 

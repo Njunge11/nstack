@@ -4,7 +4,13 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "@playwright/test";
 
-import { appsOfRun, appUnderTest, outputDir, repoRoot } from "./support/apps";
+import {
+  appsOfRun,
+  appUnderTest,
+  outputDir,
+  repoRoot,
+  resultsDir,
+} from "./support/apps";
 
 /**
  * Draws the built app in a headless browser, on the database of the run
@@ -23,10 +29,9 @@ import { appsOfRun, appUnderTest, outputDir, repoRoot } from "./support/apps";
 
 const app = appUnderTest();
 
-// The sessions are in the main checkout, so a new worktree has no output
-// folder yet: the server of the run writes its log there.
+// A new worktree has no output folder yet: the server of the run writes its
+// log there.
 mkdirSync(outputDir, { recursive: true });
-mkdirSync(path.dirname(app.statePath), { recursive: true });
 
 // A cached build goes on top of the last build folder, and the pages that
 // the last server saved there stay: the run empties the folder first.
@@ -37,7 +42,9 @@ const cleanBuild = fileURLToPath(
 const apps = appsOfRun();
 
 export default defineConfig({
-  outputDir: path.join(outputDir, "results"),
+  // Playwright empties this folder before each run: the saved sign-ins of
+  // the last run go with it (`stateDir`).
+  outputDir: resultsDir,
   // The report is the page the developer opens: each flow step with the
   // screen it ended on, and each built screen beside its design.
   reporter: [
