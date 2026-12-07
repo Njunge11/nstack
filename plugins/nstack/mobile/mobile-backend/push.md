@@ -6,8 +6,7 @@ For the `open-feature-pr` skill. It has the stack facts of a push in an Expo app
 - A TDD checklist: each task box and each line of `## The test lines` is `[x]`.
 - A step checklist: the transcript shows the output of each `## Done` item.
 - The file `docs/<project>/handoffs/NN-<slug>.md` exists. Its `## Review` section has the verdict of `mobile-review` and the `Fix:` line.
-- The Status of the checklist in `docs/<project>/tracker.md` is `Done`.
-- Each `## Done` item is `[x]` and committed, also the item of the commit on `main` and the item of the CI run: no later push carries a tick. The push and its CI run are the proof of these two items, in this transcript.
+- A TDD checklist: each `## Done` item that the transcript proves is `[x]` and committed. The item of the tracker Status, the item of the commit on `main` and the item of the CI run are open, and the Status of the checklist in `docs/<project>/tracker.md` is `In progress`: the build closes them after the CI run shows `success`.
 
 ## The hook and the CI run
 The hook of a push runs the backend tests: `bunx turbo run test`. It runs no flow. The CI runs `bunx turbo run typecheck lint test flows --affected`. Start no deploy: the developer starts the deploy.
