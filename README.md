@@ -8,8 +8,8 @@ nstack is a Claude Code plugin that turns a spec into tested, reviewed pull requ
 
 The skills are in three folders of the plugin. Each skill loads with `/nstack:<skill>`, from each folder.
 
-- `web/`: the skills for the Next.js + tRPC + Drizzle stack, and the pipeline from a spec to a PR. The five pipeline skills (`implementation-planner`, `implement-backend`, `implement-frontend`, `implement-steps`, `open-feature-pr`) work for the two stacks: each one finds the stack of the project (`next` or `expo` in the dependencies of `package.json`) and reads only the steps of that stack, `web.md` or `mobile.md` in its folder.
-- `mobile/`: the skills for an Expo app with a Hono, Effect and Drizzle backend on Cloudflare Workers.
+- `web/`: the skills for the Next.js + tRPC + Drizzle stack, and the three general skills of the pipeline: `implementation-planner`, `implement-steps` and `open-feature-pr`. A general skill names no stack. `CLAUDE.md` in the root of a repo has one line, `Build skills: <backend build skill>, <frontend build skill>`, and a general skill gets each stack fact from those two skills. A web repo has `Build skills: implement-backend, implement-frontend.`
+- `mobile/`: the six skills for an Expo app with a Hono, Effect and Drizzle backend on Cloudflare Workers. A mobile repo has `Build skills: mobile-backend, mobile-ui.`
 - `skills/`: the tools that build nstack itself (`skill-audit`, `eval-standards`).
 
 ## nstack is opinionated
@@ -107,7 +107,7 @@ Example: your spec is `docs/growth/spec.md`.
 2. **Build.** Copy one checklist's `/goal` command from the tracker and run it. The command starts the right lane — `implement-backend`, `implement-frontend`, or `implement-steps` — and keeps it working until every Done item is proven in the transcript. The lane runs in the `/goal` session itself: it loads its standards, builds test-first, and runs an independent, read-only review in a subagent that reports a per-item verdict. The session fixes every `fail` line, then pushes the branch once and opens the PR. A slice with a Backend and a Frontend section builds both in the same session and opens one PR.
 3. **Merge.** Read the PR and the review verdict, then merge.
 
-In an Expo project the same three commands apply, with these differences: no scaffold step, the lanes use the mobile skills, the review is `mobile-review`, and each checklist ends with a push to `main` in the place of a PR.
+In an Expo project the same commands apply, with these differences: no scaffold step, the commands of the tracker name `mobile-backend` and `mobile-ui`, the review is `mobile-review`, and each checklist ends with a push to `main` in the place of a PR. The build of a mobile checklist runs the backend tests only: no flow, no emulator and no build of the app. The developer checks each screen on a phone, with the steps of `## Manual verification`.
 
 You can also invoke any skill directly with `/nstack:<skill>` — for example `/nstack:frontend-standards` loads the frontend rules while you work by hand. Skills also load automatically when your task matches their descriptions.
 
