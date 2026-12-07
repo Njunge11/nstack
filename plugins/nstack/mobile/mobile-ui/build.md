@@ -58,7 +58,7 @@ The context is the budget. A build that fills it compacts, and a compacted build
 The task list never changes: tick an item, never add, remove or reword one. Do these steps for each `F<n>` task, in order.
 1. **Build.** Build the behavior that the task states, from the source file and the picture of its screen. Build no more than the task. Write no test here.
 2. **Check.** Run `bunx tsc --noEmit` and `bunx expo lint`. Correct each finding in the code.
-3. **Commit, then tick the task.** One commit for each task. Never two tasks in one commit. The hook of a commit runs the lint and the type check. A hook that fails names the fault: correct the fault, then run the same git command again. Never skip a hook: no `--no-verify`, no `LEFTHOOK=0`. Then take the next task.
+3. **Commit, then tick the task.** One commit for each task. Never two tasks in one commit. The first line of the message has a maximum of 100 characters, and its subject starts with a lower-case word: the hook refuses `feat(todos): GET /todos lists the todos`. The hook of a commit runs the lint and the type check. A hook that fails names the fault: correct the fault, then run the same git command again. Never skip a hook: no `--no-verify`, no `LEFTHOOK=0`. Then take the next task.
 ```sh
 # ❌ no type, and an attribution line
 git commit -m "Added the due date" -m "Co-Authored-By: Claude"

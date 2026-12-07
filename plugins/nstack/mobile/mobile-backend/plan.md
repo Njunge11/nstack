@@ -21,7 +21,7 @@ The builder builds it with the `mobile-backend` skill, one task at a time.
 - Copy the wording of the spec word for word. Invent no label and no text.
 - A task is one behavior that a client of the route can observe, with the expected values of the spec. A task is never a test file: the builder writes the tests of a task inside that task, in the commit of that task.
 - Each error that the spec states is a behavior: it gets its own task.
-- `## The test lines` has one line for each backend test. Each behavior gets these lines, and no others: one for the happy path, one for each error that the entry point can return, one for each guardrail. The guardrails of a route are: an input that fails the check, a row of a different owner, a page size above the maximum, a repeated write.
+- `## The test lines` has one line for each backend test. Each behavior gets these lines, and no others: one for the happy path, one for each error that the entry point can return, one for each guardrail. The guardrails of a route are: a request with no session, an input that fails the check, a row of a different owner, a page size above the maximum, a repeated write.
 - A test line states one behavior: the action and the expected result, with the expected text of the spec. It starts with `Backend test:`.
 - Nothing of the chat agent gets a test line: no tool, no prompt, no chat message.
 - The checklist has no `Flow:` line: the build of a checklist runs no flow, no emulator and no build of the app.

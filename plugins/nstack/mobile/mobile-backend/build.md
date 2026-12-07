@@ -59,7 +59,7 @@ The task list never changes: tick an item, never add, remove or reword one. Do t
 2. **Self-check.** Check the test against each item of the `## Review checklist` of `mobile-tests`. Correct the test for each item that is true.
 3. **Green.** Change the code until `bunx vitest run` exits with 0. A red test is corrected in the code, never in the test. The one exception is a test that contradicts the spec.
 4. **Repeat** the steps 1 to 3 for each other test line of this task. Tick each line when its test passes.
-5. **Commit.** One commit for each task. Never two tasks in one commit. The hook of a commit runs the lint and the type check. A hook that fails names the fault: correct the fault, then run the same git command again. Never skip a hook: no `--no-verify`, no `LEFTHOOK=0`.
+5. **Commit.** One commit for each task. Never two tasks in one commit. The first line of the message has a maximum of 100 characters, and its subject starts with a lower-case word: the hook refuses `feat(todos): GET /todos lists the todos`. The hook of a commit runs the lint and the type check. A hook that fails names the fault: correct the fault, then run the same git command again. Never skip a hook: no `--no-verify`, no `LEFTHOOK=0`.
 6. **Tick the task.** Then take the next task.
 ```sh
 # ❌ no type, and an attribution line

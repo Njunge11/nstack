@@ -66,6 +66,7 @@ mobile-agent     src/chat/  src/server/index.ts  src/features/<feature>/api/<fea
 mobile-tests     src/features/<feature>/api/  src/features/<feature>/e2e/  test/  .maestro/  vitest.config.mts
 mobile-ci        .github/  turbo.json  lefthook.yml  commitlint.config.js  package.json  test/ci-app.ts  test/ci-emulator.ts  test/ci-flows.ts  test/ci-memory.ts  test/ci-store.ts
 ```
+- Two paths count only with a condition. `src/server/index.ts` counts for `mobile-agent` only when that file has the class `ChatAgent`. `package.json` counts for `mobile-ci` only when the diff changes its `scripts` or its `packageManager` field: a new package does not count.
 - Record `applies` or `does not apply` for each of the five mobile skills. The first line of the verdict has the five records.
 - Load each mobile skill that applies with the Skill tool: `nstack:mobile-backend` for `mobile-backend`. Its list is your rubric.
 - Never load a mobile skill that does not apply.
@@ -105,7 +106,7 @@ ls src/features/todos/design/*.png
 find .e2e -path '*/takeScreenshot/Todos.png' | sort | tail -1
 ```
 - The `find` command prints the screenshot of the newest run: the name of a `<run>` folder is the time of the run.
-- A picture with no screenshot is not a fault: the build of a checklist runs no flow, and the developer compares the screen with the picture on a phone. Its line in the verdict is `<Screen> — no screenshot: the check of the developer`.
+- A picture with no screenshot is not a fault: the build of a checklist runs no flow, and the developer compares the screen with the picture on a phone. Its line in the verdict is `<Screen> — no screenshot: the check of the developer`, and the count line has the number of such screens: `designs: 5 screens, 5 with no screenshot, 0 faults`.
 - A feature with no picture has no screen with a design: the count line is `designs: 0 screens, 0 faults`.
 - Open the picture and the screenshot with the Read tool, the two in one step, as a pair. Then give your own verdict. Never use a verdict of the builder.
 - A difference that a person can see is a fault. It is not a pixel check: never measure the two images, and never compare their files. Part 1 of `mobile-ui` says what a difference is and which controls keep their native look.

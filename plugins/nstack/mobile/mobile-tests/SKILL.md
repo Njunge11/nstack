@@ -70,6 +70,7 @@ Each behavior of the spec gets these tests, and no others:
 3. **The guardrails.** One test for each request that the app must refuse: from a person who is not signed in, from a person who does not own the record, for an action that a rule of the spec forbids. The test asserts the refusal, and that the stored state is the same as before the request.
 
 The guardrails of a route. Each one that the route has gets one test:
+- A request with no session: the answer is 401, and nothing is stored.
 - An input that fails the check: the answer is 400, and nothing is stored.
 - A row of a different owner: the answer is 404, and the row is the same as before.
 - A page size above the maximum: the answer has the maximum number of rows.
@@ -475,7 +476,7 @@ Reject the test if an item is true.
 16. It is a second test of one behavior at another layer, or it exists to raise coverage.
 17. An error that the entry point can return has no test, or a request that the app must refuse has no test.
 18. A guardrail test does not assert that the stored state is the same as before the request.
-19. A route has no test for one of its guardrails: an input that fails the check, a row of a different owner, a page size above the maximum, a repeated write.
+19. A route has no test for one of its guardrails: a request with no session, an input that fails the check, a row of a different owner, a page size above the maximum, a repeated write.
 20. It is a test of the agent: of `src/chat/`, of a tool, or of something that needs a model. Or a flow sends a chat message.
 21. A flow does not start with `launchApp` and `clearState: true`, or `stopApp` is not the first step of its `onFlowStart`, or it has no user of its own, or its data does not go in through a route.
 22. A flow finds an element that has a text by its `id`.
