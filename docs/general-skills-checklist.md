@@ -1,0 +1,58 @@
+# General skills checklist
+
+Work the steps in order. One step at a time. Tick a box only when its proof is in the transcript.
+
+## The target
+
+- **General skills** are one text for each stack: `implementation-planner`, `implement-steps`, `open-feature-pr`. Their text names no stack and no skill of a stack. They have no file for a stack.
+- **Web** builds with the web skills only.
+- **Mobile** builds with the six mobile skills only. A mobile command names no web skill.
+
+## The fault
+
+Release 2.7.0 put a switch into five skills: "Find the stack", a `web.md` and a `mobile.md`. This put mobile text into the general skills and into two web build skills (`implement-backend`, `implement-frontend`).
+
+## Step 1: Remove the switch
+
+- [x] `implement-backend` and `implement-frontend` are one web `SKILL.md` each, as before 2.7.0. Their `web.md` and `mobile.md` are removed.
+- [x] `implementation-planner`, `implement-steps` and `open-feature-pr` have no "Find the stack" part, no `web.md` and no `mobile.md`.
+
+## Step 2: Make the three general skills agnostic
+
+- [ ] List each name of a stack in the three texts: a skill, a command, a tool, a folder. The list is in this file, under "The stack names".
+- [ ] For each name of the list, write where the general skill gets it from: the checklist, the `CLAUDE.md` of the repo, or a skill of the stack. One line for each name.
+- [ ] `implementation-planner`: one text with no name of the list.
+- [ ] `implement-steps`: one text with no name of the list.
+- [ ] `open-feature-pr`: one text with no name of the list.
+- [ ] Each web skill and each mobile skill that gives a stack part to a general skill has that part.
+
+## Step 3: The build of a mobile checklist is in the mobile skills
+
+- [ ] `mobile-backend` has the build steps of the `## Backend` section of a checklist.
+- [ ] `mobile-ui` has the build steps of the `## Frontend + Integration` section of a checklist.
+- [ ] The planner writes a mobile command that names `mobile-backend` and `mobile-ui`, and no web skill.
+- [ ] The build of a mobile checklist has no flow, no emulator and no build of the app: the planner writes no `Flow:` line, and no build step runs `bun test/e2e-build.ts` or `bun test/e2e.ts`. The flows of `mobile-tests` are written and run only when the developer asks. Reason: a 16 GB machine cannot carry the emulator and the Gradle build during a build session.
+
+## Step 4: Prove it
+
+No evals. The proof is a new session with a real task, as in `mobile-skills-validation.md`.
+
+- [ ] Web: the planner writes the same tracker and checklist for the web test spec as before 2.7.0.
+- [ ] Web: `implement-backend`, `implement-frontend`, `implement-steps` and `open-feature-pr` each start the same work on the web test project as before 2.7.0.
+- [ ] Mobile: the planner writes a tracker and a checklist for the mobile test spec. Each command names only mobile skills and general skills.
+- [ ] Mobile: `mobile-backend` and `mobile-ui`, each with the path of a checklist, start the build steps.
+- [ ] No text of a general skill has a name of the list of step 2: a search proves it.
+
+## Step 5: Release
+
+- [ ] `README.md`, `docs/spec-driven-workflow.md` and `docs/mobile-checklist.md` say what the skills now do.
+- [ ] One commit for each step above. Then the version commit, the push, and the update of the installed plugin.
+
+## Step 6: The first mobile project
+
+- [ ] The checklist and the tracker that 2.7.0 wrote are deleted.
+- [ ] The developer starts a new session. The planner runs in that session.
+
+## The stack names
+
+Not listed yet: step 2 writes this list.
