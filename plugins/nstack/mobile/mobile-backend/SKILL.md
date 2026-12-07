@@ -1,9 +1,14 @@
 ---
 name: mobile-backend
-description: How backend code is written in a Cloudflare Worker with Hono, Effect and Drizzle, in the same package as an Expo app. The only way. It gives the router, the service, the repository, how the repository uses the database, the tables and their migrations, a list with search, filters and pages, the owner of each row, a write that is safe to repeat, sign-in on the server with Better Auth, how errors are handled, and what the code must not have. Use it before backend code of such a Worker is written, changed or reviewed - an API route or an endpoint, a service, a query, a table, a column, an index, a migration, a search, a filter, a pagination, or the session of a request. It is not for the screens of the app.
+description: How backend code is written in a Cloudflare Worker with Hono, Effect and Drizzle, in the same package as an Expo app. The only way. It gives the router, the service, the repository, how the repository uses the database, the tables and their migrations, a list with search, filters and pages, the owner of each row, a write that is safe to repeat, sign-in on the server with Better Auth, how errors are handled, and what the code must not have. Use it before backend code of such a Worker is written, changed or reviewed - an API route or an endpoint, a service, a query, a table, a column, an index, a migration, a search, a filter, a pagination, or the session of a request. It is not for the screens of the app. Use it also to build the `## Backend` section of an implementation checklist: its argument is the path of the checklist.
 ---
 
 # Backend
+**Argument:** `$ARGUMENTS`
+- The argument is `plan` or `push`: a general skill invoked this skill for the stack facts of the repo. Read `${CLAUDE_SKILL_DIR}/<argument>.md` in full with the Read tool, in one call. Then continue the work of the skill that invoked this one. Do no other part of this skill.
+- The argument is the path of a checklist: build its `## Backend` section. Read `${CLAUDE_SKILL_DIR}/build.md` in full with the Read tool, in one call, and follow it.
+- No argument: the parts below are the rules of the code.
+
 HTTP is Hono, never `HttpApi`. The database is Drizzle, never `Model.Class` and never an `effect/sql` query.
 
 ## The shared files, before other work

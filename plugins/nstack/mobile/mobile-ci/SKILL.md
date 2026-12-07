@@ -293,6 +293,7 @@ plutil -extract ProcessType raw "$(cat ~/actions-runner-$(basename -s .git "$(gi
         run: bun test/ci-emulator.ts stop
 ```
 - On the Mac, a job starts its build and its emulator only when the memory pressure is normal: the gate. On a Mac in use, the memory pressure is 2 for a short time, some times in one hour: the gate waits a maximum of 3 minutes for a normal value. A watch stops the build and the emulator when the memory pressure becomes critical. The `Standard` service gives back processor time. It gives back no memory: an emulator, a Gradle build and the work of the developer together filled the memory of a 16 GB Mac, and the Mac restarted. `test/ci-flows.ts` runs each step of the task `flows` through the gate and under the watch. Never start `bun test/ci-emulator.ts start`, `bun test/ci-app.ts` or `bun test/e2e-build.ts` in a workflow without `bun test/ci-memory.ts` before it.
+- A project with no flow has nothing to run: the task `flows` exits with 0 before the emulator and the build.
 ```ts
 // test/ci-flows.ts
 const steps = [

@@ -20,7 +20,7 @@ The review is the last step before the push. It finds what the lint and the type
 - **Screenshot**: the image of the built screen. The design check of `mobile-ui` saves it at one path, and the builder ran that check: `.e2e/<run>/<flow>/takeScreenshot/<Screen>.png`. It has the name of its picture.
 - **Feature checklist**: the file with the tasks of the feature. Its path is the argument of this skill: `$ARGUMENTS`. When no path is between the two marks, the review has no feature checklist: never search for one.
 - **Test line**: a list line of the feature checklist under a heading that has the word `test`. It states one behavior.
-- **Fault**: a place in the diff that an item rejects, a screen that does not look like its picture, a picture with no screenshot, a test line with no test, or a command of the check that does not exit with 0.
+- **Fault**: a place in the diff that an item rejects, a screen that does not look like its picture, a test line with no test, or a command of the check that does not exit with 0.
 - **Verdict**: the answer of the review. Part 7 has its format.
 
 ## The reviewer
@@ -81,7 +81,7 @@ actionlint
 ```
 - A command that does not exit with 0 is a fault. Its line in the verdict has the command and the first error of its output.
 - An item of a list that names the check gets its result from this run.
-- Run no flow. Start no emulator and no build: never `bun test/e2e.ts`, `bun test/e2e-build.ts`, `maestro` or `bunx expo run:android`. The builder ran the flows, and the screenshots are on the disk.
+- Run no flow. Start no emulator and no build: never `bun test/e2e.ts`, `bun test/e2e-build.ts`, `maestro` or `bunx expo run:android`. A screenshot is on the disk only when the developer asked for the flows.
 
 ## 4. The lists
 For each mobile skill that applies, check each item of its list against the changed files, in the order of the list. Open the files and read the code: a search for a word is not a check of an item. Record `pass` or `fault` for each item.
@@ -105,7 +105,7 @@ ls src/features/todos/design/*.png
 find .e2e -path '*/takeScreenshot/Todos.png' | sort | tail -1
 ```
 - The `find` command prints the screenshot of the newest run: the name of a `<run>` folder is the time of the run.
-- A picture with no screenshot is a fault: the `find` command prints nothing.
+- A picture with no screenshot is not a fault: the build of a checklist runs no flow, and the developer compares the screen with the picture on a phone. Its line in the verdict is `<Screen> — no screenshot: the check of the developer`.
 - A feature with no picture has no screen with a design: the count line is `designs: 0 screens, 0 faults`.
 - Open the picture and the screenshot with the Read tool, the two in one step, as a pair. Then give your own verdict. Never use a verdict of the builder.
 - A difference that a person can see is a fault. It is not a pixel check: never measure the two images, and never compare their files. Part 1 of `mobile-ui` says what a difference is and which controls keep their native look.
@@ -166,5 +166,4 @@ Each line is the message for the verdict. Write it with the real name in the pla
 - A command of the check cannot start. Its fault line is: `<command> — did not start: <the first line of its error>. Install it (for bunx: "bun install". For actionlint: "brew install actionlint"), then start the review again.`
 - The path of the feature checklist names no file. The count line is: `test lines: the file <path> does not exist. Give the path of the feature checklist as the argument, then start the review again.`
 - The review has no feature checklist. The count line is: `test lines: no feature checklist`. This is not a fault.
-- A picture has no screenshot. Its fault line is: `<Screen> — src/features/<feature>/design/<Screen>.png — no screenshot is saved. Add "takeScreenshot: <Screen>" to the flow that opens the screen, run that flow with "bun test/e2e.ts <flow file>", then start the review again.`
 - The hook refuses a command. Add this line before the last line of the verdict: `refused: <command>. The hook permits only the read commands and the check. Do nothing: the verdict is complete without this command.`

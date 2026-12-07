@@ -1,9 +1,14 @@
 ---
 name: mobile-ui
-description: How the UI of an Expo app is written with Expo Router, TanStack Query, TanStack Form, Expo UI and the Hono client. The only way. It gives how a screen is built from its design, the form, the list in pages, the search and the filters, the tabs, the drawer and the sheets, the chat screen, the queries and the mutations of TanStack Query, the four states of a screen, the sign-in button, and where each error shows. Use it before a screen, a form, a list, a search, a tab, a sheet, a navigation route, a data fetch or an error message of such an app is written, changed or reviewed, and when the developer gives the link of a design. It is not for the code of the Worker.
+description: How the UI of an Expo app is written with Expo Router, TanStack Query, TanStack Form, Expo UI and the Hono client. The only way. It gives how a screen is built from its design, the form, the list in pages, the search and the filters, the tabs, the drawer and the sheets, the chat screen, the queries and the mutations of TanStack Query, the four states of a screen, the sign-in button, and where each error shows. Use it before a screen, a form, a list, a search, a tab, a sheet, a navigation route, a data fetch or an error message of such an app is written, changed or reviewed, and when the developer gives the link of a design. It is not for the code of the Worker. Use it also to build the `## Frontend + Integration` section of an implementation checklist: its argument is the path of the checklist.
 ---
 
 # Mobile UI
+
+**Argument:** `$ARGUMENTS`
+- The argument is `plan`: a general skill invoked this skill for the stack facts of the repo. Read `${CLAUDE_SKILL_DIR}/plan.md` in full with the Read tool, in one call. Then continue the work of the skill that invoked this one. Do no other part of this skill.
+- The argument is the path of a checklist: build its `## Frontend + Integration` section. Read `${CLAUDE_SKILL_DIR}/build.md` in full with the Read tool, in one call, and follow it.
+- No argument: the parts below are the rules of the code.
 
 ## The shared files, before other work
 
@@ -120,6 +125,7 @@ row: { padding: 16, borderBottomWidth: 1, borderBottomColor: "#c6c6c8" },
 row: { padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
 ```
 
+- The build of a checklist runs no flow, no emulator and no build of the app: build the screen from the picture and the source file, and the developer compares the screen with the picture on a phone. The check below is only for a project whose developer asked for the flows.
 - The check: take a screenshot of the built screen on the emulator, with `takeScreenshot` in a Maestro flow after the step that opens the screen. The name of the screenshot is the name of the picture: `Todos` for `Todos.png`. Compare the screenshot with the picture. Correct each difference. Repeat until no difference is left.
 - Each run of the flows saves the screenshot at one path: `.e2e/<run>/<flow>/takeScreenshot/<Screen>.png`. `.e2e` is `testOutputDir` of `.maestro/config.yaml`, a shared file of the skill `mobile-tests`. `<run>` is the folder of one run: its name is the time of the run. `<flow>` is the name of the flow file. Never move a screenshot: the review opens the screenshot of the newest run at this path. `.gitignore` has `.e2e/`.
 - The check is not a pixel check. Look for a difference that a person can see: a text, an element, an order, a spacing, a color. A native control (a header, a tab bar, a picker) keeps its native look.
