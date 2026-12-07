@@ -23,12 +23,13 @@ src/db/auth-schema.ts    the tables of Better Auth
 ```
 Do these steps in the root of the project, before other work.
 1. Copy each shared file. The command copies each shared file over an old version of the project.
-2. Install the packages of the shared files.
+2. Install the packages of the shared files. A project with no Worker gets the packages of the Worker first: the second line of the command installs them only when `drizzle-orm` is not installed. Each package is its latest stable version. Only `drizzle-orm` is its release candidate (`@rc`): `src/server/Db.ts` uses `drizzle-orm/effect-postgres`, and the stable version does not have it.
 3. Give the lint rules to `eslint.config.js`: the last entry of its `defineConfig` list is `...require("./eslint.worker.js")`. `bunx expo lint` makes `eslint.config.js` when the project has none.
 4. Wire the Worker entry, `src/server/index.ts`: `withAuth` is the first middleware, then the route of Better Auth, then `withSession`, then `withRuntime`, then the router of each feature. Part 7 has the tables of Better Auth, and part 10 has its Worker settings.
 5. Add the local files of Wrangler to `.gitignore`: `.dev.vars` has the local secrets, and `.wrangler/` has the local state.
 ```sh
 rsync -rc "${CLAUDE_SKILL_DIR}/assets/" .
+[ -d node_modules/drizzle-orm ] || { bun add hono @hono/standard-validator effect @effect/sql-pg drizzle-orm@rc && bun add -d wrangler; }
 bun add better-auth @better-auth/expo @better-auth/drizzle-adapter pg && bun add -d @types/pg eslint-plugin-sonarjs "drizzle-kit@$(node -p "require('./node_modules/drizzle-orm/package.json').version")" && bunx expo install "eslint@^9.0.0" eslint-config-expo -- --dev
 [ -f eslint.config.js ] || bunx expo lint || true
 grep -q eslint.worker eslint.config.js || perl -0pi -e 's/,?\s*\]\);?\s*$/,\n  ...require(".\/eslint.worker.js")\n])\n/' eslint.config.js
