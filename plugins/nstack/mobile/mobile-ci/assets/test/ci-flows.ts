@@ -1,12 +1,13 @@
 import { spawnSync } from "node:child_process"
-import { rmSync } from "node:fs"
-import { Glob } from "bun"
+import { existsSync, readdirSync, rmSync } from "node:fs"
 
 // The task `flows` of the CI: `bun test/ci-flows.ts`. Each step starts only when the memory pressure is normal,
 // and runs under the watch. The emulator of the CI is stopped at the end, also after a step that failed.
 // The output of the last run of the flows: a job keeps only the output of its own run.
 // A project with no flow has nothing to run: the task starts no emulator and no build.
-if ([...new Glob("src/features/*/e2e/*.yaml").scanSync(".")].length === 0) {
+const isFlow = (file: string) => file.endsWith(".yaml")
+const hasFlow = (feature: string) => existsSync(`src/features/${feature}/e2e`) && readdirSync(`src/features/${feature}/e2e`).some(isFlow)
+if (!existsSync("src/features") || !readdirSync("src/features").some(hasFlow)) {
   console.log("This project has no flow: no file matches src/features/*/e2e/*.yaml. The task flows starts no emulator and no build.")
   process.exit(0)
 }
