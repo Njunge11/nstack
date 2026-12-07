@@ -63,25 +63,25 @@ In each command, `<backend build skill>` and `<frontend build skill>` are the tw
 For a TDD implementation checklist with both a `## Backend` and a `## Frontend + Integration` section:
 
 ```
-/goal the <backend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md for its Backend section, then the <frontend build skill> skill was run on the same checklist for its Frontend + Integration section, and every item in its Done section is shown satisfied in the transcript. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict.
+/goal the <backend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md for its Backend section, then the <frontend build skill> skill was run on the same checklist for its Frontend + Integration section, and every item in its Done section is shown satisfied in the transcript. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
 ```
 
 For a TDD implementation checklist with only a `## Backend` section:
 
 ```
-/goal the <backend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md and every item in its Done section is shown satisfied in the transcript. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict.
+/goal the <backend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md and every item in its Done section is shown satisfied in the transcript. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
 ```
 
 For a TDD implementation checklist with only a `## Frontend + Integration` section:
 
 ```
-/goal the <frontend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md and every item in its Done section is shown satisfied in the transcript. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict.
+/goal the <frontend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md and every item in its Done section is shown satisfied in the transcript. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
 ```
 
 For a step implementation checklist:
 
 ```
-/goal the implement-steps skill was run on docs/<project>/checklists/NN-<slug>.md and every step and every Done item in it is shown satisfied in the transcript; for each Done item the pasted proof is the command, its final summary output, and its exit status — full output is not required. The review verdict is the last review run's verdict.
+/goal the implement-steps skill was run on docs/<project>/checklists/NN-<slug>.md and every step and every Done item in it is shown satisfied in the transcript; for each Done item the pasted proof is the command, its final summary output, and its exit status — full output is not required. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
 ```
 
 ### Step 5: Check your output
