@@ -462,6 +462,30 @@ export const authClient = createAuthClient({
     }
 ```
 
+- The session guards the routes in the root layout. `authClient.useSession()` gives the session. Each `Stack.Screen` of a person with a session is inside `Stack.Protected` with `guard={!!session}`. The sign-in screen is the route `src/app/sign-in.tsx`, inside `Stack.Protected` with `guard={!session}`. No screen checks the session, and no screen redirects a person: the guard does it.
+- The splash screen stays until the session is known: no person with a session sees the sign-in screen for a moment.
+```tsx
+// src/app/_layout.tsx
+import { SplashScreen, Stack } from "expo-router"
+SplashScreen.preventAutoHideAsync()
+// ... in the root layout
+  const { data: session, isPending } = authClient.useSession()
+  useEffect(() => {
+    if (!isPending) {
+      SplashScreen.hide()
+    }
+  }, [isPending])
+// ...
+      <Stack>
+        <Stack.Protected guard={!!session}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        </Stack.Protected>
+      </Stack>
+```
+
 ## Review checklist
 `bunx expo lint` cannot hold these rules. Check them by hand. Reject the change if an item is true.
 1. A value of the design that is a token is written as a number in a screen.
