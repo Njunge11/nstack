@@ -19,7 +19,7 @@ Release 2.7.0 put a switch into five skills: "Find the stack", a `web.md` and a 
 
 ## Step 2: Make the three general skills agnostic
 
-- [ ] List each name of a stack in the three texts: a skill, a command, a tool, a folder. The list is in this file, under "The stack names".
+- [x] List each name of a stack in the three texts: a skill, a command, a tool, a folder. The list is in this file, under "The stack names".
 - [ ] For each name of the list, write where the general skill gets it from: the checklist, the `CLAUDE.md` of the repo, or a skill of the stack. One line for each name.
 - [ ] `implementation-planner`: one text with no name of the list.
 - [ ] `implement-steps`: one text with no name of the list.
@@ -55,4 +55,47 @@ No evals. The proof is a new session with a real task, as in `mobile-skills-vali
 
 ## The stack names
 
-Not listed yet: step 2 writes this list.
+Each line is a part of the text that names a stack. "Lines" are the lines of the `SKILL.md` at commit `2a014c7`.
+
+### `implementation-planner` (332 lines; about 110 are general)
+
+General, stays in the text: step 1 (read the spec), step 3 (the gaps), the slice rules of step 4 (one checklist is one slice, 15 tasks, a TDD checklist or a step checklist, the type), the tracker, the checks 1 to 8, 10, 15 and 18 of step 5, "When a step fails", the tracker template.
+
+| Lines | The stack part | Names in it |
+| --- | --- | --- |
+| 18 | The baseline of the repo | `.lefthook/pre-push/e2e.sh`, the Playwright config, `/nstack:web-scaffold-repo` |
+| 45, 49 | The test skills to load, and the recipe walk | `trpc-backend-tests`, `e2e-tests`, `frontend-standards`, `recipe-*`, jsdom |
+| 53 | The place and the form of a design | `docs/designs/<Screen>.dc.html` |
+| 59 to 81 | The four /goal commands | `implement-backend`, `implement-frontend` |
+| 95 to 106 | The checks 9, 11 to 14, 16, 17, 19, 20 of step 5 | `eve traces`, the recipes, the machine reader module, `pnpm db:seed`, `e2e-tests`, `browser-check` |
+| 122 to 181 | The format of a `## Backend` section | `trpc-backend-tests`, `trpc-backend-standards`, the statement budget, `state-machines`, `eve eval`, `review-backend-feature` |
+| 183 to 260 | The format of a `## Frontend + Integration` section | the `F`, `V` and `E` lines, `packages/e2e/flows/`, `pnpm screens`, `pnpm flows`, shadcn, `review-frontend-feature` |
+| 262 to 310 | The format of a step checklist | `trpc-backend-standards`, `frontend-standards`, the two review skills, the `test:run` script |
+
+### `implement-steps` (73 lines)
+
+General, stays in the text: the baseline, the steps in order, the walk of the rules, the one review, the Done items, the push, the proof, "Reads", "When a step fails".
+
+| Lines | The stack part | Names in it |
+| --- | --- | --- |
+| 12, 16, 20 | The rules skills of a Domain | `trpc-backend-standards`, `backend-entry-points`, `frontend-standards`, the recipes, `web-structure`, `state-machines` |
+| 18 | The standing checks | the `test:run` and `typecheck` scripts, `APP=<app> pnpm flows` |
+| 21 | The review skill of a Domain | `review-backend-feature`, `review-frontend-feature` |
+| 17, 24 | The branch and the PR | a branch for each checklist |
+
+### `open-feature-pr` (124 lines)
+
+General, stays in the text: the branch and the title, the body template, the language rules, "Check before you open", "Open it", and the order of "Straight to main" (rebase, tests, push, show the commit, watch the CI run, deploy when the feature is whole).
+
+| Lines | The stack part | Names in it |
+| --- | --- | --- |
+| 10 | The entry conditions | the `E<n>` lines, `pnpm flows` |
+| 17 | What the push hook and the CI run | the flow suite of `e2e-tests`, the lint, the build |
+| 19 | The migration conflict of a rebase | the Drizzle journal, `drizzle-kit generate` |
+| 20 | The tests before the push | `pnpm test:changed` |
+| 24, 25 | The CI run and the deploy | the `ci` workflow, Vercel |
+| 104 to 124 | "When a step fails" | the migration journal, `e2e-tests`, the `test` matrix, Vercel |
+
+## Where each stack part comes from
+
+Not written yet: this is the second box of step 2.
