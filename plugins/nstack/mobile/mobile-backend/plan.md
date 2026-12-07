@@ -6,8 +6,6 @@ For the implementation planner. It has the baseline of the repo, the test skill 
 The project is an Expo app with a Cloudflare Worker backend. Look for two things with the Read tool and the Glob tool: `package.json` in the root, and a file in `src/app/`. When one is missing, stop with this message, with the missing thing in the place of `<...>`:
 `The planner did not start. This folder has no Expo project: <package.json | a file in src/app/> is missing. Create the project with "bun create expo", then start the planner again.`
 
-Then find each mobile skill whose shared files the project does not have. One shared file is the mark of each skill, in this order: `src/theme.ts` for `mobile-ui`, `eslint.worker.js` for `mobile-backend`, `eslint.tests.js` for `mobile-tests`, `turbo.json` for `mobile-ci`, `eslint.agent.js` for `mobile-agent`. A missing mark never stops the planner. Each skill with a missing mark gets one `Setup` line in the Scope of the first checklist, in the same order. `mobile-agent` gets its line only when the spec names a tool of the chat, a prompt or a chat card.
-
 ## The test skill
 Load `mobile-tests` with the Skill tool, in one call, before you write the first checklist. Its part 1 says which tests a behavior gets.
 
@@ -42,8 +40,6 @@ Copy the template. Put the content of this checklist in the place of each `<...>
 <What this builds.> Spec: `docs/<spec>.md`, section <section>.
 Feature: <feature>. Builds on: <earlier checklists, or none>.
 Type: <Conventional Commits type>.
-Setup (only in the first checklist, one line for each mobile skill with a missing mark):
-- Do the part "The shared files, before other work" of `<mobile skill>`.
 ## Backend
 - [ ] <one task: a behavior with the expected values of the spec>
 ## The test lines

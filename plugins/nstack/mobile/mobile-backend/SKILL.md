@@ -11,7 +11,7 @@ description: How backend code is written in a Cloudflare Worker with Hono, Effec
 
 HTTP is Hono, never `HttpApi`. The database is Drizzle, never `Model.Class` and never an `effect/sql` query.
 
-## The shared files, before other work
+## The shared files
 A **shared file** is a file that each project needs one time. Each shared file is a complete file in the `assets/` folder of this skill, at its path in the project. Never write a shared file by hand. Never change a shared file.
 ```
 eslint.worker.js         the lint rules of this skill
@@ -21,20 +21,7 @@ src/server/Db.ts         `Db`, the database client of one request
 src/server/auth.ts       Better Auth: `withAuth`, `withSession`, `authOptions`
 src/db/auth-schema.ts    the tables of Better Auth
 ```
-Do these steps in the root of the project, before other work.
-1. Copy each shared file. The command copies each shared file over an old version of the project.
-2. Install the packages of the shared files. A project with no Worker gets the packages of the Worker first: the second line of the command installs them only when `drizzle-orm` is not installed. Each package is its latest stable version. Only `drizzle-orm` is its release candidate (`@rc`): `src/server/Db.ts` uses `drizzle-orm/effect-postgres`, and the stable version does not have it.
-3. Give the lint rules to `eslint.config.js`: the last entry of its `defineConfig` list is `...require("./eslint.worker.js")`. `bunx expo lint` makes `eslint.config.js` when the project has none.
-4. Wire the Worker entry, `src/server/index.ts`: `withAuth` is the first middleware, then the route of Better Auth, then `withSession`, then `withRuntime`, then the router of each feature. Part 7 has the tables of Better Auth, and part 10 has its Worker settings.
-5. Add the local files of Wrangler to `.gitignore`: `.dev.vars` has the local secrets, and `.wrangler/` has the local state.
-```sh
-rsync -rc "${CLAUDE_SKILL_DIR}/assets/" .
-[ -d node_modules/drizzle-orm ] || { bun add hono @hono/standard-validator effect @effect/sql-pg drizzle-orm@rc && bun add -d wrangler; }
-bun add better-auth @better-auth/expo @better-auth/drizzle-adapter pg && bun add -d @types/pg eslint-plugin-sonarjs "drizzle-kit@$(node -p "require('./node_modules/drizzle-orm/package.json').version")" && bunx expo install "eslint@^9.0.0" eslint-config-expo -- --dev
-[ -f eslint.config.js ] || bunx expo lint || true
-grep -q eslint.worker eslint.config.js || perl -0pi -e 's/,?\s*\]\);?\s*$/,\n  ...require(".\/eslint.worker.js")\n])\n/' eslint.config.js
-grep -q '^\.wrangler/' .gitignore || printf '.dev.vars*\n.wrangler/\n' >> .gitignore
-```
+The Worker entry, `src/server/index.ts`: `withAuth` is the first middleware, then the route of Better Auth, then `withSession`, then `withRuntime`, then the router of each feature. Part 7 has the tables of Better Auth.
 ```ts
 // src/server/index.ts
 const liveLayer = (env: Env) =>
@@ -56,7 +43,7 @@ The work is done only when each of the two commands exits with 0. Run the check 
 - Fix each finding in the code. Never turn off a rule. Never add a disable comment. Never change a limit.
 - Code that was in the project before the task and that fails the check is corrected in the same change, also in a file that is not Worker code. Never ask if you must correct it. Never end the work with a failed check.
   - ❌ The last report says: "The lint has 3 errors in old queries with no owner. Must I add the owner?"
-  - ✅ The same change gives the owner to each old query (part 9) and wires sign-in (step 4 of the shared files). The check exits with 0.
+  - ✅ The same change gives the owner to each old query (part 9) and wires sign-in (the part "The shared files"). The check exits with 0.
 
 ## The files
 ```
@@ -70,7 +57,7 @@ drizzle/                                          the migrations
 ```
 - A feature is a folder. Each file of the feature is in it. No other file of Worker code is in `src`.
 - The chat is a surface, not a feature. `src/chat/` has the general parts. Each feature keeps its tools (`api/<feature>.tools.ts`) and its prompt (`api/<feature>.prompt.ts`).
-- `src/server/index.ts` is the one file that names each feature. A new feature adds two lines to it: its service layer in the live layer, and `.route("/<feature>", <router>)` on the app. Step 4 of "The shared files, before other work" has the sample.
+- `src/server/index.ts` is the one file that names each feature. A new feature adds two lines to it: its service layer in the live layer, and `.route("/<feature>", <router>)` on the app. The part "The shared files" has the sample.
 - UI code imports Worker code only with `import type`. `src/server/index.ts` exports the type `AppType` for it.
 - A feature never imports from a different feature.
 ```ts
@@ -444,7 +431,7 @@ const toRows = (userId: string, key: string, titles: ReadonlyArray<string>) =>
 
 ## 10. Sign-in on the server
 - The library is Better Auth, with its Expo plugin `expo()`. The one provider is Google. The shared file `src/server/auth.ts` has the settings.
-- Better Auth is mounted in the Hono app: `.all("/api/auth/*", ...)` in `src/server/index.ts`, after `withAuth` and before `withSession`. See step 4 of "The shared files, before other work".
+- Better Auth is mounted in the Hono app: `.all("/api/auth/*", ...)` in `src/server/index.ts`, after `withAuth` and before `withSession`. See the part "The shared files".
 - `withAuth` makes one auth instance for each request, with a database client of that request. Never make an auth instance at the top level of a file: a Worker cannot keep a database connection between two requests.
 - `withSession` is the one middleware that puts the session in the context of each request: `c.var.user` and `c.var.session`. A request with no session gets a 401. A router never reads the session cookie.
 - Google sign-in: the app sends the ID token of the native Google SDK to `/api/auth`. `clientId` is the list of the client ids of the three platforms, so the Worker accepts the ID token of each platform.
@@ -464,14 +451,7 @@ const toRows = (userId: string, key: string, titles: ReadonlyArray<string>) =>
       backgroundTasks: { handler: waitUntil }
     }
 ```
-The Worker settings of Better Auth:
-- `wrangler.jsonc` has `"compatibility_flags": ["nodejs_compat"]`. Better Auth reads each setting from `process.env`.
-- The `vars` of `wrangler.jsonc` have `BETTER_AUTH_URL` (the address of the Worker), `APP_SCHEME` (the `scheme` of `app.json` with `://`, for example `"myapp://"`), `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID` and `GOOGLE_ANDROID_CLIENT_ID`.
-- `BETTER_AUTH_SECRET` and `GOOGLE_CLIENT_SECRET` are secrets. Set each with the command. The local values are in `.dev.vars`. Run `bunx wrangler types` after each change of `wrangler.jsonc` or `.dev.vars`.
 - `ipAddressHeaders` is `cf-connecting-ip`: a request to a Worker has the address of the client in that header. `backgroundTasks` has `waitUntil` of `cloudflare:workers`: work that is not critical runs after the answer.
-```sh
-bunx wrangler secret put BETTER_AUTH_SECRET && bunx wrangler secret put GOOGLE_CLIENT_SECRET
-```
 
 ## Review checklist
 The check holds each other rule of this skill. It cannot check these items. Check them by hand. Reject the change if an item is true.
@@ -482,7 +462,7 @@ The check holds each other rule of this skill. It cannot check these items. Chec
 5. A row type is written by hand.
 6. Two or more writes that belong together are not in one `repo.atomic(...)`.
 7. A method runs a query one time for each item.
-8. A secret is not read with `Config.Redacted`, or `.gitignore` does not have `.dev.vars*` and `.wrangler/`.
+8. A secret is not read with `Config.Redacted`.
 9. A shared file is not the same as its file in `assets/`.
 10. The service layer of a new feature is not in the live layer of `src/server/index.ts`.
 11. An expected failure is raised with `Effect.die`.

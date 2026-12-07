@@ -6,7 +6,7 @@ description: How the tests of an Expo app with a Cloudflare Worker backend (Hono
 # Tests
 Two kinds of test only: a backend test and an end-to-end test. Three cases only: the happy path, the errors, the guardrails. No test of anything that needs a model: no test sends a chat message, calls a tool or uses a mock model.
 
-## The shared files, before other work
+## The shared files
 A **shared file** is a file that each project needs one time. Each shared file is a complete file in the `assets/` folder of this skill, at its path in the project. Never write a shared file by hand. Never change a shared file.
 ```
 vitest.config.mts            the test config: the Worker runtime, the database binding, the PGlite server
@@ -22,19 +22,7 @@ test/e2e.ts                  one run of the flows
 src/api/launch-session.ts    `readLaunchSession`: the app reads the session of a flow
 app.config.ts                the build for the flows permits HTTP to the Worker of the run
 ```
-First, run the copy command of the skill `mobile-backend` in the root of the project: this skill uses the newest `withAuth`, `withSession`, `withRuntime` and `Db`, and the sign-in wiring of that skill. Then do these steps in the root of the project, before other work.
-1. Copy each shared file. The command copies each shared file over an old version of the project. It copies `app.config.ts` only when the project has none.
-2. Install the packages of the shared files.
-3. Give the lint rules to `eslint.config.js`: the last entry of its `defineConfig` list is `...require("./eslint.tests.js")`.
-4. An `app.config.ts` that was in the project and has no `EXPO_PUBLIC_E2E`: read the shared file, and add its `e2ePlugins` entry to the `plugins` of the project file.
-5. Give `android.package` to `app.json`. It is the `appId` of each flow.
-6. In `src/api/auth-client.ts`, call `readLaunchSession` before `createAuthClient`. Its argument is the `storagePrefix` of `expoClient`.
-7. Write the fake of each module of a third-party service (part 3), and the Worker of the run (part 6).
-```sh
-rsync -rc --exclude app.config.ts "${CLAUDE_SKILL_DIR}/assets/" . && rsync --ignore-existing "${CLAUDE_SKILL_DIR}/assets/app.config.ts" .
-bun add -d vitest @cloudflare/vitest-plugin "@effect/vitest@$(node -p "require('./node_modules/effect/package.json').version")" @electric-sql/pglite @electric-sql/pglite-socket && bun add react-native-launch-arguments "expo-build-properties@$(node -p "require('expo/bundledNativeModules.json')['expo-build-properties']")"
-grep -q eslint.tests eslint.config.js || perl -0pi -e 's/,?\s*\]\);?\s*$/,\n  ...require(".\/eslint.tests.js")\n])\n/' eslint.config.js
-```
+In `src/api/auth-client.ts`, call `readLaunchSession` before `createAuthClient`. Its argument is the `storagePrefix` of `expoClient`. Each module of a third-party service has its fake (part 3), and the run has its Worker (part 6).
 ```ts
 // src/api/auth-client.ts
 import { readLaunchSession } from "./launch-session"

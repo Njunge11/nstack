@@ -93,7 +93,7 @@ For each mobile skill that applies, check each item of its list against the chan
 ✅ item 7 of the list of `mobile-backend` names it
  7 — src/features/todos/api/todos.service.ts:76 — `createMany` calls `repo.insert` one time for each title; call `repo.insertMany` one time with all the rows
 ```
-- An item on a shared file: compare the shared files of that skill with its `assets/` folder, in one command for each skill. The copy command of the loaded skill has the path of that folder. The command prints one line for each shared file that is different, and one line for each shared file that the project does not have. It prints nothing when each shared file is the same. A line for a file that the diff does not touch is not a fault. Never write a loop: the hook refuses a loop.
+- An item on a shared file: compare the shared files of that skill with its `assets/` folder, in one command for each skill. The folder is in the base directory that the load of the skill shows. The command prints one line for each shared file that is different, and one line for each shared file that the project does not have. It prints nothing when each shared file is the same. A line for a file that the diff does not touch is not a fault. Never write a loop: the hook refuses a loop.
 ```sh
 diff -rq "<assets folder of mobile-backend>" . | grep -v "^Only in \."
 ```

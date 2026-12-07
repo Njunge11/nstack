@@ -17,7 +17,7 @@ The agent is the Cloudflare Agents SDK with the AI SDK, in the same Worker as th
 8. Each piece goes to the phone as it occurs: the tool call, its result, the text.
 9. A card in the chat is drawn by the app from the result of its tool (`part.output`). The model does not draw it.
 
-## The shared files, before other work
+## The shared files
 A **shared file** is a file that each project needs one time. Each shared file is a complete file in the `assets/` folder of this skill, at its path in the project. Never write a shared file by hand. Never change a shared file.
 ```
 eslint.agent.js                 the lint rules of this skill
@@ -33,20 +33,10 @@ src/server/push/ExpoPush.ts     `ExpoPush`, the module of the push service of Ex
 src/chat/ui/tool-part.tsx       `ToolPart`, the state of one tool call in the chat
 src/chat/ui/chat.queries.ts     `useRegisterPush`
 ```
-The shared files of `mobile-backend` and its sign-in wiring come first: this skill uses `withSession`, `withRuntime` and `Db`. Then do these steps in the root of the project, before other work.
-1. Copy each shared file. The command copies each shared file over an old version of the project.
-2. Install the packages of the shared files.
-3. Give the lint rules to `eslint.config.js`: the last entry of its `defineConfig` list is `...require("./eslint.agent.js")`.
-4. Add the tables `chats` and `pushTokens` to `src/db/schema.ts`. Then make the migration and the types of the Worker.
-5. Add the settings to `wrangler.jsonc`. Without the `alias` line, the Worker fails at its start: `ZodLazy is not a constructor`. `CHAT_MODEL` is an id of the AI Gateway catalog. `EXPO_PUSH_URL` is the address of the send endpoint of the push service of Expo. Add `"expo-notifications"` to the `plugins` of `app.json`.
-6. Write `src/chat/api/chat.prompt.ts`: see part 1.
-7. Wire the Worker entry, `src/server/index.ts`: `ChatService.layer` is in the live layer, the class `ChatAgent` is exported, `withAgentCookie` is before `withSession`, `withChatAgent` is after `withRuntime`, and `chats` is a route.
-```sh
-rsync -rc "${CLAUDE_SKILL_DIR}/assets/" .
-bun add agents @cloudflare/ai-chat hono-agents ai @ai-sdk/provider @ai-sdk/react && bunx expo install expo-notifications expo-constants
-grep -q eslint.agent eslint.config.js || perl -0pi -e 's/,?\s*\]\);?\s*$/,\n  ...require(".\/eslint.agent.js")\n])\n/' eslint.config.js
-bunx drizzle-kit generate && bunx wrangler types
-```
+This skill uses `withSession`, `withRuntime` and `Db` of `mobile-backend`.
+- `src/db/schema.ts` has the tables `chats` and `pushTokens`.
+- `src/chat/api/chat.prompt.ts` has the general part of the instructions: see part 1.
+- The Worker entry, `src/server/index.ts`: `ChatService.layer` is in the live layer, the class `ChatAgent` is exported, `withAgentCookie` is before `withSession`, and `withChatAgent` is after `withRuntime`.
 ```ts
 // src/db/schema.ts
 export const chats = pgTable("chats", {
@@ -67,18 +57,6 @@ export const pushTokens = pgTable("push_tokens", {
 }, (table) => [index("push_tokens_user_index").on(table.userId)])
 export type Chat = Pick<typeof chats.$inferSelect, "id" | "title" | "lastMessageAt">
 export type NewChat = typeof chats.$inferInsert
-```
-```jsonc
-// wrangler.jsonc
-  "alias": { "zod/v4": "zod" },
-  "observability": { "traces": { "enabled": true } },
-  "ai": { "binding": "AI" },
-  "durable_objects": { "bindings": [{ "name": "ChatAgent", "class_name": "ChatAgent" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatAgent"] }],
-  "vars": {
-    "CHAT_MODEL": "anthropic/claude-opus-5.5",
-    "CHAT_MODEL_EFFORT": "medium",
-    "AI_GATEWAY_ID": "chat",
 ```
 ```ts
 // src/server/index.ts

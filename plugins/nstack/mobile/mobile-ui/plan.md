@@ -34,8 +34,6 @@ Copy the template. Put the content of this checklist in the place of each `<...>
 <What this builds.> Spec: `docs/<spec>.md`, section <section>.
 Feature: <feature>. Builds on: <earlier checklists, or none>.
 Type: <Conventional Commits type>.
-Setup (only in the first checklist, one line for each mobile skill with a missing mark):
-- Do the part "The shared files, before other work" of `<mobile skill>`.
 ## Designs
 - D1 `<Screen>` — `src/features/<feature>/design/<Screen>.png`
 ## Frontend + Integration

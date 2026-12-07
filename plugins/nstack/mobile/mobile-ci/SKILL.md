@@ -8,7 +8,7 @@ The CI runs on the machines of GitHub. When the credits are finished, it runs on
 
 The flows, `bun test/e2e-build.ts` and `bun test/e2e.ts` are in the skill `mobile-tests`. The migrations are in the skill `mobile-backend`.
 
-## The shared files, before other work
+## The shared files
 A **shared file** is a file that each project needs one time. Each shared file is a complete file in the `assets/` folder of this skill, at its path in the project. Never write a shared file by hand. Never change a shared file.
 ```
 turbo.json                                      the tasks and their inputs
@@ -23,19 +23,6 @@ test/ci-memory.ts                               the gate and the watch
 test/ci-store.ts                                the deploy of the app: a store build or an update
 lefthook.yml                                    the hooks
 commitlint.config.js                            the rules of the message of a commit
-```
-First, run the copy command of the skill `mobile-tests` in the root of the project: this skill uses the newest `test/e2e-tools.ts`, `test/e2e-build.ts` and `test/e2e.ts`. Then do these steps in the root of the project, before other work.
-1. Copy each shared file. The command copies each shared file over an old version of the project.
-2. Install the packages of the shared files. The install script of `lefthook` installs the hooks.
-3. Give `package.json` the four tasks and the `packageManager` field. Without that field, `turbo` stops.
-4. Add the two cache folders to `.gitignore`.
-5. Select the runner of the repository. A repository with no `CI_RUNNER` starts no job. The command sets `CI_RUNNER` only when the repository has none: it never changes the runner that the developer selected. In a folder with no GitHub repository, the command fails and sets nothing: give the developer the command `gh variable set CI_RUNNER --body ubuntu-latest` in your report.
-```sh
-rsync -rc "${CLAUDE_SKILL_DIR}/assets/" .
-bun add -d turbo @expo/repack-app lefthook @commitlint/cli @commitlint/config-conventional
-bun pm pkg set scripts.typecheck="bunx tsc --noEmit" scripts.lint="bunx expo lint" scripts.test="bunx vitest run" scripts.flows="bun test/ci-flows.ts" packageManager="bun@$(bun --version)"
-grep -q '^\.turbo/' .gitignore || printf '.turbo/\n.ci/\n' >> .gitignore
-names="$(gh variable list --json name --jq '.[].name')" && { echo "$names" | grep -qx CI_RUNNER || gh variable set CI_RUNNER --body ubuntu-latest; }
 ```
 
 ## Words
@@ -452,12 +439,11 @@ LEFTHOOK=0 git push
 The check holds each other rule of this skill. It cannot check these items. Check them by hand. Reject the change if an item is true.
 1. A shared file is not the same as its file in `assets/`.
 2. `package.json` does not have the four tasks with their commands, or it has no `packageManager` field.
-3. `.gitignore` does not have `.turbo/` and `.ci/`.
-4. A workflow has `npm`, `npx`, `yarn` or `pnpm`.
-5. The `runs-on` of a workflow is not `${{ vars.CI_RUNNER }}`.
-6. A workflow has a second job, a `matrix`, an `if` with `runner.environment`, or a step for one runner only.
-7. A workflow calls `maestro`, or it starts `bun test/ci-emulator.ts start`, `bun test/ci-app.ts` or `bun test/e2e-build.ts` without `bun test/ci-memory.ts` before it.
-8. The `concurrency` of a workflow has `cancel-in-progress: true`.
-9. The checkout of a workflow has no `clean: false`, or the step that stops the emulator has no `if: ${{ always() }}`.
-10. A workflow deploys the Worker before `bunx drizzle-kit migrate`.
-11. The message of a commit has no Conventional Commits type, or it has a Claude attribution line.
+3. A workflow has `npm`, `npx`, `yarn` or `pnpm`.
+4. The `runs-on` of a workflow is not `${{ vars.CI_RUNNER }}`.
+5. A workflow has a second job, a `matrix`, an `if` with `runner.environment`, or a step for one runner only.
+6. A workflow calls `maestro`, or it starts `bun test/ci-emulator.ts start`, `bun test/ci-app.ts` or `bun test/e2e-build.ts` without `bun test/ci-memory.ts` before it.
+7. The `concurrency` of a workflow has `cancel-in-progress: true`.
+8. The checkout of a workflow has no `clean: false`, or the step that stops the emulator has no `if: ${{ always() }}`.
+9. A workflow deploys the Worker before `bunx drizzle-kit migrate`.
+10. The message of a commit has no Conventional Commits type, or it has a Claude attribution line.

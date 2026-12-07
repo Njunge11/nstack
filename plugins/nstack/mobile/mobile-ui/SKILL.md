@@ -10,7 +10,7 @@ description: How the UI of an Expo app is written with Expo Router, TanStack Que
 - The argument is the path of a checklist: build its `## Frontend + Integration` section. Read `${CLAUDE_SKILL_DIR}/build.md` in full with the Read tool, in one call, and follow it.
 - No argument: the parts below are the rules of the code.
 
-## The shared files, before other work
+## The shared files
 
 A **shared file** is a file that each project needs one time. Each shared file is a complete file in the `assets/` folder of this skill, at its path in the project. Never write a shared file by hand.
 
@@ -25,17 +25,7 @@ src/components/use-search.ts        `useSearch`, `useDebounce`
 src/chat/ui/keyboard-padding.tsx    `KeyboardPaddingView`
 ```
 
-Do these steps in the root of the project, before other work.
-
-1. Copy each shared file that the project does not have. The command replaces no file.
-2. Install the packages of the shared files.
-3. An `eslint.config.js` that exists and has no `uiFiles` does not have the rules. Read it. Copy the shared file over it. Then add each entry that only the old file had at the end of the `defineConfig` list.
-4. Wire the root layout, `src/app/_layout.tsx`: `QueryClientProvider` with `queryClient` is around the navigator, an effect starts `onAppStateChange`, and `Toast` is after the navigator.
-```sh
-rsync -r --ignore-existing "${CLAUDE_SKILL_DIR}/assets/" .
-bunx expo install @tanstack/react-query @react-native-community/netinfo react-native-reanimated react-native-safe-area-context react-native-screens && bunx expo install "eslint@^9.0.0" eslint-config-expo -- --dev
-grep -q uiFiles eslint.config.js || cp "${CLAUDE_SKILL_DIR}/assets/eslint.config.js" eslint.config.js
-```
+The root layout, `src/app/_layout.tsx`: `QueryClientProvider` with `queryClient` is around the navigator, an effect starts `onAppStateChange`, and `Toast` is after the navigator.
 ```tsx
 // src/app/_layout.tsx
 import { onAppStateChange, queryClient } from "@/api/query-client"
@@ -127,7 +117,7 @@ row: { padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderB
 
 - The build of a checklist runs no flow, no emulator and no build of the app: build the screen from the picture and the source file, and the developer compares the screen with the picture on a phone. The check below is only for a project whose developer asked for the flows.
 - The check: take a screenshot of the built screen on the emulator, with `takeScreenshot` in a Maestro flow after the step that opens the screen. The name of the screenshot is the name of the picture: `Todos` for `Todos.png`. Compare the screenshot with the picture. Correct each difference. Repeat until no difference is left.
-- Each run of the flows saves the screenshot at one path: `.e2e/<run>/<flow>/takeScreenshot/<Screen>.png`. `.e2e` is `testOutputDir` of `.maestro/config.yaml`, a shared file of the skill `mobile-tests`. `<run>` is the folder of one run: its name is the time of the run. `<flow>` is the name of the flow file. Never move a screenshot: the review opens the screenshot of the newest run at this path. `.gitignore` has `.e2e/`.
+- Each run of the flows saves the screenshot at one path: `.e2e/<run>/<flow>/takeScreenshot/<Screen>.png`. `.e2e` is `testOutputDir` of `.maestro/config.yaml`, a shared file of the skill `mobile-tests`. `<run>` is the folder of one run: its name is the time of the run. `<flow>` is the name of the flow file. Never move a screenshot: the review opens the screenshot of the newest run at this path.
 - The check is not a pixel check. Look for a difference that a person can see: a text, an element, an order, a spacing, a color. A native control (a header, a tab bar, a picker) keeps its native look.
 ```yaml
 # src/features/todos/e2e/list-todos.yaml
@@ -137,7 +127,6 @@ row: { padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderB
 testOutputDir: .e2e
 ```
 ```sh
-grep -q '^\.e2e/' .gitignore || printf '.e2e/\n' >> .gitignore
 find .e2e -path '*/takeScreenshot/Todos.png' | sort | tail -1    # the screenshot `Todos` of the newest run
 ```
 
@@ -278,7 +267,7 @@ import { useRefreshOnFocus } from "@/api/query-client"
 ## 4. A form
 
 - The controls are Expo UI components from `@expo/ui`: `TextInput`, `FieldGroup`, `Picker`, in one `Host`. The `value` of `TextInput` is the state of `useNativeState`, never a string and never `defaultValue`. `onChangeText` gives each change to the form. A field and its message are in one `Column`. A `Button` gets its text from `label`, and it is in the `FieldGroup`.
-- The logic is TanStack Form: `useForm` and `form.Field`. Install it with `bunx expo install @tanstack/react-form`.
+- The logic is TanStack Form: `useForm` and `form.Field`.
 - The input check is a Standard Schema made with Effect Schema (`Schema.toStandardSchemaV1`), in `validators.onChange`. The app has no second schema library. The check runs while the person types. The message of a wrong input is at the field.
 - The keyboard never covers the field in use: `KeyboardAvoidingView` with `behavior="padding"`. `useHeaderHeight` comes from `expo-router/react-navigation`.
 - The send is a write: `onSubmit` calls `mutate`.
@@ -390,7 +379,7 @@ const defaultValues: typeof Steps.Type = { step1: { title: "" }, step2: { priori
     </Drawer>
 ```
 
-- Each route name is typed. `app.json` has `"experiments": { "typedRoutes": true }`. The `href` of a route with a parameter is an object with `pathname` and `params`: see `todo-row.tsx` in part 2.
+- Each route name is typed. The `href` of a route with a parameter is an object with `pathname` and `params`: see `todo-row.tsx` in part 2.
 - A sheet that stays inside a screen (a panel over the content) is the `BottomSheet` of `@expo/ui`, with `isPresented` and `onDismiss`.
 ```tsx
 // src/features/todos/ui/todo-screen.tsx
