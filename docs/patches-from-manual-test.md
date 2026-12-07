@@ -103,6 +103,21 @@ Status: `open` (not in a skill) · `done` (in a skill, with the release).
 - **Target:** `e2e-tests`, Review checklist item 3 (an example).
 - **Status:** open
 
+### 9b. No test checks a skeleton
+- **Fault:** the skills tell a builder to prove a skeleton with a test. In one app this gave 2 unit test files, 21 e2e tests and 7 e2e steps that only hold a request back and check that a skeleton (or "no skeleton") shows, plus `expectDesign`/`shot` calls with `{ loading: true }`. These tests prove nothing a person needs, they cost run time, and the developer removed all of them. A skeleton with a disabled copy of a real button also broke 32 unit tests, which found the copy before the real button.
+- **Rule:**
+  - No unit test and no e2e test checks a skeleton or a loading state: not that it shows, not that it does not show, not its look against a design.
+  - A skeleton is checked by reading its code against the real component: the same containers, sizes and labels (`frontend-standards` rule 51). The review does this, not a test.
+  - A control in a skeleton (a disabled button, a tab) gets `aria-hidden` and `inert`, so a test and a screen reader find only the real control.
+  - A test that checks that old rows stay while new rows load (keep-previous-data) asserts the rows and `aria-busy`, never a skeleton.
+- **Target:**
+  - `e2e-tests`: Review item 10 (remove "A loading state of a route is proved this way … assert the skeleton"), the design check (remove `{ loading: true }` for the design of a loading state), and the list of `E<n>` lines (no line for a loading state).
+  - `recipe-search-and-filters` Verify list (the line "proved by an end-to-end test that holds … no skeleton shows").
+  - `recipe-tabs` and `recipe-page-with-data` Verify lists (a skeleton is checked by review, not by a test).
+  - `implementation-planner` (no Done item or `E<n>` line for a skeleton).
+  - The repo `CLAUDE.md` template of `web-scaffold-repo` (the line "For the design of a loading state, pass `{ loading: true }`").
+- **Status:** open
+
 ## Process
 
 ### 10. A manual test plan starts where the client starts
