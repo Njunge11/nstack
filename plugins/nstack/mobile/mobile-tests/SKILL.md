@@ -388,7 +388,7 @@ expect(res.status).toBe(404)
 - The data goes in through the real routes of the Worker, with `http.post` in the data script. Never direct to the database.
 - Each `http.post` has a `body`. Maestro refuses a POST that has none: `method POST must have a request body.` A route that takes no input gets `body: JSON.stringify({})`.
 - Each flow has its own user: `.maestro/sign-in.js` makes a new user with `POST /e2e/users` and puts the session cookie in `output.session`. Thus no delete between flows is necessary.
-- A flow gives its session to the app with launch arguments: `arguments` of `launchApp` has `session`. `readLaunchSession` puts it in the store of the sign-in client. Only a build of `bun test/e2e-build.ts` reads it. No flow opens the sign-in screen.
+- A flow gives its session to the app with launch arguments: `arguments` of `launchApp` has `session`. `readLaunchSession` puts it in the store of the sign-in client. Only a build of `bun test/e2e-build.ts` reads it. No flow signs in through the sign-in screen. Only the flow of the sign-in screen itself has no `session`: it asserts what the screen shows.
 - No flow sends a chat message.
 ```yaml
 # src/features/todos/e2e/list-todos.yaml
