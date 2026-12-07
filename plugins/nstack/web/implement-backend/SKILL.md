@@ -7,6 +7,8 @@ description: Use this skill to build the BACKEND of a feature test-first, before
 
 Build the backend of a feature test-first. The checklist drives the work — the implementation planner writes it before this skill runs. This skill runs in the session that the developer starts with the checklist's /goal command, so the whole slice — backend, frontend, review fixes — builds in one context.
 
+**The argument `plan` or `push`.** A general skill invokes this skill with one of these arguments to get the stack facts of the repo: the implementation planner and `implement-steps` with `plan`, `open-feature-pr` with `push`. Read `${CLAUDE_SKILL_DIR}/<argument>.md` in full with the Read tool, in one call. Then continue the work of the skill that invoked this one. Do no other part of this skill.
+
 **Checklist:** `$ARGUMENTS` — the path to the implementation checklist (`docs/<project>/checklists/NN-<slug>.md`). If you did not get a path, find it in the tracker (`docs/<project>/tracker.md`).
 
 ## The work

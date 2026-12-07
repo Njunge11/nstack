@@ -9,6 +9,8 @@ This repo was set up by the nstack `web-scaffold-repo` skill. A convention below
 changed in that skill first, then here: the skill is the source, this file is
 one copy.
 
+Build skills: implement-backend, implement-frontend.
+
 ## Commands
 
 Run from the repo root: `pnpm dev`, `pnpm build`, `pnpm lint`,

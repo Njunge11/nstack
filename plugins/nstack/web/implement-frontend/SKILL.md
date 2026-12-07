@@ -9,6 +9,8 @@ Build the frontend of a feature. The checklist drives the work: build each behav
 
 There is no component-test layer: write no jsdom test and no mocked network. The recipes state the correct build, the review checks each recipe item, and the end-to-end tests prove what a person sees (`e2e-tests`, **The two layers**).
 
+**The argument `plan`.** The implementation planner and `implement-steps` invoke this skill with the argument `plan` to get the stack facts of the repo. Read `${CLAUDE_SKILL_DIR}/plan.md` in full with the Read tool, in one call. Then continue the work of the skill that invoked this one. Do no other part of this skill.
+
 **Checklist:** `$ARGUMENTS` — the path to the implementation checklist (`docs/<project>/checklists/NN-<slug>.md` or `features/<name>/checklist.md`). If you did not get a path, find it in the tracker (`docs/<project>/tracker.md`). Reworking a surface that already exists and violates the rules? Use [Existing UI](#existing-ui) instead of the numbered steps.
 
 ## The work
