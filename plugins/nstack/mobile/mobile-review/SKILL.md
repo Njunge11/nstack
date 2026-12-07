@@ -93,13 +93,13 @@ For each mobile skill that applies, check each item of its list against the chan
 ✅ item 7 of the list of `mobile-backend` names it
  7 — src/features/todos/api/todos.service.ts:76 — `createMany` calls `repo.insert` one time for each title; call `repo.insertMany` one time with all the rows
 ```
-- An item on a shared file: compare each shared file that the diff touches with its file in the `assets/` folder of its skill. The copy command of the loaded skill has the path of that folder. `diff` prints nothing for two files that are the same.
+- An item on a shared file: compare the shared files of that skill with its `assets/` folder, in one command for each skill. The copy command of the loaded skill has the path of that folder. The command prints one line for each shared file that is different, and one line for each shared file that the project does not have. It prints nothing when each shared file is the same. A line for a file that the diff does not touch is not a fault. Never write a loop: the hook refuses a loop.
 ```sh
-diff "<assets folder of mobile-backend>/src/server/Db.ts" src/server/Db.ts
+diff -rq "<assets folder of mobile-backend>" . | grep -v "^Only in \."
 ```
 
 ## 5. The design verdict
-Do this part for each feature whose `ui/` folder or `design/` folder the diff touches. Each picture of that feature is one screen with a design.
+With a feature checklist: each `D<n>` line of its `## Designs` section is one screen with a design, and the line has the path of its picture. No other picture is in the verdict. With no feature checklist: do this part for each feature whose `ui/` folder or `design/` folder the diff touches, and each picture of that feature is one screen with a design.
 ```sh
 ls src/features/todos/design/*.png
 find .e2e -path '*/takeScreenshot/Todos.png' | sort | tail -1
@@ -166,4 +166,4 @@ Each line is the message for the verdict. Write it with the real name in the pla
 - A command of the check cannot start. Its fault line is: `<command> — did not start: <the first line of its error>. Install it (for bunx: "bun install". For actionlint: "brew install actionlint"), then start the review again.`
 - The path of the feature checklist names no file. The count line is: `test lines: the file <path> does not exist. Give the path of the feature checklist as the argument, then start the review again.`
 - The review has no feature checklist. The count line is: `test lines: no feature checklist`. This is not a fault.
-- The hook refuses a command. Add this line before the last line of the verdict: `refused: <command>. The hook permits only the read commands and the check. Do nothing: the verdict is complete without this command.`
+- The hook refuses a command. Add this line before the last line of the verdict: `refused: <command>. The hook permits only the read commands and the check. Not checked: <each item that needed this command>.`

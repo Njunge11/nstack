@@ -112,6 +112,7 @@ test("the mobile reviewer may run the read commands and the check of the mobile 
     "find .maestro/output -path '*/takeScreenshot/Todos.png' | sort | tail -1",
     "ls src/features/todos/design",
     "diff /plugins/nstack/mobile/mobile-backend/assets/src/server/Db.ts src/server/Db.ts",
+    'diff -rq "/plugins/nstack/mobile/mobile-backend/assets" . | grep -v "^Only in \\."',
     "grep -rn 'it.effect.skip' src/features",
   ]) {
     assert.equal(decide(mobile(command)), null, command);
