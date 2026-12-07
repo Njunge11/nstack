@@ -53,7 +53,7 @@ The proof of 2026-12-07: ten new sessions with the skills of this repo. Two plan
 ## Step 6: The first mobile project
 
 - [x] The checklist and the tracker that 2.7.0 wrote are deleted.
-- [ ] The developer starts a new session. The planner runs in that session.
+- [x] The developer starts a new session. The planner runs in that session.
 
 ## The stack names
 
