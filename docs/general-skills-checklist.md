@@ -48,11 +48,11 @@ The proof of 2026-12-07: ten new sessions with the skills of this repo. Two plan
 ## Step 5: Release
 
 - [x] `README.md`, `docs/spec-driven-workflow.md` and `docs/mobile-checklist.md` say what the skills now do.
-- [ ] One commit for each step above. Then the version commit, the push, and the update of the installed plugin.
+- [x] One commit for each step above. Then the version commit, the push, and the update of the installed plugin.
 
 ## Step 6: The first mobile project
 
-- [ ] The checklist and the tracker that 2.7.0 wrote are deleted.
+- [x] The checklist and the tracker that 2.7.0 wrote are deleted.
 - [ ] The developer starts a new session. The planner runs in that session.
 
 ## The stack names
