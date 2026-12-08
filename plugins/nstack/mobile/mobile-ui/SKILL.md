@@ -182,13 +182,15 @@ export const todoOptions = (id: number) =>
 
 **A write.**
 - The send of a form is a write.
+- A write that makes a row sends the header `Idempotency-Key`: the route refuses a `POST` with no key. The key is a UUID: `Crypto.randomUUID()` of `expo-crypto`. The form makes the key one time, when it opens, and gives it to the write. A send again of the same form sends the same key, and the backend stores one row.
 - A write invalidates the queries that it changes: `invalidateQueries` with the key of the feature.
 - A write shows on the screen before the backend answers. `onMutate` puts the new value in the cache. When the write fails, `onError` puts the old value back and shows the toast.
 ```ts
 export function useCreateTodo() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (json: Pick<Todo, "title" | "priority">) => parseResponse(api.todos.$post({ json })),
+    mutationFn: ({ key, json }: { key: string; json: Pick<Todo, "title" | "priority"> }) =>
+      parseResponse(api.todos.$post({ header: { "idempotency-key": key }, json })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["todos"] }),
     onError: () => showToast("The todo was not saved. Try again.")
   })
@@ -298,10 +300,12 @@ const defaultValues: typeof TodoInput.Type = { title: "", priority: "normal" }
 export function TodoForm() {
   const createTodo = useCreateTodo()
   const headerHeight = useHeaderHeight()
+  // One key for this form: a send again stores one todo.
+  const [key] = useState(() => Crypto.randomUUID())
   const form = useForm({
     defaultValues,
     validators: { onChange: todoSchema },
-    onSubmit: ({ value }) => createTodo.mutate(value, { onSuccess: () => router.back() })
+    onSubmit: ({ value }) => createTodo.mutate({ key, json: value }, { onSuccess: () => router.back() })
   })
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1 }}>
@@ -500,3 +504,4 @@ SplashScreen.preventAutoHideAsync()
 9. A feature imports from a different feature.
 10. The text of an error has a code, or it does not say what happened and what the person can do.
 11. `Alert.alert` shows information that needs no action.
+12. A write that makes a row sends no `Idempotency-Key`, the key is not `Crypto.randomUUID()`, or a send again of the same form makes a new key.

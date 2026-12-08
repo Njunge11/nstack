@@ -134,13 +134,13 @@ Do this part only when the review has a feature checklist. Read each test line. 
 Your last message is the verdict, and nothing else.
 1. The first line has the record of each of the five mobile skills.
 2. Each list of a mobile skill that applies has one count line. The check, the designs and the test lines each have one count line.
-3. Each fault has one line under its count line: the item, the file and the line, what is wrong, and the change that corrects it. The builder must be able to correct the fault from this line alone.
+3. Each fault has one line under its count line: the item, the file and the line, what is wrong, and the change that corrects it. The builder must be able to correct the fault from this line alone. The path of a file starts at the root of the project: `src/app/_layout.tsx:71`, never `/Users/<name>/<project>/src/app/_layout.tsx:71`. The verdict goes into a file of the repository.
 4. A pass is silent: an item, a screen or a test line with no fault has no line.
 5. The last line tells the builder what to do. With no fault it is `next: push`.
 ```
 skills: mobile-ui applies, mobile-backend applies, mobile-agent does not apply, mobile-tests applies, mobile-ci does not apply
 check: 3 commands, 0 faults
-mobile-ui: 11 items, 1 fault
+mobile-ui: 12 items, 1 fault
  4 — src/features/todos/ui/todos.queries.ts:31 — `useSetDueDate` does not invalidate the queries that it changes; add `onSuccess: () => queryClient.invalidateQueries({ queryKey: ["todos"] })`
 mobile-backend: 16 items, 1 fault
  6 — src/features/todos/api/todos.service.ts:88 — `setDueDate` calls `repo.setDueDate` and `repo.insert` with no transaction; move the two calls to `setDueDateSteps` and give it to `repo.atomic`
