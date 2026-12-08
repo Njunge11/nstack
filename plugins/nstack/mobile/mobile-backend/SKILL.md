@@ -78,7 +78,7 @@ The rules:
 - Chain each route on one `new Hono<AppEnv<TheService>>()`. Write each handler inline.
 - Check each input (`param`, `query`, `json`, `header`) with `sValidator` and a schema made with `Schema.toStandardSchemaV1`. A `param` or a `query` value is a string: decode a number with `Schema.FiniteFromString`.
 - The input schema of a route names only the fields that the client can set. A field that the Worker sets (`id`, `userId`, `completed`, `createdAt`) is never in it.
-- The first argument of each service method is the owner: `c.var.user.id`. Never read the owner from the input.
+- The first argument of each service method that reads or writes a row is the owner: `c.var.user.id`. Never read the owner from the input. A method that only calculates has no owner argument: no method has an argument that it does not use.
 - `c.var.run` is the only way to run an Effect. Never call `Effect.runPromise`, `Effect.runSync` or `ManagedRuntime.make`.
 - A router has no business rule, no query, no `Db`, no repository and no transaction. It imports only `hono`, `@hono/standard-validator`, `effect`, the type `AppEnv` and its own service.
 - When two routes turn the same expected error into the same value, write that one time as a function at the top of the file.
