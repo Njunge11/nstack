@@ -13,6 +13,7 @@ const ListQuery = Schema.toStandardSchemaV1(Schema.Struct({
 const WriteHeader = Schema.toStandardSchemaV1(Schema.Struct({
   "idempotency-key": Schema.NonEmptyString.check(Schema.isMaxLength(200))
 }))
+const NewChat = Schema.toStandardSchemaV1(Schema.Struct({ topic: Schema.optional(Schema.NonEmptyString.check(Schema.isMaxLength(255))) }))
 const PushToken = Schema.toStandardSchemaV1(Schema.Struct({ token: Schema.NonEmptyString.check(Schema.isMaxLength(255)) }))
 
 const notFoundAsNull = <A, R>(effect: Effect.Effect<A, ChatNotFound, R>) =>
@@ -25,9 +26,11 @@ export const chats = new Hono<AppEnv<ChatService>>()
     return c.json(page, 200)
   })
   // The row is made first. The app connects to the Durable Object with the id of the row.
-  .post("/", sValidator("header", WriteHeader), async (c) => {
+  // With a topic, the answer is the chat of that topic: the first request makes it.
+  .post("/", sValidator("header", WriteHeader), sValidator("json", NewChat), async (c) => {
     const key = c.req.valid("header")["idempotency-key"]
-    const chat = await c.var.run(ChatService.use((service) => service.create(c.var.user.id, key)))
+    const { topic } = c.req.valid("json")
+    const chat = await c.var.run(ChatService.use((service) => service.create(c.var.user.id, key, topic)))
     return c.json(chat, 201)
   })
   // The row is removed first. Then the Durable Object removes the messages.

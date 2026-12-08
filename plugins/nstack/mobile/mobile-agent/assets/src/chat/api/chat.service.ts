@@ -24,7 +24,8 @@ export class ChatService extends Context.Service<ChatService, {
   list(userId: string, query: ListQuery): Effect.Effect<ChatPage>
   get(userId: string, id: string): Effect.Effect<Chat, ChatNotFound>
   /** Makes the row. The id of the row is the name of the Durable Object. */
-  create(userId: string, key: string): Effect.Effect<Chat>
+  /** With a topic, the chat of that topic: each request for the same topic gives the same chat. */
+  create(userId: string, key: string, topic?: string): Effect.Effect<Chat>
   /** Removes the row. The router removes the messages after it. */
   remove(userId: string, id: string): Effect.Effect<Chat, ChatNotFound>
   /** The user of a chat, for the Durable Object of that chat. */
@@ -56,8 +57,8 @@ export class ChatService extends Context.Service<ChatService, {
         return chat
       })
 
-      const create = Effect.fn("ChatService.create")(function*(userId: string, key: string) {
-        return yield* repo.insert(userId, { userId, idempotencyKey: key })
+      const create = Effect.fn("ChatService.create")(function*(userId: string, key: string, topic?: string) {
+        return yield* repo.insert(userId, { userId, idempotencyKey: key, topic })
       })
 
       const remove = Effect.fn("ChatService.remove")(function*(userId: string, id: string) {

@@ -42,11 +42,13 @@ This skill uses `withSession`, `withRuntime` and `Db` of `mobile-backend`.
 export const chats = pgTable("chats", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  topic: varchar("topic", { length: 255 }),
   title: varchar("title", { length: 255 }).notNull().default("New chat"),
   lastMessageAt: timestamp("last_message_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   idempotencyKey: varchar("idempotency_key", { length: 255 }).notNull()
 }, (table) => [
   unique("chats_idempotency_key_unique").on(table.userId, table.idempotencyKey),
+  unique("chats_topic_unique").on(table.userId, table.topic),
   index("chats_list_index").on(table.userId, table.lastMessageAt, table.id)
 ])
 
@@ -55,7 +57,7 @@ export const pushTokens = pgTable("push_tokens", {
   token: varchar("token", { length: 255 }).primaryKey(),
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" })
 }, (table) => [index("push_tokens_user_index").on(table.userId)])
-export type Chat = Pick<typeof chats.$inferSelect, "id" | "title" | "lastMessageAt">
+export type Chat = Pick<typeof chats.$inferSelect, "id" | "topic" | "title" | "lastMessageAt">
 export type NewChat = typeof chats.$inferInsert
 ```
 ```ts
@@ -116,6 +118,7 @@ export default app
 - **Turn context**: the `context` of a tool. It has `userId`, `run` and `remind`. The agent makes it. The model never sees it.
 - **Model module**: `src/chat/api/chat.model.ts`.
 - **Copy**: the fields `title` and `lastMessageAt` of the table `chats`. Their source is the messages.
+- **Topic**: a thing that has one chat for each user, for example one day or one order. The app gives it as a text: `2030-01-31`.
 - **The check**: the two commands `bunx tsc --noEmit` and `bun run lint`.
 
 ## The check
@@ -366,9 +369,10 @@ The list of chats is in Postgres. The messages are in the chat object.
 - Postgres owns the fact that a chat exists, and its user. `POST /chats` makes the row first. The name of the chat object is the id of the row. The agent reads the user of its chat from Postgres at the start of each turn (`service.owner(this.name)`): with no row there is no turn.
 ```ts
 // src/chat/api/chat.routes.ts
-  .post("/", sValidator("header", WriteHeader), async (c) => {
+  .post("/", sValidator("header", WriteHeader), sValidator("json", NewChat), async (c) => {
     const key = c.req.valid("header")["idempotency-key"]
-    const chat = await c.var.run(ChatService.use((service) => service.create(c.var.user.id, key)))
+    const { topic } = c.req.valid("json")
+    const chat = await c.var.run(ChatService.use((service) => service.create(c.var.user.id, key, topic)))
     return c.json(chat, 201)
   })
 // src/chat/api/chat.agent.ts, in `turn`
@@ -376,6 +380,19 @@ The list of chats is in Postgres. The messages are in the chat object.
     if (userId === null) {
       return null
     }
+```
+- A chat can have a topic. `POST /chats` with `{ topic }` gives the chat of that topic: the first request makes the row, and each later request gives the same row. The table has a `unique` constraint on the owner and the topic. A chat with no topic has no such limit: each `POST /chats` with `{}` makes a new chat.
+- A screen that shows the chat of a topic (the chat of today) sends that request when it opens, then connects with the id of the row. Never search the list for the chat of a topic, and never make the name of a chat object in the app.
+- The app makes the name of a chat with a topic from the topic: `Mon 31 Jan` from `2030-01-31`. The list shows `title` only for a chat with no topic.
+```ts
+// src/chat/db/chat.repo.ts
+const sameTopic = (userId: string) => ({ target: [chats.userId, chats.topic], set: { userId } })
+// ... in `insert`
+        const rows = yield* db.insert(chats).values(row).onConflictDoUpdate(row.topic ? sameTopic(userId) : sameKey(userId)).returning(fields).pipe(Effect.orDie)
+// src/chat/ui/chats.queries.ts: the chat of one day
+    mutationFn: ({ key, topic }: { key: string; topic: string }) => parseResponse(api.chats.$post({ header: { "idempotency-key": key }, json: { topic } })),
+// ❌ the app looks for the chat of today in the list: two phones make two chats of one day
+const today = page.items.find((chat) => chat.title === name) ?? (await createChat())
 ```
 - The chat object owns the messages. Postgres has no copy of a message.
 - The copy comes from the messages. After each turn, `onChatResponse` sends the newest values to Postgres.
@@ -451,3 +468,4 @@ The check holds each other rule of this skill. It cannot check these items. Chec
 15. A delete of a chat calls `destroy()` before it removes the row in Postgres.
 16. `functionId` is the id of a chat or of a user.
 17. A shared file is not the same as its file in `assets/`.
+18. The app finds the chat of a topic in a way that is not `POST /chats` with `{ topic }`, or the list shows `title` for a chat with a topic.

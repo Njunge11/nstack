@@ -6,10 +6,13 @@ import { Db } from "../../server/Db"
 export type ChatCursor = Pick<Chat, "lastMessageAt" | "id">
 export type ChatState = Pick<Chat, "title" | "lastMessageAt">
 
-const fields = { id: chats.id, title: chats.title, lastMessageAt: chats.lastMessageAt }
+const fields = { id: chats.id, topic: chats.topic, title: chats.title, lastMessageAt: chats.lastMessageAt }
 
 // A repeated write: the update changes nothing, and `returning` gives the row of the first request.
 const sameKey = (userId: string) => ({ target: [chats.userId, chats.idempotencyKey], set: { userId } })
+
+// A chat with a topic: a later request for the same topic gives the row of the first request.
+const sameTopic = (userId: string) => ({ target: [chats.userId, chats.topic], set: { userId } })
 
 // The sort order is `lastMessageAt`, then `id`. `id` is the tie-breaker.
 const after = (cursor: ChatCursor) =>
@@ -42,7 +45,7 @@ export class ChatRepo extends Context.Service<ChatRepo, {
       })
 
       const insert = Effect.fn("ChatRepo.insert")(function*(userId: string, row: NewChat) {
-        const rows = yield* db.insert(chats).values(row).onConflictDoUpdate(sameKey(userId)).returning(fields).pipe(Effect.orDie)
+        const rows = yield* db.insert(chats).values(row).onConflictDoUpdate(row.topic ? sameTopic(userId) : sameKey(userId)).returning(fields).pipe(Effect.orDie)
         return rows[0]!
       })
 
