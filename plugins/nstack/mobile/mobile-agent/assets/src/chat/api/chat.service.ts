@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Schema } from "effect"
 import type { Chat } from "../../db/schema"
 import { ExpoPush, type ExpoPushError, type PushMessage } from "../../server/push/ExpoPush"
-import { type ChatCursor, ChatRepo, type ChatState } from "../db/chat.repo"
+import { type ChatCursor, ChatRepo } from "../db/chat.repo"
 
 export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFound", {
   id: Schema.String
@@ -30,8 +30,10 @@ export class ChatService extends Context.Service<ChatService, {
   remove(userId: string, id: string): Effect.Effect<Chat, ChatNotFound>
   /** The user of a chat, for the Durable Object of that chat. */
   owner(id: string): Effect.Effect<string, ChatNotFound>
-  /** The newest title and time, from the Durable Object of the chat. Safe to repeat. */
-  touch(id: string, state: ChatState): Effect.Effect<void>
+  /** The time of the newest message, from the Durable Object of the chat. It gives the chat, or nothing when a newer time is stored. Safe to repeat. */
+  touch(id: string, lastMessageAt: Date): Effect.Effect<Chat | undefined>
+  /** The title that the model wrote, from the Durable Object of the chat. It writes only when the chat has no title. */
+  name(id: string, title: string): Effect.Effect<void>
   addPushToken(userId: string, token: string): Effect.Effect<void>
   /** A push to each device of the user. A fault of the push service is a log. */
   push(userId: string, message: PushMessage): Effect.Effect<void>
@@ -77,8 +79,12 @@ export class ChatService extends Context.Service<ChatService, {
         return row.userId
       })
 
-      const touch = Effect.fn("ChatService.touch")(function*(id: string, state: ChatState) {
-        yield* repo.touch(id, state)
+      const touch = Effect.fn("ChatService.touch")(function*(id: string, lastMessageAt: Date) {
+        return yield* repo.touch(id, lastMessageAt)
+      })
+
+      const name = Effect.fn("ChatService.name")(function*(id: string, title: string) {
+        yield* repo.setTitle(id, title)
       })
 
       const addPushToken = Effect.fn("ChatService.addPushToken")(function*(userId: string, token: string) {
@@ -93,7 +99,7 @@ export class ChatService extends Context.Service<ChatService, {
         yield* expoPush.send(tokens, message).pipe(Effect.catchTag("ExpoPushError", logPushFailure))
       })
 
-      return ChatService.of({ list, get, create, remove, owner, touch, addPushToken, push })
+      return ChatService.of({ list, get, create, remove, owner, touch, name, addPushToken, push })
     })
   )
 

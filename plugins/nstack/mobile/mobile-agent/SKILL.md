@@ -43,7 +43,7 @@ export const chats = pgTable("chats", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
   topic: varchar("topic", { length: 255 }),
-  title: varchar("title", { length: 255 }).notNull().default("New chat"),
+  title: varchar("title", { length: 255 }),
   lastMessageAt: timestamp("last_message_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   idempotencyKey: varchar("idempotency_key", { length: 255 }).notNull()
 }, (table) => [
@@ -270,7 +270,7 @@ export const deleteTodo = tool({
         </>
       ) : null
 ```
-- One turn has a limit on its steps: `stopWhen: isStepCount(stepLimit)`, and `stepLimit` is 20. Each `streamText` call has `stopWhen` and `abortSignal`.
+- One turn has a limit on its steps: `stopWhen: isStepCount(stepLimit)`, and `stepLimit` is 20. Each model call has `stopWhen` and `abortSignal`.
 ```ts
 // src/chat/api/chat.agent.ts, in `onChatMessage`
     const tools = { ...chatTools, ...this.tools }
@@ -383,7 +383,7 @@ The list of chats is in Postgres. The messages are in the chat object.
 ```
 - A chat can have a topic. `POST /chats` with `{ topic }` gives the chat of that topic: the first request makes the row, and each later request gives the same row. The table has a `unique` constraint on the owner and the topic. A chat with no topic has no such limit: each `POST /chats` with `{}` makes a new chat.
 - A screen that shows the chat of a topic (the chat of today) sends that request when it opens, then connects with the id of the row. Never search the list for the chat of a topic, and never make the name of a chat object in the app.
-- The app makes the name of a chat with a topic from the topic: `Mon 31 Jan` from `2030-01-31`. The list shows `title` only for a chat with no topic.
+- The app makes the name of a chat with a topic from the topic: `Mon 31 Jan` from `2030-01-31`. The list shows `title` only for a chat with no topic. A chat with no topic and no title yet shows the text `New chat`.
 ```ts
 // src/chat/db/chat.repo.ts
 const sameTopic = (userId: string) => ({ target: [chats.userId, chats.topic], set: { userId } })
@@ -395,26 +395,44 @@ const sameTopic = (userId: string) => ({ target: [chats.userId, chats.topic], se
 const today = page.items.find((chat) => chat.title === name) ?? (await createChat())
 ```
 - The chat object owns the messages. Postgres has no copy of a message.
-- The copy comes from the messages. After each turn, `onChatResponse` sends the newest values to Postgres.
+- The copy comes from the messages. After each turn, `onChatResponse` sends the time of the newest message to Postgres.
 - The send is a queued task of the agent, with retries: `this.queue("syncChat", ..., { retry })`. The task is stored in the chat object and survives a restart.
-- The update in Postgres is safe to repeat. It writes the newest state, and only when that state is newer than the stored one: the `where` has `lt(chats.lastMessageAt, state.lastMessageAt)`. A task that runs two times, or after a newer task, changes nothing.
+- The model writes the title of a chat with no topic, one time: after the first turn, from the first message of the person and the reply to it. It is one `generateText` call in the queued task, with the model of the model module, one step and a time limit. Never cut the title from a message. A chat with a topic gets no title.
+- The updates in Postgres are safe to repeat. The time is written only when no newer time is stored: the `where` has `lte(chats.lastMessageAt, lastMessageAt)`. The title is written only when the chat has no title: `isNull(chats.title)`. A task that runs two times, or after a newer task, changes nothing.
 ```ts
 // src/chat/api/chat.agent.ts
 const retry = { maxAttempts: 5, baseDelayMs: 500, maxDelayMs: 10_000 }
 // ...
+const needsTitle = (chat: Chat | undefined) => chat?.topic === null && chat.title === null
+// ...
   protected async onChatResponse(_result: ChatResponseResult) {
-    const title = textOf(this.messages.find(isUser)).slice(0, titleLength) || "New chat"
-    await this.queue("syncChat", { title, lastMessageAt: Date.now() } satisfies ChatCopy, { retry })
+    await this.queue("syncChat", { lastMessageAt: Date.now() } satisfies ChatCopy, { retry })
   }
 // ...
   async syncChat(copy: ChatCopy) {
-    await this.run()(ChatService.use((service) => service.touch(this.name, { title: copy.title, lastMessageAt: new Date(copy.lastMessageAt) })))
+    const run = this.run()
+    const chat = await run(ChatService.use((service) => service.touch(this.name, new Date(copy.lastMessageAt))))
+    if (!needsTitle(chat)) {
+      return
+    }
+    const { text } = await tracedAI.generateText({
+      abortSignal: AbortSignal.timeout(titleTimeout),
+      model: chatModel(this.env),
+      instructions: titleInstructions,
+      prompt: this.messages.slice(0, 2).map(line).join("\n\n"),
+      stopWhen: ai.isStepCount(1),
+// ...
+    await run(ChatService.use((service) => service.name(this.name, title)))
   }
 // src/chat/db/chat.repo.ts
-        const rows = yield* db.update(chats).set(state).where(and(eq(chats.id, id), lt(chats.lastMessageAt, state.lastMessageAt))).returning(fields).pipe(Effect.orDie)
-// ❌ the title in the two stores in one step: a fault after the first write leaves an old title in the list
+        const rows = yield* db.update(chats).set({ lastMessageAt }).where(and(eq(chats.id, id), lte(chats.lastMessageAt, lastMessageAt))).returning(fields).pipe(Effect.orDie)
+// ...
+        yield* db.update(chats).set({ title }).where(and(eq(chats.id, id), isNull(chats.title))).pipe(Effect.orDie)
+// ❌ the title is a piece of the first message
+const title = textOf(this.messages.find(isUser)).slice(0, 60)
+// ❌ the time in the two stores in one step: a fault after the first write leaves an old time in the list
 await this.persistMessages(messages)
-await run(ChatService.use((service) => service.touch(this.name, { title, lastMessageAt: new Date() })))
+await run(ChatService.use((service) => service.touch(this.name, new Date())))
 ```
 - A delete of a chat removes the row in Postgres first. Then the messages are removed: `destroy()` of the chat object. After the first step no request reaches the chat object, because `check` finds no row.
 ```ts
@@ -468,4 +486,4 @@ The check holds each other rule of this skill. It cannot check these items. Chec
 15. A delete of a chat calls `destroy()` before it removes the row in Postgres.
 16. `functionId` is the id of a chat or of a user.
 17. A shared file is not the same as its file in `assets/`.
-18. The app finds the chat of a topic in a way that is not `POST /chats` with `{ topic }`, or the list shows `title` for a chat with a topic.
+18. The app finds the chat of a topic in a way that is not `POST /chats` with `{ topic }`, or the list shows `title` for a chat with a topic, or no text for a chat with no title.

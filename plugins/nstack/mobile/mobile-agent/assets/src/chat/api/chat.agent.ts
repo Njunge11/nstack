@@ -2,6 +2,7 @@ import { AIChatAgent, type ChatResponseResult, type OnChatMessageOptions } from 
 import { wrapAISDK } from "agents/observability/ai"
 import * as ai from "ai"
 import { Effect, type Layer } from "effect"
+import type { Chat } from "../../db/schema"
 import { chatModel } from "./chat.model"
 import { type ChatNotFound, ChatService } from "./chat.service"
 import { chatTools } from "./chat.tools"
@@ -11,10 +12,17 @@ import { makeRun, type Turn } from "./chat.turn"
 const tracedAI = wrapAISDK(ai)
 
 const stepLimit = 20
-const titleLength = 60
+// The length of the column `title`.
+const titleLimit = 255
+const titleTimeout = 30_000
+const titleInstructions = [
+  "Write the name of this chat.",
+  "The name says the subject of the chat in a maximum of 6 words, in the language of the user.",
+  "Give only the name: no quotation marks and no full stop."
+].join(" ")
 const retry = { maxAttempts: 5, baseDelayMs: 500, maxDelayMs: 10_000 }
 
-type ChatCopy = { readonly title: string; readonly lastMessageAt: number }
+type ChatCopy = { readonly lastMessageAt: number }
 type Reminder = { readonly about: string }
 
 const noChatAsNull = <A, R>(effect: Effect.Effect<A, ChatNotFound, R>) =>
@@ -23,7 +31,10 @@ const noChatAsNull = <A, R>(effect: Effect.Effect<A, ChatNotFound, R>) =>
 const textOf = (message: ai.UIMessage | undefined) =>
   (message?.parts ?? []).map((part) => (part.type === "text" ? part.text : "")).join("")
 
-const isUser = (message: ai.UIMessage) => message.role === "user"
+const line = (message: ai.UIMessage) => `${message.role}: ${textOf(message)}`
+
+// A chat with a topic gets no title: the app makes its name from the topic.
+const needsTitle = (chat: Chat | undefined) => chat?.topic === null && chat.title === null
 
 /**
  * The general part of the chat agent. One Durable Object for each chat: its name is the id of the row in `chats`.
@@ -78,15 +89,33 @@ export abstract class ChatAgentBase<R> extends AIChatAgent<Env> {
     return result.toUIMessageStreamResponse()
   }
 
-  // After each turn: the newest title and time go to Postgres, as a queued task with retries.
+  // After each turn: the newest time goes to Postgres, as a queued task with retries.
   protected async onChatResponse(_result: ChatResponseResult) {
-    const title = textOf(this.messages.find(isUser)).slice(0, titleLength) || "New chat"
-    await this.queue("syncChat", { title, lastMessageAt: Date.now() } satisfies ChatCopy, { retry })
+    await this.queue("syncChat", { lastMessageAt: Date.now() } satisfies ChatCopy, { retry })
   }
 
-  // Safe to repeat: the update writes a state only when the state is newer than the stored one.
+  // Safe to repeat: the update writes a time only when no newer time is stored, and a title only when no title is stored.
   async syncChat(copy: ChatCopy) {
-    await this.run()(ChatService.use((service) => service.touch(this.name, { title: copy.title, lastMessageAt: new Date(copy.lastMessageAt) })))
+    const run = this.run()
+    const chat = await run(ChatService.use((service) => service.touch(this.name, new Date(copy.lastMessageAt))))
+    if (!needsTitle(chat)) {
+      return
+    }
+    // The model writes the title one time, from the first message of the person and the reply to it.
+    const { text } = await tracedAI.generateText({
+      abortSignal: AbortSignal.timeout(titleTimeout),
+      model: chatModel(this.env),
+      instructions: titleInstructions,
+      prompt: this.messages.slice(0, 2).map(line).join("\n\n"),
+      stopWhen: ai.isStepCount(1),
+      runtimeContext: { agentId: "chat-title", conversationId: this.name },
+      telemetry: { functionId: "chat-title", includeRuntimeContext: { agentId: true, conversationId: true } }
+    })
+    const title = text.trim().slice(0, titleLimit)
+    if (title === "") {
+      return
+    }
+    await run(ChatService.use((service) => service.name(this.name, title)))
   }
 
   // A message that the agent starts. The reply goes to each device of the user as a push.

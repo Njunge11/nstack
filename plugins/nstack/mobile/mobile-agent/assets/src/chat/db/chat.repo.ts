@@ -1,10 +1,9 @@
-import { and, desc, eq, lt, or } from "drizzle-orm"
+import { and, desc, eq, isNull, lt, lte, or } from "drizzle-orm"
 import { Context, Effect, Layer } from "effect"
 import { type Chat, type NewChat, chats, pushTokens } from "../../db/schema"
 import { Db } from "../../server/Db"
 
 export type ChatCursor = Pick<Chat, "lastMessageAt" | "id">
-export type ChatState = Pick<Chat, "title" | "lastMessageAt">
 
 const fields = { id: chats.id, topic: chats.topic, title: chats.title, lastMessageAt: chats.lastMessageAt }
 
@@ -25,8 +24,10 @@ export class ChatRepo extends Context.Service<ChatRepo, {
   remove(userId: string, id: string): Effect.Effect<Chat | undefined>
   /** Only the Durable Object of the chat calls this. Its name is the id of the row. */
   findOwner(id: string): Effect.Effect<{ readonly userId: string } | undefined>
-  /** Only the Durable Object of the chat calls this. It writes a state only when the state is newer. */
-  touch(id: string, state: ChatState): Effect.Effect<Chat | undefined>
+  /** Only the Durable Object of the chat calls this. It writes the time only when no newer time is stored. */
+  touch(id: string, lastMessageAt: Date): Effect.Effect<Chat | undefined>
+  /** Only the Durable Object of the chat calls this. It writes the title only when the chat has no title. */
+  setTitle(id: string, title: string): Effect.Effect<void>
   saveToken(userId: string, token: string): Effect.Effect<void>
   tokens(userId: string): Effect.Effect<ReadonlyArray<string>>
 }>()("app/chat/ChatRepo") {
@@ -59,9 +60,13 @@ export class ChatRepo extends Context.Service<ChatRepo, {
         return rows[0]
       })
 
-      const touch = Effect.fn("ChatRepo.touch")(function*(id: string, state: ChatState) {
-        const rows = yield* db.update(chats).set(state).where(and(eq(chats.id, id), lt(chats.lastMessageAt, state.lastMessageAt))).returning(fields).pipe(Effect.orDie)
+      const touch = Effect.fn("ChatRepo.touch")(function*(id: string, lastMessageAt: Date) {
+        const rows = yield* db.update(chats).set({ lastMessageAt }).where(and(eq(chats.id, id), lte(chats.lastMessageAt, lastMessageAt))).returning(fields).pipe(Effect.orDie)
         return rows[0]
+      })
+
+      const setTitle = Effect.fn("ChatRepo.setTitle")(function*(id: string, title: string) {
+        yield* db.update(chats).set({ title }).where(and(eq(chats.id, id), isNull(chats.title))).pipe(Effect.orDie)
       })
 
       const saveToken = Effect.fn("ChatRepo.saveToken")(function*(userId: string, token: string) {
@@ -73,7 +78,7 @@ export class ChatRepo extends Context.Service<ChatRepo, {
         return rows.map((row) => row.token)
       })
 
-      return ChatRepo.of({ list, findById, insert, remove, findOwner, touch, saveToken, tokens })
+      return ChatRepo.of({ list, findById, insert, remove, findOwner, touch, setTitle, saveToken, tokens })
     })
   )
 }
