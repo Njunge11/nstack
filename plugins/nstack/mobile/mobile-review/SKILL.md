@@ -140,7 +140,7 @@ Your last message is the verdict, and nothing else.
 ```
 skills: mobile-ui applies, mobile-backend applies, mobile-agent does not apply, mobile-tests applies, mobile-ci does not apply
 check: 3 commands, 0 faults
-mobile-ui: 12 items, 1 fault
+mobile-ui: 13 items, 1 fault
  4 — src/features/todos/ui/todos.queries.ts:31 — `useSetDueDate` does not invalidate the queries that it changes; add `onSuccess: () => queryClient.invalidateQueries({ queryKey: ["todos"] })`
 mobile-backend: 16 items, 1 fault
  6 — src/features/todos/api/todos.service.ts:88 — `setDueDate` calls `repo.setDueDate` and `repo.insert` with no transaction; move the two calls to `setDueDateSteps` and give it to `repo.atomic`

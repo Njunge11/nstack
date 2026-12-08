@@ -38,7 +38,7 @@ skills    mobile-ui, mobile-tests — and mobile-agent, mobile-ci when step 1 lo
 checklist docs/<project>/checklists/NN-<slug>.md
  [x] <one line for each `F<n>` item, first to last>
 manual    <each step of `## Manual verification`, for the developer>
-lists     mobile-ui: 12 items, 1 corrected — src/features/todos/ui/todos.queries.ts:31 (item 4)
+lists     mobile-ui: 13 items, 1 corrected — src/features/todos/ui/todos.queries.ts:31 (item 4)
 check     bunx tsc --noEmit: 0, bun run lint: 0, bunx vitest run: 0
 review    <the verdict of mobile-review, whole>
 fix       <the commit that corrects each fault> — or: No fault.

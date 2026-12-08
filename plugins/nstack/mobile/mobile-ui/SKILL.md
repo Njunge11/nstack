@@ -58,6 +58,7 @@ src/chat/ui/                                      the chat screen and its parts
 src/components/                                   UI that two features or more use
 src/api/client.ts                                 the typed client
 src/api/auth-client.ts                            the sign-in client
+src/api/<name>.queries.ts                         a queries file that two features use, or a feature and the root layout
 ```
 
 - A feature is a folder. Each file of the feature is in it. The chat is not a feature: `src/chat/ui/` imports the cards of each feature.
@@ -160,6 +161,17 @@ export const api = hc<AppType>(process.env.EXPO_PUBLIC_API_URL!, {
 - Each filter value is in the query key.
 - `placeholderData: keepPreviousData` keeps the old list on the screen while a new filter loads.
 - The cache defaults are set one time, in the `QueryClient`. No query sets `staleTime`, `gcTime` or `retry`.
+- One route has one query. When a second feature, or the root layout, reads a route that a feature reads already, the `queryOptions` moves to `src/api/<name>.queries.ts`, and each of them gives it to `useQuery`. Its key stays the same. Never write a second query of the same route: a second key is a second request and a second cache, and a write does not invalidate it.
+```ts
+// ❌ in `src/features/lists/ui/lists.queries.ts`: a second query of `GET /todos/:id`, with its own key
+export const listTodoOptions = (id: number) =>
+  queryOptions({
+    queryKey: ["lists", "todo", id],
+    queryFn: () => parseResponse(api.todos[":id"].$get({ param: { id: String(id) } }))
+  })
+// ✅ `todoOptions` moves to `src/api/todos.queries.ts`, and the two features import it
+import { todoOptions } from "@/api/todos.queries"
+```
 ```ts
 // src/features/todos/ui/todos.queries.ts
 export type TodoPage = InferResponseType<typeof api.todos.$get, 200>
@@ -505,3 +517,4 @@ SplashScreen.preventAutoHideAsync()
 10. The text of an error has a code, or it does not say what happened and what the person can do.
 11. `Alert.alert` shows information that needs no action.
 12. A write that makes a row sends no `Idempotency-Key`, the key is not `Crypto.randomUUID()`, or a send again of the same form makes a new key.
+13. Two queries read the same route with different keys.
