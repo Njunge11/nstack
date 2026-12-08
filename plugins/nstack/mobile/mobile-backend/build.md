@@ -8,7 +8,7 @@ Build the backend of a feature in the Cloudflare Worker of an Expo app, test-fir
 1. **Open the checklist, then load the skills.** Read the checklist file. This skill, `mobile-backend`, is loaded. Then load `mobile-tests` with the Skill tool. Load `mobile-agent` when the checklist names a tool of the chat, a prompt or a chat card. Load `mobile-ci` when the checklist names a workflow, a hook or the turbo config. A skill whose text is in this session from an earlier run on the same checklist is loaded: do not load it again. **Gate:** the transcript shows one Skill call for each skill of this step, before step 2.
 2. **Stay on the branch.** Make no branch. Commit on the branch that the session is on.
 3. **Build the tasks.** The `## Backend` section of the checklist is the task list. Do **The loop** for each task. **Gate:** each `## Backend` item and each `Backend test:` line is `[x]`.
-4. **Run the check, then walk the lists.** Run the check of `mobile-tests`, one command after the other: `bunx tsc --noEmit`, `bunx expo lint`, `bunx vitest run`. Then check each item of the `## Review checklist` of each skill of step 1 against your diff (`git diff origin/main`). Correct each item that is true. Commit the corrections as one commit. **Gate:** each list has its count line and one line for each corrected item, and each command of the check exits with 0.
+4. **Run the check, then walk the lists.** Run the check of `mobile-tests`, one command after the other: `bunx tsc --noEmit`, `bun run lint`, `bunx vitest run`. Then check each item of the `## Review checklist` of each skill of step 1 against your diff (`git diff origin/main`). Correct each item that is true. Commit the corrections as one commit. **Gate:** each list has its count line and one line for each corrected item, and each command of the check exits with 0.
 5. **Write the handoff and set the tracker.** Write `docs/<project>/handoffs/NN-<slug>.md` in the **Handoff format**. The `handoffs/` folder is next to the folder of the checklist. Then set the Status of the checklist in `docs/<project>/tracker.md` to `In progress`. Commit the two files. **Gate:** the two files are committed.
 6. **A checklist with a `## Frontend + Integration` section ends here.** Tick each `## Done` item that this run proved, commit, and do step 12. Start no review and no push: the `mobile-ui` run on the same checklist, in this session, starts the one review and the one push.
 7. **Start the review.** First read the handoff: when its `## Review` section has a verdict, the review ran, and you do not start it again. Load `mobile-review` with the Skill tool, with the path of the checklist as its argument. It runs in a separate agent that has none of this session and changes no file. It returns a verdict. Never walk its parts yourself. Write the verdict whole into the `## Review` section of the handoff at once: a compaction cuts the transcript, not the file. **Gate:** the `## Review` section has the verdict.
@@ -38,7 +38,7 @@ skills    mobile-backend, mobile-tests — and mobile-agent, mobile-ci when step
 checklist docs/<project>/checklists/NN-<slug>.md
  [x] <one line for each `## Backend` item and each `Backend test:` line, first to last>
 lists     mobile-backend: 16 items, 1 corrected — src/features/todos/api/todos.service.ts:76 (item 7)
-check     bunx tsc --noEmit: 0, bunx expo lint: 0, bunx vitest run: 0, with the summary line of the tests
+check     bunx tsc --noEmit: 0, bun run lint: 0, bunx vitest run: 0, with the summary line of the tests
 review    <the verdict of mobile-review, whole> — or: the mobile-ui run starts the review
 fix       <the commit that corrects each fault> — or: No fault.
 handoff   docs/<project>/handoffs/NN-<slug>.md
@@ -73,7 +73,7 @@ git commit -m "feat(todos): a todo has a due date"
 // ✅ the test stays, and the code changes
   it.effect("POST /todos answers 400 for an empty title and stores nothing", () =>
 ```
-- A task with no `Backend test:` line (a tool of the chat, a prompt) has no Red step: nothing of the agent has a test. Build it, then run `bunx tsc --noEmit` and `bunx expo lint`.
+- A task with no `Backend test:` line (a tool of the chat, a prompt) has no Red step: nothing of the agent has a test. Build it, then run `bunx tsc --noEmit` and `bun run lint`.
 - A case that you find in the middle of a task gets its test. The checklist does not change. The Deviations of the handoff name the case.
 
 ## When a step fails

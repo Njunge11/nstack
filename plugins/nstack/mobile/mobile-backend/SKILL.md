@@ -14,7 +14,7 @@ HTTP is Hono, never `HttpApi`. The database is Drizzle, never `Model.Class` and 
 ## The shared files
 A **shared file** is a file that each project needs one time. Each shared file is a complete file in the `assets/` folder of this skill, at its path in the project. Never write a shared file by hand. Never change a shared file.
 ```
-eslint.worker.js         the lint rules of this skill
+oxlint.worker.mjs         the lint rules of this skill
 drizzle.config.ts        the settings of `drizzle-kit`
 src/server/runtime.ts    `withRuntime` gives each route `c.var.run`. The type `AppEnv`
 src/server/Db.ts         `Db`, the database client of one request
@@ -456,7 +456,7 @@ const toRows = (userId: string, key: string, titles: ReadonlyArray<string>) =>
 ## Review checklist
 The check holds each other rule of this skill. It cannot check these items. Check them by hand. Reject the change if an item is true.
 1. The check does not exit with 0.
-2. The change turns off a check for a whole file (`/* eslint-disable */`), changes a limit, or removes a rule from `eslint.worker.js`, `eslint.config.js` or `tsconfig.json`.
+2. The change turns off a check for a whole file (`/* oxlint-disable */`), changes a limit, or removes a rule from `oxlint.worker.mjs`, `oxlint.config.mts` or `tsconfig.json`.
 3. A router has a business rule: a condition on data that is not the conversion of a result to an answer.
 4. A repository has a business rule or a check of the input.
 5. A row type is written by hand.

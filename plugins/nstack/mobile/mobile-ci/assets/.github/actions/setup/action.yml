@@ -15,6 +15,13 @@ runs:
     - shell: bash
       run: bun install
 
+    # A GitHub machine has no gitleaks: the task `lint` scans for secrets with it. The Mac has it from Homebrew.
+    - if: runner.environment == 'github-hosted'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release download --repo gitleaks/gitleaks --pattern '*_linux_x64.tar.gz' --output - | sudo tar -xz -C /usr/local/bin gitleaks
+
     # A GitHub machine starts empty: the caches come from `actions/cache`.
     # On the Mac, the folder of the runner keeps `.turbo` and `.ci` between runs.
     - if: runner.environment == 'github-hosted'

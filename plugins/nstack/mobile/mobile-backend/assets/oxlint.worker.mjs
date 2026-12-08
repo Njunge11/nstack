@@ -1,12 +1,12 @@
-// The lint rules of Worker code. `eslint.config.js` adds this list to its `defineConfig` list.
-const { posix } = require("node:path")
-const sonarjs = require("eslint-plugin-sonarjs")
+// The lint rules of Worker code. This file is an oxlint JS plugin (its default export, the plugin `backend`),
+// and its `config` is the part that `oxlint.config.mts` adds to the config of the project.
+import { posix } from "node:path"
 
 const DATABASE = "/^(db|.*[Rr]epo)$/"
 const LOOPS = ":matches(ForStatement, ForOfStatement, ForInStatement, WhileStatement, DoWhileStatement)"
 const FUNCTION = ":matches(ArrowFunctionExpression, FunctionExpression)"
 const HTTP = /^(get|post|put|patch|delete)$/
-const DISABLE = /eslint-(disable|enable)|@ts-(ignore|expect-error|nocheck)|@effect-diagnostics/
+const DISABLE = /(oxlint|eslint)-(disable|enable)|@ts-(ignore|expect-error|nocheck)|@effect-diagnostics/
 const DATABASE_PACKAGES = new Set(["pg", "@effect/sql-pg", "drizzle-orm/effect-postgres", "drizzle-orm/node-postgres"])
 
 const rule = (description, create) => ({ meta: { type: "problem", docs: { description } }, create })
@@ -535,35 +535,38 @@ const workerFiles = ["src/server/**/*.ts", "src/db/**/*.ts", "src/features/*/api
 const otherSkills = ["src/**/*.test.ts", "src/**/*.tools.ts", "src/**/*.prompt.ts"]
 const shared = ["src/server/runtime.ts", "src/server/auth.ts", "src/server/Db.ts"]
 
-module.exports = [
-  { ignores: ["worker-configuration.d.ts", "drizzle/**", "dist-worker/**", ".wrangler/**"] },
-  {
-    files: workerFiles,
-    ignores: otherSkills,
-    plugins: { backend, sonarjs },
-    rules: {
-      "sonarjs/cognitive-complexity": ["error", 5],
-      "max-depth": ["error", { max: 1 }],
-      "max-nested-callbacks": ["error", { max: 2 }],
-      "no-else-return": "error",
-      "no-lonely-if": "error",
-      "no-nested-ternary": "error",
-      "no-console": "error",
-      "no-restricted-imports": ["error", { paths: [sqlImport, likeImport], patterns: [unstable] }],
-      // Effect code writes `ReadonlyArray<A>`, and `cloudflare:workers` is a module of the Worker runtime.
-      "@typescript-eslint/array-type": "off",
-      "import/no-unresolved": ["error", { ignore: ["^cloudflare:"] }],
-      ...error([
-        "no-factory-function", "no-query-in-loop", "no-raw-sql", "no-disable-comment", "effect-fn-name", "json-has-status",
-        "transaction-only-in-atomic", "atomic-steps-call-repositories", "third-party-request", "file-name", "imports-by-layer",
-        "only-catch-tag", "third-party-error-fields", "class-has-layers", "settings-in-the-layer", "error-class-in-service-file",
-        "no-other-feature", "no-offset", "no-throw", "no-plain-error", "no-effect-run", "no-env-read", "one-database-client"
-      ])
-    }
-  },
-  { files: shared, rules: { "backend/no-throw": "off", "backend/no-plain-error": "off", "backend/no-effect-run": "off", "backend/no-env-read": "off", "backend/one-database-client": "off", "backend/json-has-status": "off" } },
-  { files: ["src/db/schema.ts"], rules: { "backend/no-raw-sql": "off", "no-restricted-imports": ["error", { paths: [likeImport], patterns: [unstable] }] } },
-  { files: ["src/features/*/api/*.routes.ts"], rules: error(["no-raw-input", "routes-are-chained", "only-json-answers", "one-run-per-handler"]) },
-  { files: ["src/features/*/api/*.service.ts", "src/features/*/db/*.repo.ts"], rules: error(["service-is-a-class"]) },
-  { files: ["src/features/*/db/*.repo.ts"], rules: error(["repo-has-no-error", "query-ends-with-or-die", "owner-in-where", "select-names-fields"]) }
-]
+// Each rule of the list with the value "off": for the files of a different skill.
+const off = (rules) => Object.fromEntries(Object.keys(rules).map((name) => [name, "off"]))
+const workerRules = {
+  "sonarjs/cognitive-complexity": ["error", 5],
+  "max-depth": ["error", { max: 1 }],
+  "max-nested-callbacks": ["error", { max: 2 }],
+  "no-else-return": "error",
+  "no-lonely-if": "error",
+  "no-nested-ternary": "error",
+  "no-console": "error",
+  "no-restricted-imports": ["error", { paths: [sqlImport, likeImport], patterns: [unstable] }],
+  ...error([
+    "no-factory-function", "no-query-in-loop", "no-raw-sql", "no-disable-comment", "effect-fn-name", "json-has-status",
+    "transaction-only-in-atomic", "atomic-steps-call-repositories", "third-party-request", "file-name", "imports-by-layer",
+    "only-catch-tag", "third-party-error-fields", "class-has-layers", "settings-in-the-layer", "error-class-in-service-file",
+    "no-other-feature", "no-offset", "no-throw", "no-plain-error", "no-effect-run", "no-env-read", "one-database-client"
+  ])
+}
+
+export default backend
+
+export const config = {
+  jsPlugins: ["eslint-plugin-sonarjs", "./oxlint.worker.mjs"],
+  ignorePatterns: ["worker-configuration.d.ts", "drizzle/**", "dist-worker/**", ".wrangler/**"],
+  overrides: [
+    { files: workerFiles, rules: workerRules },
+    // A test file, a tools file and a prompt file have the rules of their own skill.
+    { files: otherSkills, rules: off(workerRules) },
+    { files: shared, rules: { "backend/no-throw": "off", "backend/no-plain-error": "off", "backend/no-effect-run": "off", "backend/no-env-read": "off", "backend/one-database-client": "off", "backend/json-has-status": "off" } },
+    { files: ["src/db/schema.ts"], rules: { "backend/no-raw-sql": "off", "no-restricted-imports": ["error", { paths: [likeImport], patterns: [unstable] }] } },
+    { files: ["src/features/*/api/*.routes.ts"], rules: error(["no-raw-input", "routes-are-chained", "only-json-answers", "one-run-per-handler"]) },
+    { files: ["src/features/*/api/*.service.ts", "src/features/*/db/*.repo.ts"], rules: error(["service-is-a-class"]) },
+    { files: ["src/features/*/db/*.repo.ts"], rules: error(["repo-has-no-error", "query-ends-with-or-die", "owner-in-where", "select-names-fields"]) }
+  ]
+}

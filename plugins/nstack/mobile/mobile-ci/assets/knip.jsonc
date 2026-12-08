@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // The scripts that `bun` runs by their path, the script of the flows, and the parts of the lint config.
+  "entry": ["test/*.ts", ".maestro/*.js", "oxlint.*.mjs"],
+  // A script starts a different script by its path: this is no import.
+  "ignoreUnresolved": ["^test/ci-.+\\.ts$"],
+  // Files of the skills that the first chat screen and the first search use.
+  "ignore": ["src/chat/ui/keyboard-padding.tsx", "src/components/use-search.ts"],
+  // A script calls these packages by their name, with `bunx` or as a config plugin. Git runs `lefthook`.
+  "ignoreDependencies": ["expo-build-properties", "@expo/repack-app", "expo-updates", "lefthook"],
+  "ignoreBinaries": ["eas", "adb", "gitleaks"]
+}

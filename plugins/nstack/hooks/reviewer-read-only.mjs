@@ -19,7 +19,7 @@ const GATE_SCRIPTS = new Set(["lint", "typecheck", "test", "test:run", "test:cha
 const GATE_BINS = new Set(["vitest", "oxlint", "bun", "eve"]);
 // The check commands of the mobile skills. The mobile reviewer runs each one
 // exactly as the skills write it: no other argument and no variable before it.
-const MOBILE_CHECKS = new Set(["bunx tsc --noEmit", "bunx expo lint", "bunx vitest run", "actionlint"]);
+const MOBILE_CHECKS = new Set(["bunx tsc --noEmit", "bun run lint", "bunx vitest run", "actionlint"]);
 const STREAM_REDIRECT = /^\d*>(&[12]|\/dev\/null)$/;
 
 // Splits a command line into segments on unquoted ; && || | and newlines.

@@ -103,11 +103,11 @@ test("the mobile reviewer may run the read commands and the check of the mobile 
     "git ls-files --others --exclude-standard",
     "git show HEAD:src/db/schema.ts",
     "bunx tsc --noEmit",
-    "bunx expo lint",
+    "bun run lint",
     "bunx vitest run",
     "actionlint",
     "bunx tsc --noEmit 2>&1 | tail -20",
-    "bunx expo lint; echo $?",
+    "bun run lint; echo $?",
     "cd apps/mobile && bunx vitest run",
     "find .maestro/output -path '*/takeScreenshot/Todos.png' | sort | tail -1",
     "ls src/features/todos/design",
@@ -139,7 +139,7 @@ test("the mobile reviewer may not run a command that writes, a build, a flow or 
     "bun install",
     "bunx tsc",
     "bunx tsc --noEmit --outDir dist",
-    "bunx expo lint --fix",
+    "bunx oxlint --fix",
     "bunx vitest",
     "bunx vitest run -u",
     "bunx expo prebuild",
@@ -168,7 +168,7 @@ test("the mobile reviewer may not call a file-writing tool", () => {
 });
 
 test("the check of the mobile skills is only for the mobile reviewer", () => {
-  for (const command of ["bunx tsc --noEmit", "bunx expo lint", "bunx vitest run", "actionlint"]) {
+  for (const command of ["bunx tsc --noEmit", "bun run lint", "bunx vitest run", "actionlint"]) {
     assert.match(decide(reviewer(command)) ?? "", /read-only/, command);
   }
 });
@@ -176,6 +176,6 @@ test("the check of the mobile skills is only for the mobile reviewer", () => {
 test("the message of a refused command of the mobile reviewer names the check commands", () => {
   const reason = decide(mobile("bun add zod"));
   assert.match(reason, /"bun add zod" is not a read command and not a check command of the mobile skills/);
-  assert.match(reason, /bunx tsc --noEmit, bunx expo lint, bunx vitest run, actionlint/);
+  assert.match(reason, /bunx tsc --noEmit, bun run lint, bunx vitest run, actionlint/);
   assert.match(reason, /Report the change as a fault line of the verdict\./);
 });

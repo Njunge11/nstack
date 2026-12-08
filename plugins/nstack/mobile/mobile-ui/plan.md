@@ -15,7 +15,7 @@ Each TDD checklist with a `## Frontend + Integration` section has a `## Manual v
 - The rules skills: `mobile-ui` and `mobile-tests`. Also `mobile-agent`, when the checklist names a tool of the chat, a prompt or a chat card, and `mobile-ci`, when it names a workflow, a hook or the turbo config.
 - The walk: the `## Review checklist` of each rules skill.
 - The review skill: `mobile-review`, with the path of the checklist as its argument.
-- The standing checks: `bunx tsc --noEmit`, `bunx expo lint` and `bunx vitest run`.
+- The standing checks: `bunx tsc --noEmit`, `bun run lint` and `bunx vitest run`.
 - The branch rule: make no branch. Commit on the branch that the session is on.
 
 ## The format of the `## Frontend + Integration` section
@@ -42,7 +42,7 @@ Type: <Conventional Commits type>.
 - <what the developer does in the app, and what the screen shows after>
 ## Done
 - [ ] Each task box is checked.
-- [ ] The check exits with 0 in this transcript: `bunx tsc --noEmit`, `bunx expo lint` and `bunx vitest run`.
+- [ ] The check exits with 0 in this transcript: `bunx tsc --noEmit`, `bun run lint` and `bunx vitest run`.
 - [ ] `git log` shows one commit for each task, or the Deviations of the handoff name each commit that has two tasks.
 - [ ] <a check that the spec states and the builder can prove, word for word>
 - [ ] `docs/<project>/handoffs/NN-<slug>.md` exists, and its `## Review` section has the one `mobile-review` verdict, whole.

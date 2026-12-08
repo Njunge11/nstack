@@ -15,7 +15,8 @@ description: How the UI of an Expo app is written with Expo Router, TanStack Que
 A **shared file** is a file that each project needs one time. Each shared file is a complete file in the `assets/` folder of this skill, at its path in the project. Never write a shared file by hand.
 
 ```
-eslint.config.js                    the lint rules of this skill
+oxlint.config.mts                   the lint config of the project, with the lint rules of this skill
+oxlint.syntax.mjs                   the lint rule that takes a selector
 src/theme.ts                        the tokens
 src/api/query-client.ts             `queryClient`, `onAppStateChange`, `useRefreshOnFocus`
 src/components/states.tsx           `EmptyState`, `ErrorState`, `InlineError`, `OfflineState`, `Skeleton`
@@ -78,7 +79,7 @@ import { TodoRow } from "@/features/todos/ui/todo-row"
 import { EmptyState, ErrorState, InlineError, OfflineState } from "@/components/states"
 ```
 
-- UI code imports Worker code only with `import type`. Only a queries file imports the typed client. `bunx expo lint` refuses these two faults, and each fault of this skill that `eslint.config.js` has a message for. Run `bunx expo lint` before you say that the work is done. It must exit with 0.
+- UI code imports Worker code only with `import type`. Only a queries file imports the typed client. `bun run lint` refuses these two faults, and each fault of this skill that `oxlint.config.mts` has a message for. Run `bun run lint` before you say that the work is done. It must exit with 0.
 ```ts
 // ❌ in a screen: Worker code as a value, and the typed client
 import { TodoService } from "../api/todos.service"
@@ -487,7 +488,7 @@ SplashScreen.preventAutoHideAsync()
 ```
 
 ## Review checklist
-`bunx expo lint` cannot hold these rules. Check them by hand. Reject the change if an item is true.
+`bun run lint` cannot hold these rules. Check them by hand. Reject the change if an item is true.
 1. A value of the design that is a token is written as a number in a screen.
 2. A state that no picture shows is left out, or its look is not a shared state component of `src/components/states.tsx`.
 3. A screen with a query does not have the four states (loading, error, empty, content), or its first load shows no skeleton.

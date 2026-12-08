@@ -15,7 +15,7 @@ The review is the last step before the push. It finds what the lint and the type
 - **Mobile skill**: one of the five skills `mobile-ui`, `mobile-backend`, `mobile-agent`, `mobile-tests` and `mobile-ci`.
 - **List**: the part `## Review checklist` of one mobile skill. Each mobile skill has one. It has only the rules of that skill that the check of that skill cannot hold.
 - **Item**: one numbered line of a list. It says when to reject.
-- **Check**: the four commands of the checks of the mobile skills: `bunx tsc --noEmit`, `bunx expo lint`, `bunx vitest run` and `actionlint`.
+- **Check**: the four commands of the checks of the mobile skills: `bunx tsc --noEmit`, `bun run lint`, `bunx vitest run` and `actionlint`.
 - **Picture**: `src/features/<feature>/design/<Screen>.png`, the image of the design of one screen.
 - **Screenshot**: the image of the built screen. The design check of `mobile-ui` saves it at one path, and the builder ran that check: `.e2e/<run>/<flow>/takeScreenshot/<Screen>.png`. It has the name of its picture.
 - **Feature checklist**: the file with the tasks of the feature. Its path is the argument of this skill: `$ARGUMENTS`. When no path is between the two marks, the review has no feature checklist: never search for one.
@@ -39,11 +39,11 @@ tools: Read, Grep, Glob, Bash, Skill
 # ❌ the hook refuses each of these
 git commit -am "fix: the review"
 git push
-bunx expo lint --fix
+bunx oxlint --fix
 git diff origin/main > review.diff
 # ✅
 git diff origin/main
-bunx expo lint
+bun run lint
 ```
 
 ## 1. The diff
@@ -76,7 +76,7 @@ mobile-ci        .github/  turbo.json  lefthook.yml  commitlint.config.js  packa
 Run each command of the check one time, one after the other, in the root of the project. Run `actionlint` only when `mobile-ci` applies.
 ```sh
 bunx tsc --noEmit
-bunx expo lint
+bun run lint
 bunx vitest run
 actionlint
 ```

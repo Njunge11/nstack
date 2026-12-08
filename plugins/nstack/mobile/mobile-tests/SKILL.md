@@ -10,7 +10,7 @@ Two kinds of test only: a backend test and an end-to-end test. Three cases only:
 A **shared file** is a file that each project needs one time. Each shared file is a complete file in the `assets/` folder of this skill, at its path in the project. Never write a shared file by hand. Never change a shared file.
 ```
 vitest.config.mts            the test config: the Worker runtime, the database binding, the PGlite server
-eslint.tests.js              the lint rules of this skill
+oxlint.tests.mjs              the lint rules of this skill
 test/pglite-server.ts        the start of the PGlite server, with each migration of `drizzle/`
 test/sign-in.ts              `signIn` of a backend test, and `e2e`, the route that makes the user of a flow
 test/worker.ts               `testApp` and `TestDb`
@@ -42,10 +42,10 @@ readLaunchSession("proof")
 - **Test app**: the Hono app of a backend test: `testApp` with the router of the feature.
 - **Run**: one start of `bun test/e2e.ts`. It runs each flow on the Android emulator.
 - **Worker of the run**: `test/e2e-worker.ts`, the Worker that the app calls during a run.
-- **The check**: the three commands `bunx tsc --noEmit`, `bunx expo lint` and `bunx vitest run`.
+- **The check**: the three commands `bunx tsc --noEmit`, `bun run lint` and `bunx vitest run`.
 
 ## The check
-The work is done only when each of the three commands exits with 0. Run the check before you say that the work is done. In a project with no backend test, `bunx vitest run` exits with 0: `passWithNoTests` of `vitest.config.mts`. `bunx expo lint` refuses each fault of this skill that `eslint.tests.js` has a message for, and its message says what to write.
+The work is done only when each of the three commands exits with 0. Run the check before you say that the work is done. In a project with no backend test, `bunx vitest run` exits with 0: `passWithNoTests` of `vitest.config.mts`. `bun run lint` refuses each fault of this skill that `oxlint.tests.mjs` has a message for, and its message says what to write.
 - Fix each finding in the code. Never turn off a rule. Never add a disable comment.
 - Code that was in the project before the task and that fails the check is corrected in the same change. Never ask if you must correct it. Never end the work with a failed check.
 - A change of a flow, or of a screen that a flow uses, also needs a run that exits with 0: see part 6.
@@ -60,7 +60,7 @@ test/e2e-worker.ts                                    the Worker of the run
 ```
 
 ## 1. The two kinds of test, and the three cases
-- No other kind of test exists. A service, a repository, a helper, a component and a hook get no test of their own: a backend test or a flow proves them. `bunx expo lint` refuses a test file with a different name.
+- No other kind of test exists. A service, a repository, a helper, a component and a hook get no test of their own: a backend test or a flow proves them. `bun run lint` refuses a test file with a different name.
 - A behavior that a backend test can prove gets a backend test, not a flow.
 - Do not write a second test of one behavior at another layer. Do not write a test to raise coverage: coverage shows that a line ran, not that a test checked its result.
 

@@ -1,5 +1,6 @@
-// The lint rules of agent code. `eslint.config.js` adds this list to its `defineConfig` list.
-const { posix } = require("node:path")
+// The lint rules of agent code. This file is an oxlint JS plugin (its default export, the plugin `agent`),
+// and its `config` is the part that `oxlint.config.mts` adds to the config of the project.
+import { posix } from "node:path"
 
 const MODEL_FILE = "src/chat/api/chat.model"
 const MODEL_PACKAGES = /^(agents\/models\/|workers-ai-provider$|ai-gateway-provider$|@ai-sdk\/(?!react$|provider$|provider-utils$))/
@@ -112,6 +113,7 @@ const uiImportsTypes = rule("UI code imports agent code only as a type.", (conte
 }))
 
 const agent = {
+  meta: { name: "agent" },
   rules: {
     "model-in-one-module": modelInOneModule,
     "turn-has-limits": turnHasLimits,
@@ -128,19 +130,16 @@ const error = (names) => Object.fromEntries(names.map((name) => [`agent/${name}`
 const agentFiles = ["src/chat/api/**/*.ts", "src/chat/db/**/*.ts", "src/**/*.tools.ts", "src/**/*.prompt.ts"]
 const uiFiles = ["src/{app,api,components}/**", "src/chat/ui/**", "src/features/*/ui/**"]
 
-module.exports = [
-  { files: ["src/**/*.ts", "src/**/*.tsx"], plugins: { agent }, rules: error(["model-in-one-module", "turn-has-limits", "no-agent-test"]) },
-  {
-    files: agentFiles,
-    rules: {
-      // Agent code is Worker code: it has no React, it writes `ReadonlyArray<A>`, and `cloudflare:workers` is a module of the Worker runtime.
-      "react-hooks/rules-of-hooks": "off",
-      "@typescript-eslint/array-type": "off",
-      "import/no-unresolved": ["error", { ignore: ["^cloudflare:"] }],
-      ...error(["no-hand-written-span"])
-    }
-  },
-  { files: ["src/**/*.tools.ts"], rules: error(["tool-shape", "user-from-server"]) },
-  { files: ["src/features/*/api/*.tools.ts"], rules: error(["tool-imports"]) },
-  { files: uiFiles, rules: error(["ui-imports-types"]) }
-]
+export default agent
+
+export const config = {
+  jsPlugins: ["./oxlint.agent.mjs"],
+  overrides: [
+    { files: ["src/**/*.ts", "src/**/*.tsx"], rules: error(["model-in-one-module", "turn-has-limits", "no-agent-test"]) },
+    // Agent code is Worker code: it has no React.
+    { files: agentFiles, rules: { "react/rules-of-hooks": "off", ...error(["no-hand-written-span"]) } },
+    { files: ["src/**/*.tools.ts"], rules: error(["tool-shape", "user-from-server"]) },
+    { files: ["src/features/*/api/*.tools.ts"], rules: error(["tool-imports"]) },
+    { files: uiFiles, rules: error(["ui-imports-types"]) }
+  ]
+}

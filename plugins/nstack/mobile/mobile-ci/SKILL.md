@@ -22,6 +22,9 @@ test/ci-emulator.ts                             the start and the stop of the em
 test/ci-memory.ts                               the gate and the watch
 test/ci-store.ts                                the deploy of the app: a store build or an update
 lefthook.yml                                    the hooks
+knip.jsonc                                      the scan for unused code
+.jscpd.json                                     the scan for copied code
+.gitleaks.toml                                  the scan for secrets
 commitlint.config.js                            the rules of the message of a commit
 ```
 
@@ -41,7 +44,7 @@ commitlint.config.js                            the rules of the message of a co
 - **Gate**: `bun test/ci-memory.ts`. It reads the memory pressure each 5 seconds, and exits with 0 as soon as the value is normal. After 3 minutes with no normal value, it exits with 1.
 - **Watch**: `bun test/ci-memory.ts <command>`. It runs the command, and stops it when the memory pressure becomes critical.
 - **Hook**: a command that git runs at a commit or at a push. `lefthook.yml` has each hook.
-- **The check**: the three commands `actionlint`, `bunx tsc --noEmit` and `bunx expo lint`.
+- **The check**: the three commands `actionlint`, `bunx tsc --noEmit` and `bun run lint`.
 
 ## The check
 The work is done only when each of the three commands exits with 0. Run the check before you say that the work is done. `actionlint` reads each file of `.github/workflows/`. When `actionlint` is missing, install it with `brew install actionlint`.
@@ -93,10 +96,21 @@ on:
 Each task is a script of `package.json`. `typecheck`, `lint` and `test` are the commands of the check of the skills `mobile-ui`, `mobile-backend`, `mobile-agent` and `mobile-tests`. `flows` is the one task that starts the emulator of the CI.
 ```json
 // package.json
-    "lint": "bunx expo lint",
+    "lint": "bunx oxlint && bunx knip && bunx jscpd && gitleaks dir . --no-banner --redact",
     "typecheck": "bunx tsc --noEmit",
     "test": "bunx vitest run",
     "flows": "bun test/ci-flows.ts"
+```
+- The task `lint` is four commands, and one finding stops it: `bun run lint`. `oxlint` holds the lint rules of each mobile skill. `knip` permits no unused file, no unused export and no unused package. `jscpd` permits a maximum of 3% of copied lines. `gitleaks` permits no secret.
+- Correct each finding in the code: remove the unused code, and make one function of the copied code. Never make the task pass with a new line in `knip.jsonc`, in `.jscpd.json` or in `.gitleaks.toml`.
+- A GitHub machine has no gitleaks: the setup step gets it. The Mac has it from Homebrew: `brew install gitleaks`.
+```yaml
+# .github/actions/setup/action.yml
+    - if: runner.environment == 'github-hosted'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release download --repo gitleaks/gitleaks --pattern '*_linux_x64.tar.gz' --output - | sudo tar -xz -C /usr/local/bin gitleaks
 ```
 - On a GitHub machine, a task with no change comes from the cache: the setup step gives `.turbo` to `actions/cache`.
 ```yaml

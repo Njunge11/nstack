@@ -20,7 +20,7 @@ The agent is the Cloudflare Agents SDK with the AI SDK, in the same Worker as th
 ## The shared files
 A **shared file** is a file that each project needs one time. Each shared file is a complete file in the `assets/` folder of this skill, at its path in the project. Never write a shared file by hand. Never change a shared file.
 ```
-eslint.agent.js                 the lint rules of this skill
+oxlint.agent.mjs                 the lint rules of this skill
 src/chat/api/chat.agent.ts      `ChatAgentBase`: the turn, the copy for the list of chats, the reminder
 src/chat/api/chat.model.ts      `chatModel`, the model module
 src/chat/api/chat.turn.ts       `toolInput` and `turn`, the `inputSchema` and the `contextSchema` of each tool. The types `Turn` and `Run`
@@ -116,10 +116,10 @@ export default app
 - **Turn context**: the `context` of a tool. It has `userId`, `run` and `remind`. The agent makes it. The model never sees it.
 - **Model module**: `src/chat/api/chat.model.ts`.
 - **Copy**: the fields `title` and `lastMessageAt` of the table `chats`. Their source is the messages.
-- **The check**: the two commands `bunx tsc --noEmit` and `bunx expo lint`.
+- **The check**: the two commands `bunx tsc --noEmit` and `bun run lint`.
 
 ## The check
-The work is done only when each of the two commands exits with 0. Run the check before you say that the work is done. `bunx expo lint` refuses each fault of this skill that `eslint.agent.js` has a message for, and its message says what to write.
+The work is done only when each of the two commands exits with 0. Run the check before you say that the work is done. `bun run lint` refuses each fault of this skill that `oxlint.agent.mjs` has a message for, and its message says what to write.
 - Fix each finding in the code. Never turn off a rule. Never add a disable comment.
 - Code that was in the project before the task and that fails the check is corrected in the same change. Never ask if you must correct it. Never end the work with a failed check.
 

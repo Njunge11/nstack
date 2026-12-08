@@ -1,0 +1,8 @@
+# The scan for secrets: the default rules of gitleaks.
+[extend]
+useDefault = true
+
+# The files with the local secrets of the developer. Git ignores each of them.
+[[allowlists]]
+description = "Local files that git ignores"
+paths = ['''(^|/)\.env$''', '''(^|/)\.env\..*\.local$''', '''(^|/)\.dev\.vars''', '''(^|/)node_modules/''', '''(^|/)\.wrangler/''']

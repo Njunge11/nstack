@@ -7,7 +7,7 @@
       "inputs": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "*.ts", "*.mts", "tsconfig.json"]
     },
     "lint": {
-      "inputs": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "*.ts", "*.mts", "*.js"]
+      "inputs": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "*.ts", "*.mts", "*.mjs", "*.js", "knip.jsonc", ".jscpd.json", ".gitleaks.toml"]
     },
     "test": {
       "inputs": [

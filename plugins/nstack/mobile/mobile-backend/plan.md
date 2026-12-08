@@ -13,7 +13,7 @@ Load `mobile-tests` with the Skill tool, in one call, before you write the first
 - The rules skills: `mobile-backend` and `mobile-tests`. Also `mobile-agent`, when the checklist names a tool of the chat, a prompt or a chat card, and `mobile-ci`, when it names a workflow, a hook or the turbo config.
 - The walk: the `## Review checklist` of each rules skill.
 - The review skill: `mobile-review`, with the path of the checklist as its argument.
-- The standing checks: `bunx tsc --noEmit`, `bunx expo lint` and `bunx vitest run`.
+- The standing checks: `bunx tsc --noEmit`, `bun run lint` and `bunx vitest run`.
 - The branch rule: make no branch. Commit on the branch that the session is on.
 
 ## The format of the `## Backend` section
@@ -50,7 +50,7 @@ Backend tests: `src/features/<feature>/api/<feature>.routes.test.ts`.
 ## Done
 - [ ] Each task box and each line of `## The test lines` is checked.
 - [ ] Each `Backend test:` line has one `it.effect` whose name states it.
-- [ ] The check exits with 0 in this transcript: `bunx tsc --noEmit`, `bunx expo lint` and `bunx vitest run`.
+- [ ] The check exits with 0 in this transcript: `bunx tsc --noEmit`, `bun run lint` and `bunx vitest run`.
 - [ ] `git log` shows one commit for each task, or the Deviations of the handoff name each commit that has two tasks.
 - [ ] <a check that the spec states and the builder can prove, word for word>
 - [ ] `docs/<project>/handoffs/NN-<slug>.md` exists, and its `## Review` section has the one `mobile-review` verdict, whole.

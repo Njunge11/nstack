@@ -1,4 +1,5 @@
-// The lint rules of the test skill. A test file is `src/features/<feature>/api/<feature>.routes.test.ts`.
+// The lint rules of the test skill: its `config` is the part that `oxlint.config.mts` adds to the config of the project.
+// A test file is `src/features/<feature>/api/<feature>.routes.test.ts`.
 const rule = (selector, message) => ({ selector, message })
 
 // An assertion with an expected value, and what a literal is.
@@ -27,36 +28,28 @@ const syntax = [
   rule("ImportDeclaration[source.value='vitest']", "Import `expect` and `layer` from `@effect/vitest`.")
 ]
 
-module.exports = [
-  {
-    files: ["src/**/*.test.ts"],
-    rules: {
-      // A test file is Worker code: it writes `ReadonlyArray<A>`, and `cloudflare:workers` is a module of the Worker runtime.
-      "@typescript-eslint/array-type": "off",
-      "import/no-unresolved": ["error", { ignore: ["^cloudflare:"] }],
-      "no-restricted-syntax": ["error", ...syntax]
-    }
-  },
-  {
-    // The test clock sets the time of a service only when the service reads the clock of Effect.
-    files: ["src/features/*/api/*.service.ts"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        rule("NewExpression[callee.name='Date'][arguments.length=0]", "A service reads the time with `Clock.currentTimeMillis`. No test can set the system clock."),
-        rule("CallExpression[callee.object.name='Date'][callee.property.name='now']", "A service reads the time with `Clock.currentTimeMillis`. No test can set the system clock.")
-      ]
-    }
-  },
-  {
-    // The data script of a flow runs in Maestro, with the globals of Maestro.
-    files: ["src/features/*/e2e/*.js", ".maestro/*.js"],
-    languageOptions: { globals: { http: "readonly", json: "readonly", output: "writable", API_URL: "readonly" } }
-  },
-  {
-    // Two kinds of test only. A service, a repository, a helper, a component and a hook get no test of their own.
-    files: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.spec.ts", "src/**/*.spec.tsx", "src/**/__tests__/**"],
-    ignores: ["src/features/*/api/*.routes.test.ts"],
-    rules: { "no-restricted-syntax": ["error", rule("Program", "A backend test is `src/features/<feature>/api/<feature>.routes.test.ts`. An end-to-end test is `src/features/<feature>/e2e/<scenario>.yaml`. No other test file exists.")] }
-  }
-]
+const routesTest = { "syntax/restricted": ["error", ...syntax] }
+
+export const config = {
+  overrides: [
+    { files: ["src/**/*.test.ts"], rules: routesTest },
+    {
+      // The test clock sets the time of a service only when the service reads the clock of Effect.
+      files: ["src/features/*/api/*.service.ts"],
+      rules: {
+        "syntax/restricted": [
+          "error",
+          rule("NewExpression[callee.name='Date'][arguments.length=0]", "A service reads the time with `Clock.currentTimeMillis`. No test can set the system clock."),
+          rule("CallExpression[callee.object.name='Date'][callee.property.name='now']", "A service reads the time with `Clock.currentTimeMillis`. No test can set the system clock.")
+        ]
+      }
+    },
+    {
+      // Two kinds of test only. A service, a repository, a helper, a component and a hook get no test of their own.
+      files: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.spec.ts", "src/**/*.spec.tsx", "src/**/__tests__/**"],
+      rules: { "syntax/restricted": ["error", rule("Program", "A backend test is `src/features/<feature>/api/<feature>.routes.test.ts`. An end-to-end test is `src/features/<feature>/e2e/<scenario>.yaml`. No other test file exists.")] }
+    },
+    // The one test file of a feature: this item is after the item above, so its rules stay.
+    { files: ["src/features/*/api/*.routes.test.ts"], rules: routesTest }
+  ]
+}
