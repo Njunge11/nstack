@@ -47,8 +47,8 @@ Review the frontend diff of one checklist, and report each fault. The builder fi
 <!-- A pass is silent. A list with no fault is one line: <list> no fail.
      Each line: the item number, fail or unsure, file:line, the fault, and the fix. -->
 frontend-standards
- 3 fail — features/invites/ui/member-picker.tsx:12 — imports Base UI; rebuild it on the kit's Popover + Command
- 30 unsure — features/invites/ui/invites-page.tsx:48 — the empty list may show the skeleton; render the empty state of the design
+ 3 fail — features/invites/ui/invites-page.tsx:20 — the page lists members and also sends invites; move the invite form to InviteForm with its own mutation
+ 40 unsure — features/invites/ui/invites-skeleton.tsx:8 — the skeleton has 3 columns and the table has 4; copy the grid of the table
 
 recipes: recipe-page-with-data (invites-page.tsx), recipe-data-table (columns.tsx)
 recipe-page-with-data no fail
@@ -56,7 +56,7 @@ recipe-data-table
  2 fail — features/invites/ui/columns.tsx:30 — calls the v8 API; use the v9 call the recipe names
 
 e2e-tests
- 3 fail — packages/e2e/flows/admin/invite-member.spec.ts:38 — waits with waitForTimeout; assert the row with a web-first assertion
+ 3 fail — packages/e2e/flows/admin/invite-member.spec.ts:38 — expect(await row.isVisible()); use await expect(row).toBeVisible()
  fail — no test for "the member opens the emailed link a second time and sees that it was used"; add it to packages/e2e/flows/admin/invite-member.spec.ts
 
 designs
