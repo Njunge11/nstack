@@ -21,7 +21,7 @@ The checklist's `## Scope` names the Domain: `backend` or `frontend` (`backend` 
 2. **Steps.** Do each step of the checklist, in order, exactly as written. One commit per step.
    Done when: every step is done, and the standing checks are green at the baseline counts.
 
-3. **Review.** Run the review skill one time. Fix its `fail` lines, and the `unsure` lines that are real faults, in one commit. Do not review the fix.
+3. **Review.** Run the review skill one time. Apply the fix of each problem in its report, in one commit. A "not sure" problem gets its fix only when it is real. Do not review the fix.
    Done when: the fix commit exists, or the review found nothing.
 
 4. **Push.** Tick the `## Done` items, set the tracker Status to `Done`, and push one time, as `open-feature-pr` says.

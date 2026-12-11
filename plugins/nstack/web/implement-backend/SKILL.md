@@ -20,7 +20,7 @@ Invoke with the Skill tool: `trpc-backend-tests`, `trpc-backend-standards`, `bac
 1. **Build.** For each task: write its test, see it fail, write the code, and run the test file by name (`vitest run <file>`). One commit per task.
    Done when: every `## Backend` task is ticked, the test files that the branch adds or changes pass, and `pnpm typecheck` and `pnpm lint` pass. When the work touches `agent/` or `evals/`, the Gates of `eve-agent` pass; when it touches `xstate` or a `machine/` folder, the Gates of `state-machines` Part A and Part B pass.
 
-2. **Review.** Run `review-backend-feature` one time. Fix its `fail` lines, and the `unsure` lines that are real faults, in one commit. Do not review the fix.
+2. **Review.** Run `review-backend-feature` one time. Apply the fix of each problem in its report, in one commit. A "not sure" problem gets its fix only when it is real. Do not review the fix.
    Done when: the fix commit exists, or the review found nothing.
 
 3. **Push.** When the checklist also has a `## Frontend + Integration` section, do not push: set the tracker Status to `In progress`, and the frontend run pushes the whole slice. Otherwise tick the `## Done` items, set the tracker Status to `Done`, and push one time, as `open-feature-pr` says.
