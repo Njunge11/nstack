@@ -72,7 +72,7 @@ Setup (only when this checklist creates a new app or package):
 - [ ] `git log` shows one commit per task, or the handoff's Deviations names each commit that holds two tasks.
 - [ ] `docs/<project>/handoffs/NN-<slug>.md` exists.
 - [ ] <verification the spec states and the builder can prove, copied word for word>
-- [ ] The handoff's `## Review` section holds the one `review-backend-feature` verdict, pasted whole: its count lines and its fail lines.
+- [ ] The handoff's `## Review` section holds the one `review-backend-feature` verdict, pasted whole.
 - [ ] The handoff's `## Review` section names the one commit, made after that review, that fixes its `fail` lines, or says `No fail line.` The review ran once; a second review is never run and never required.
 - [ ] Tracker Status flipped to Done.
 - [ ] PR open with its URL, opened as the `open-feature-pr` skill specifies, or the commit on main when the repo pushes straight to main.

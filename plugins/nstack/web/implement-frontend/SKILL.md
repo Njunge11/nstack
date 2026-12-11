@@ -58,7 +58,7 @@ There is no component-test layer: write no jsdom test and no mocked network. The
 
 ## Review
 
-<the review-frontend-feature verdict, pasted whole: the count lines and the fail lines>
+<the review-frontend-feature verdict, pasted whole>
 Fix: <the one commit that fixes its fail lines> — or: No fail line.
 ```
 
@@ -89,7 +89,7 @@ e2e      pnpm flows — 17 passed
  report  packages/e2e/.output/report/admin-flows/index.html
  report  packages/e2e/.output/report/admin-screens/index.html
 
-review   <paste the verdict the review-frontend-feature run returned: the count lines and the fail lines>
+review   <paste the verdict the review-frontend-feature run returned, whole>
 fixes    <the commit that fixes every fail line — or: no fail line>
 handoff  docs/growth/handoffs/NN-<slug>.md
 tracker  docs/growth/tracker.md — NN Status: Done

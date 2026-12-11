@@ -43,7 +43,7 @@ Build the backend of a feature test-first. The checklist drives the work — the
 
 ## Review
 
-<the review-backend-feature verdict, pasted whole: the count lines and the fail lines>
+<the review-backend-feature verdict, pasted whole>
 Fix: <the one commit that fixes its fail lines> — or: No fail line.
 ```
 
@@ -57,7 +57,7 @@ checklist docs/growth/checklists/03-invitations-schema.md
  [x] repo.revoke marks the invitation revoked
  ... one line per Backend item, first to last
 
-review   <paste the verdict the review-backend-feature run returned: the count lines and the fail lines>
+review   <paste the verdict the review-backend-feature run returned, whole>
 fixes    <the commit that fixes every fail line, and the test run of the fixed files — or: no fail line>
 handoff  docs/growth/handoffs/03-invitations-schema.md
 tracker  docs/growth/tracker.md — 03 Status: Done

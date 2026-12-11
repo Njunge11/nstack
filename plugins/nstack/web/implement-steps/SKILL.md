@@ -32,7 +32,7 @@ skills   open-feature-pr, <the rules skills of the plan file>
 checklist docs/<project>/checklists/NN-<slug>.md
  steps 1–N executed in order, one line per step
 
-review   <paste the verdict the domain's review run returned: the count lines and the fail lines>
+review   <paste the verdict the domain's review run returned, whole>
 fixes    <the commit that fixes every fail line, and the standing checks after it — or: no fail line>
 
 done
