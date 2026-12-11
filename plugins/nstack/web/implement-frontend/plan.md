@@ -28,19 +28,15 @@ Type: <type>. Branch: `<type>/<slug>`.
 
 ## Designs
 <!-- Only when designs came with the spec. One line per design, also for each dialog,
-     empty state and error state. Name the source file; never copy a value from it.
-     A design with no source file in the repo is a gap: ask the developer. -->
+     empty state and error state. Never copy a value from the design into the checklist. -->
 
 - `<Screen>` — <route, or the E2E test that opens it> — `docs/designs/<Screen>.dc.html`
 
 ## Frontend + Integration
 
 ### Tasks
-<!-- One task per behavior the person sees, in the words of the spec. Each failure path
-     and each empty state is its own task. Search, filter, sort and paging run on the
-     server: that part is a ## Backend task. A screen that shows a machine's stage takes
-     the stage names from the machine's reader module; each copy of them in the repo
-     gets a task that replaces it. -->
+<!-- One task per behavior, in the words of the spec. Each failure path and each
+     empty state is its own task. -->
 
 - [ ] <the person does X; the screen shows Y>
 
@@ -52,8 +48,8 @@ Type: <type>. Branch: `<type>/<slug>`.
 ## E2E tests
 
 Flow file: `packages/e2e/flows/<app>/<flow>.spec.ts`
-<!-- One line per step of the flow, failure path and edge case, in order. A line that
-     needs several checklists sits in the last one and ends with "Proves: NN, NN". -->
+<!-- As e2e-tests → "The list first" says. A line that needs several checklists sits in
+     the last one and ends with "Proves: NN, NN". -->
 
 - [ ] <the person does X, and sees Y>
 

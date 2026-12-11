@@ -5,7 +5,7 @@ description: Use to build the frontend of a checklist — each screen from its d
 
 # Implement Frontend
 
-Build the frontend of one checklist: each task wired to the real backend, each screen like its design, the slice proved by its end-to-end tests. The run starts from the checklist's `/goal` command.
+Build the frontend part of one checklist.
 
 **The argument `plan`.** The planner and `implement-steps` invoke this skill with `plan` to get the stack facts. Read `${CLAUDE_SKILL_DIR}/plan.md` in full, then return to the skill that invoked this one. Do nothing else.
 
@@ -17,13 +17,11 @@ Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, 
 
 ## Order
 
-Each step needs the one before it.
-
 1. **Build** each task, one commit each, on the branch of the backend run (or the branch `open-feature-pr` names when the checklist has no `## Backend`).
-2. **Design check.** Read each design's source file before you build its screen. Run `pnpm screens` and fix each difference it prints. `e2e-tests` → "The design check" owns the rules.
-3. **E2E tests.** Write one test per line of `## E2E tests`, then run `pnpm flows <flow file>`. A failing test is a fault in the app: fix the app.
-4. **Review** once with `review-frontend-feature`, then one fix commit.
-5. **Push** once, as `open-feature-pr` says. This push carries the backend run's commits too.
+2. **Design check.** The design of a screen is `docs/designs/<Screen>.dc.html`. Run `pnpm screens` and fix each difference it prints, as `e2e-tests` → "The design check" says.
+3. **E2E tests.** Write one test per line of `## E2E tests`, then run `pnpm flows <flow file>`.
+4. **Review** once with `review-frontend-feature`. Fix its `fail` lines and the `unsure` lines that are real faults, in one commit. Never review the fix.
+5. **Push** once, as `open-feature-pr` says.
 
 ## Done when
 
@@ -34,14 +32,13 @@ Each step needs the one before it.
 
 ## Team rules
 
-- **No component tests.** No jsdom test and no mocked network. The E2E tests are the only proof of a screen.
+- **No component tests.** No jsdom or React Testing Library tests, and no mocked network. Screens are tested only by the Playwright flows in `packages/e2e`.
 - **The task list does not change.** Tick items; never add, remove or reword them.
-- **Never fake backend data.** A value that no procedure returns is a backend gap: add it to the checklist's `## Backend`, build it with `implement-backend` in this session, then wire it.
+- **Backend gap.** A value that no procedure returns goes into the checklist's `## Backend`. Build it with `implement-backend` in this session, then wire it.
 - **A recipe wins** over a checklist item that its Don't list forbids.
-- **Never weaken a test** to make it pass, and never skip or delete one.
-- **Never `--no-verify` or `LEFTHOOK=0`.** A failing hook is part of the work.
-- **One review.** Fix each `fail` line, and each `unsure` line that is a real fault. Never review the fix again: one run made 18 reviews in a loop.
-- **No questions.** Nobody watches the run. When the spec leaves a choice open, take its plain reading. Run database commands (`db:push`, `db:seed`) yourself. Stop only when the spec and the checklist contradict each other.
+- **Fix the code, not the test.**
+- **Never `--no-verify` or `LEFTHOOK=0`.**
+- **Never ask questions.** When the spec leaves a choice open, take its plain reading. Run `db:push` and `db:seed` yourself. Stop only when the spec and the checklist contradict each other.
 - **Last message:** list each choice you made alone, one line each. Write nothing when there is none.
 
 ## When something fails
