@@ -13,7 +13,6 @@ Invoke `trpc-backend-tests` with the Skill tool before you write the first `## B
 ## A step checklist with `Domain: backend`
 
 - The rules skills: `web-structure`, `trpc-backend-standards` and `backend-entry-points`. Also `state-machines`, when the steps touch a file that imports `xstate` or a file under a `machine/` folder.
-- The walk: the Review checklist of `trpc-backend-standards`. When the diff touches a file that imports `xstate` or a file under a `machine/` folder, also the Shared items and the domain's items of the `state-machines` Review checklist, with its Gates. Then the tree and the Placement rules of `web-structure` over every file that the diff adds or moves: move a misplaced file now.
 - The review skill: `review-backend-feature`, with the checklist path and the branch as its arguments. A diff with no test changes passes the test-skill items trivially; that is expected.
 - The standing checks: the `test`/`test:run` and `typecheck` scripts of the affected packages.
 - The branch rule: create the branch that `## Scope` names (`<type>/<slug>`) off an up-to-date `main`. If the session is already on that branch, continue on it. Never commit to `main` or an unrelated branch.

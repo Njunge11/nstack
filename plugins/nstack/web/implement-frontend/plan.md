@@ -17,7 +17,6 @@ When designs come with the spec, list each design of the slice in a `## Designs`
 ## A step checklist with `Domain: frontend`
 
 - The rules skills: `web-structure`, `frontend-standards`, then the recipe skill of every catalog row that matches the files the steps touch. Also `state-machines`, when the steps touch a file that imports `xstate` or a file under a `machine/` folder.
-- The walk: the `## Rules` of `frontend-standards` and the Verify list of every recipe that step 1 loaded. When the diff touches a file that imports `xstate` or a file under a `machine/` folder, also the Shared items and the domain's items of the `state-machines` Review checklist, with its Gates. Then the tree and the Placement rules of `web-structure` over every file that the diff adds or moves: move a misplaced file now.
 - The review skill: `review-frontend-feature`, with the checklist path and the branch as its arguments. A diff with no test changes passes the test-skill items trivially; that is expected.
 - The standing checks: the `test`/`test:run` and `typecheck` scripts of the affected packages, and the flows of the affected app (`APP=<app> pnpm flows`): no component test exists, so the flows prove that the screens still work.
 - The branch rule: create the branch that `## Scope` names (`<type>/<slug>`) off an up-to-date `main`. If the session is already on that branch, continue on it. Never commit to `main` or an unrelated branch.

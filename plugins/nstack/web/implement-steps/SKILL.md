@@ -9,7 +9,7 @@ Execute a step implementation checklist. The checklist drives the work — the i
 
 **Checklist:** `$ARGUMENTS` — the path to the implementation checklist (`docs/<project>/checklists/NN-<slug>.md`). If you did not get a path, find it in the tracker (`docs/<project>/tracker.md`).
 
-**The Domain:** the checklist's `## Scope` names it: `backend` or `frontend`. A checklist with no Domain line is backend. `CLAUDE.md` in the root of the repo has one line that starts with `Build skills:`: it names the backend build skill, then the frontend build skill. The build skill of the Domain has the stack facts of this run, in the part "A step checklist" of its plan file: the rules skills, the walk, the review skill, the standing checks and the branch rule. This skill names no stack and no skill of a stack: where it says "the plan file", read that part.
+**The Domain:** the checklist's `## Scope` names it: `backend` or `frontend`. A checklist with no Domain line is backend. `CLAUDE.md` in the root of the repo has one line that starts with `Build skills:`: it names the backend build skill, then the frontend build skill. The build skill of the Domain has the stack facts of this run, in the part "A step checklist" of its plan file: the rules skills, the review skill, the standing checks and the branch rule. This skill names no stack and no skill of a stack: where it says "the plan file", read that part.
 
 ## The work
 
@@ -17,7 +17,7 @@ Execute a step implementation checklist. The checklist drives the work — the i
 2. **The branch.** Follow the branch rule of the plan file, before any commit. **Gate:** `git branch --show-current` prints the branch that the rule gives.
 3. **Record the baseline.** Run the standing checks that the plan file names, before the first change. Record each command, its final summary counts, and its exit status. The `## Done` items compare against these counts. **Gate:** the baseline runs and their counts are in the transcript.
 4. **Execute the `## Steps` section in order**, one step at a time. Each step is a mechanical rule — do exactly what it names, nothing more. The step list is immutable: never add, remove, or reword a step. The rules skills govern every edit. Commit each step that changes files as one commit, message under the **Language rules** of the `open-feature-pr` skill. **Never bypass hooks** (`--no-verify` is banned); a failing hook is part of the work. **Gate:** every step is executed, in order.
-5. **Walk the rules item by item against your diff** (`git diff main`), as the walk of the plan file states. Name each item that the diff violates. Fix each violation. Commit the fixes as one commit. **Gate:** each list of the walk has its count line and one line per fixed item, and the standing checks are green at the baseline counts.
+5. **Run the standing checks** that the plan file names. Fix what they report, and commit the fixes as one commit. **Gate:** the standing checks are green at the baseline counts.
 6. **Invoke the review skill that the plan file names**, with the arguments that it names. It runs in a forked, read-only subagent that has no access to this session — that separation is what keeps the review independent. It changes no file; it returns a verdict. Never walk its checklists yourself. A diff with no test changes passes the test-skill items trivially; that is expected. The review runs once per checklist: this invocation is its one review, and no later step invokes it again. When the verdict returns, write it into the proof's `review` line at once. **Gate:** the invocation returns the verdict.
 7. **Fix every `fail` line of the verdict, in one round.** Apply the change each line names, then run the standing checks. Only a `fail` line gets a change: a `pass` or `skipped` line, and any remark the reviewer adds beside the lines, change nothing. Commit the fixes as one commit: `refactor(<slug>): fix review-checklist violations`. That commit is this step's proof, and nothing reviews it: never invoke the review again on the fix, and never walk the rules over it yourself. A second review of a fix finds new lines in the fix, a fix of those invites a third review, and the run never ends (measured: one run made 18 reviews and ran 3 h 15 min after its PR was open). When a `fail` line asks for a change that contradicts a step or a rules skill, stop and report the line and the conflict. A verdict with no `fail` line needs no commit. **Gate:** one commit after the review fixes every `fail` line, or the verdict has none, and the standing checks are green at the baseline counts.
 8. **Prove the `## Done` items.** For each item except the PR item: run its command, paste the command with its final summary output and its exit status, and tick the box. Then set this checklist's Status to `Done` in `docs/<project>/tracker.md`. Commit the checklist and the tracker. **Gate:** every non-PR box is `[x]`, with its proof in the transcript.
@@ -31,10 +31,6 @@ skills   open-feature-pr, <the rules skills of the plan file>
 
 checklist docs/<project>/checklists/NN-<slug>.md
  steps 1–N executed in order, one line per step
-
-<each list of the walk> 38 walked, 1 fixed
- 2 fixed — <file>:<line> (<what changed>)
- ... one count line, then one line per fixed item; a pass is silent
 
 review   <paste the verdict the domain's review run returned: the count lines and the fail lines>
 fixes    <the commit that fixes every fail line, and the standing checks after it — or: no fail line>
