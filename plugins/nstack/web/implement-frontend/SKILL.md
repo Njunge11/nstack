@@ -18,7 +18,7 @@ Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, 
 ## Order
 
 1. **Build:** write the code for each task, one commit per task.
-2. **Design check:** run `pnpm screens`. It compares each screen with its design file (`docs/designs/<Screen>.dc.html`) and prints each difference. Fix each one.
+2. **Design check:** run `pnpm screens`. It compares each screen with its design file (`docs/designs/<Screen>.dc.html`) and prints each difference. Fix them and run it again, for at most 3 rounds. When differences remain after the third round, stop and list them in your last message.
 3. **E2E tests:** write one browser test for each line under `## E2E tests`, then run `pnpm flows <flow file>`.
 4. **Review:** run `review-frontend-feature` one time. Fix its `fail` lines, and the `unsure` lines that are real faults, in one commit. Do not review the fix.
 5. **Push:** push one time, as `open-feature-pr` says.
@@ -26,7 +26,7 @@ Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, 
 ## Done when
 
 - Every task, width and E2E test is ticked, and each design has its design run.
-- `pnpm typecheck`, `pnpm lint`, `pnpm screens` and `pnpm flows <flow file>` pass.
+- `pnpm typecheck`, `pnpm lint` and `pnpm flows <flow file>` pass, and `pnpm screens` passes or its differences after 3 rounds are listed.
 - The review ran once, and its fix commit exists, or it found nothing.
 - The `## Done` items are ticked, the tracker Status is `Done`, and the branch is pushed once.
 
