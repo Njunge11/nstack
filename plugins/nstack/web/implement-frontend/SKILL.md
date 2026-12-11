@@ -44,4 +44,4 @@ Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, 
 
 ## When something fails
 
-- **The review fails to start.** Try once more. If it fails again, stop and report it.
+- **When something fails 3 times, stop and report it.** For example: the review does not start, or a tool crashes.

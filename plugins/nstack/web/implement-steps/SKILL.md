@@ -37,4 +37,4 @@ The checklist's `## Scope` names the Domain: `backend` or `frontend` (`backend` 
 ## When something fails
 
 - **`CLAUDE.md` has no `Build skills:` line.** Stop and report it.
-- **The review fails to start.** Try once more. If it fails again, stop and report it.
+- **When something fails 3 times, stop and report it.** For example: the review does not start, or a tool crashes.
