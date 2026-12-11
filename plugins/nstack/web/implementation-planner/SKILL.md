@@ -165,7 +165,7 @@ Tick each box when you paste its output.
 
 - [ ] <standing check command> green at baseline counts, output pasted.
 - [ ] <verification the spec states and the builder can prove, copied word for word>
-- [ ] The domain's one review verdict pasted whole (the review skill that the plan file of the Domain names): its count lines and its fail lines.
+- [ ] The domain's one review verdict pasted whole (the review skill that the plan file of the Domain names).
 - [ ] One commit, made after that review, fixes its `fail` lines, or the verdict has none. The review ran once; a second review is never run and never required.
 - [ ] Tracker Status flipped to Done.
 - [ ] PR open with its URL, opened as the `open-feature-pr` skill specifies, or the commit on main when the repo pushes straight to main.

@@ -11,7 +11,6 @@ Load `mobile-tests` with the Skill tool, in one call, before you write the first
 
 ## A step checklist with `Domain: backend`
 - The rules skills: `mobile-backend` and `mobile-tests`. Also `mobile-agent`, when the checklist names a tool of the chat, a prompt or a chat card, and `mobile-ci`, when it names a workflow, a hook or the turbo config.
-- The walk: the `## Review checklist` of each rules skill.
 - The review skill: `mobile-review`, with the path of the checklist as its argument.
 - The standing checks: `bunx tsc --noEmit`, `bun run lint` and `bunx vitest run`.
 - The branch rule: make no branch. Commit on the branch that the session is on.

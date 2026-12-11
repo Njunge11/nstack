@@ -13,7 +13,6 @@ Each TDD checklist with a `## Frontend + Integration` section has a `## Manual v
 
 ## A step checklist with `Domain: frontend`
 - The rules skills: `mobile-ui` and `mobile-tests`. Also `mobile-agent`, when the checklist names a tool of the chat, a prompt or a chat card, and `mobile-ci`, when it names a workflow, a hook or the turbo config.
-- The walk: the `## Review checklist` of each rules skill.
 - The review skill: `mobile-review`, with the path of the checklist as its argument.
 - The standing checks: `bunx tsc --noEmit`, `bun run lint` and `bunx vitest run`.
 - The branch rule: make no branch. Commit on the branch that the session is on.

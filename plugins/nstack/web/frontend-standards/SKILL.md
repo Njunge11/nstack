@@ -491,11 +491,11 @@ return useSyncExternalStore(
 
 Run before a commit. Paste the output in the proof.
 
-1. `pnpm lint` exits `0` in the app root. It proves every rule that ends with `Gate:`; walk the other items by hand.
+1. `pnpm lint` exits `0` in the app root. It proves every rule that ends with `Gate:`.
 
 ## Review
 
 Rules 1–66, plus the Verify list of every recipe skill, are this
 skill's review checklist — run by the `review-frontend-feature`
-skill. A recipe whose catalog row does not match the build gets
-the recorded verdict `does not apply`; no recipe is skipped.
+skill. The review decides from the diff which catalog rows
+apply; no recipe that applies is skipped.
