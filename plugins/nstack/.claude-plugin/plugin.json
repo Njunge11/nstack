@@ -1,7 +1,7 @@
 {
   "name": "nstack",
   "displayName": "nstack",
-  "version": "2.9.4",
+  "version": "2.9.5",
   "description": "Engineering skills in two parts. web: a spec-to-PR TDD pipeline plus backend and frontend standards for the Next.js + tRPC + Drizzle (T3-style) stack. mobile: standards for an Expo app with a Hono, Effect and Drizzle backend on Cloudflare Workers.",
   "skills": [
     "./web/",

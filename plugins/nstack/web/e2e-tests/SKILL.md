@@ -133,7 +133,7 @@ The check code holds no value of a screen and no list of pairs. Never add one. N
 
 ### What the run does not compare
 
-Five things: the shape of an icon, the space between two blocks, the width of a table column, the layers of a shadow or a gradient, and the look of a text that only one screen shows (a row of data). For those, open the two screenshots of the run (`<Design>-<width>.png` and `<Design>-<width>-design.png`) with the Read tool in one step, and fix what a person sees at a glance: a part that is missing, a wrong or placeholder text, a layout that breaks or overflows, a wrong icon. Never measure the pictures. `<Design>-<width>.design.json` lists the texts that only one screen shows: a text of the design that is not sample data is a part that is not built.
+Five things: the shape of an icon, the space between two blocks, the width of a table column, the layers of a shadow or a gradient, and the look of a text that only one screen shows (a row of data). The reviewer (`review-frontend-feature`) is the one judge of those: it opens the two screenshots of the run (`<Design>-<width>.png` and `<Design>-<width>-design.png`) with the Read tool in one step, and gives a `fail` line for what a person sees at a glance: a part that is missing, a wrong or placeholder text, a layout that breaks or overflows, a wrong icon. It never measures the pictures. The builder gives no verdict on the five things: it fixes each such `fail` line and runs the design check again. `<Design>-<width>.design.json` lists the texts that only one screen shows: a text of the design that is not sample data is a part that is not built.
 
 A design has one width. At a different width the screen has no design: save a screenshot at that width (`WIDTH=<n>`), open it, and check it against the responsive rules of `frontend-standards`.
 
@@ -141,8 +141,8 @@ A full-page screenshot is taller than the window, so a side nav ends at the wind
 
 ### The proof
 
-1. The builder's proof of a design is the line of its design run (`pnpm screens`, or the flow step with `expectDesign` or `shot`): the passed line, or `N texts look different from the design, M look the same`. For each difference that the run prints, the builder gives one verdict: `fixed` with file:line, or `stock part` with the name of the stock shadcn part. Then one verdict for the five things: `pass`, or `fixed` with file:line.
-2. The reviewer (`review-frontend-feature`) gives the verdict a second time with no access to the builder's session: it reads each `.design.json`, opens each pair of screenshots, and returns one verdict per design. A difference is a `fail` line. An agent that grades its own work grades it too high, so the judge is a second agent. (Anthropic, "Harness design for long-running application development".)
+1. The builder's proof of a design is the line of its design run (`pnpm screens`, or the flow step with `expectDesign` or `shot`): the passed line, or `N texts look different from the design, M look the same`. For each difference that the run prints, the builder gives one verdict: `fixed` with file:line, or `stock part` with the name of the stock shadcn part.
+2. The reviewer (`review-frontend-feature`) judges each design with no access to the builder's session: it reads each `.design.json`, opens each pair of screenshots, judges the five things the run does not compare, and returns one line per fault. A difference is a `fail` line, and the builder fixes it. An agent that grades its own work grades it too high, so the judge is a second agent. (Anthropic, "Harness design for long-running application development".)
 3. The developer checks no screen.
 
 ## The report

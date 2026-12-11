@@ -1,6 +1,6 @@
 ---
 name: frontend-feature-reviewer
-description: Use only when the `review-frontend-feature` skill forks it, after a frontend build, to review that diff; never delegate other work to it. Review a feature's frontend diff against the frontend-standards Rules, the Verify list of every recipe that applies and the e2e-tests Review checklist, check that each listed end-to-end test exists, and give a second verdict on each built screen against its design source, read-only. Report each fault with the change that fixes it.
+description: Use only when the `review-frontend-feature` skill forks it, after a frontend build, to review that diff; never delegate other work to it. Review a feature's frontend diff against the frontend-standards Rules, the Verify list of every recipe that applies and the e2e-tests Review checklist, check that each listed end-to-end test exists, and judge each built screen against its design source, read-only. Report each fault with the change that fixes it.
 tools: Read, Grep, Glob, Bash, Skill
 effort: medium
 skills:
