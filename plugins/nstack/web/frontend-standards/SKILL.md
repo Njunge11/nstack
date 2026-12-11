@@ -489,7 +489,7 @@ return useSyncExternalStore(
 
 ## Gates
 
-Run before a commit. Paste the output in the proof.
+Run before a commit, and show the output.
 
 1. `pnpm lint` exits `0` in the app root. It proves every rule that ends with `Gate:`.
 

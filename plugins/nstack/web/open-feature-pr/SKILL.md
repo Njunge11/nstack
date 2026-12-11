@@ -11,13 +11,13 @@ Open the pull request for a completed implementation checklist, or push its comm
 
 The checklist's kind sets the entry conditions. Make sure they are true before you start.
 
-- **TDD implementation checklists:** every task in every section is `[x]`, and every line of its test section. The file `docs/<project>/handoffs/NN-<slug>.md` exists. The tracker Status is flipped. A checklist with both a `## Backend` and a `## Frontend + Integration` section gets one PR or one push, made by the frontend run; the backend run only commits locally. The review verdict's `fail` lines are fixed and committed before the push. The branch is pushed once; a later fix waits in a local commit for the next push.
-- **Step implementation checklists:** the transcript shows the output of every `## Done` item. The tracker Status is flipped.
+- **TDD implementation checklists:** every task in every section is `[x]`, and every line of its test section. The tracker Status is flipped. A checklist with both a `## Backend` and a `## Frontend + Integration` section gets one PR or one push, made by the frontend run; the backend run only commits locally. The review verdict's `fail` lines are fixed and committed before the push. The branch is pushed once; a later fix waits in a local commit for the next push.
+- **Step implementation checklists:** every `## Done` item is `[x]`. The tracker Status is flipped.
 - **The entry conditions of the push file** are true too.
 
 ## Straight to main
 
-When the repo's `CLAUDE.md` says work goes straight to main, no PR opens, and this section replaces **Body template** through **Open it**. The branch name and the language rules still apply to each commit message. The entry conditions above still hold, with "the push" in place of "the PR".
+When the repo's `CLAUDE.md` says work goes straight to main, no PR opens, and this section replaces **Body template** through **Open it**. The branch name and the language rules still apply to each commit message. The entry conditions above still hold, with "the push" in place of "the PR". The body of the last commit before the push holds the `## Deviations` section of the body template, when the builder has any.
 
 The flow has three parts, and each runs once: the push with its hook, the CI run of the pushed commit, and the deploy. The push file says what the hook checks and what the CI run checks. A deploy is a separate manual run, when a whole feature is on main. A push never deploys.
 
@@ -47,8 +47,13 @@ The problem it solves. Name the checklist (docs/<project>/checklists/NN-<slug>.m
 
 ## How
 One line per decision. Each line states a choice and its reason: approach chosen over
-alternatives, tradeoffs, limitations, deviations from the checklist. Apply this test to
+alternatives, tradeoffs, limitations. Apply this test to
 each line: can a reviewer see this in the diff? If yes, delete the line.
+Omit this section if there is nothing.
+
+## Deviations
+One line per choice the builder made alone, each with its reason: a choice the spec
+left open, a change of scope, an `unsure` review line judged `not a fault`.
 Omit this section if there is nothing.
 
 ## Verification

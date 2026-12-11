@@ -98,12 +98,12 @@ Three steps, in order. They are the first three steps of your plan, before any o
 
 ## Gates
 
-Run all of these before a commit that touches `agent/` or a `useEveAgent` client. Paste the output in the proof.
+Run all of these before a commit that touches `agent/` or a `useEveAgent` client, and show the output.
 
 1. `pnpm exec eve info`, run from the app root, prints no diagnostic.
-2. No eval script was run. The project's eval scripts, mock and live, are the developer's: one builder that reran the live suite after every fix cost a day's model budget in an evening. The handoff names both under manual verification for the developer, who runs them by hand before the merge.
+2. No eval script was run. The project's eval scripts, mock and live, are the developer's: one builder that reran the live suite after every fix cost a day's model budget in an evening. The checklist's `## Manual verification` names both for the developer, who runs them by hand before the merge.
 3. The app's typecheck script exits `0`.
-4. For a lane change, the handoff names one turn for the developer to send from the chat interface, under manual verification, with the count of model calls the trace must show, equal to the lane's budget. No agent sends the turn.
+4. For a lane change, the checklist's `## Manual verification` names one turn for the developer to send from the chat interface, with the count of model calls the trace must show, equal to the lane's budget. No agent sends the turn.
 5. `pnpm lint` exits `0` in the app root. It proves every Review item that ends with `Gate:`.
 6. No test asserts the call trace (`trpc-backend-tests` item 15). The block of a real turn is the developer's, from a turn the developer sends with `TRACE_LOG=1`.
 
@@ -120,7 +120,7 @@ Reject the change if any item is true. Walk it against every changed file under 
 7. A value the agent must remember across turns rides `clientContext` instead of `defineState`.
 8. A lane change names no turn for the developer to send under manual verification, or names one without the tool order and the model-call count its trace must show.
 9. A `useEveAgent` client resumes a thread without `initialSession` and `resume: true`, reuses one store across threads, or passes `initialEvents` that hold more than one session. Gate for the `resume: true` clause: `pnpm lint`, rule `nstack/restricted-syntax (eve-agent 9)`; walk the rest by hand.
-10. A gate in the Gates section was not run, or its output is not in the proof, or a builder ran the developer's part of one: an eval script, a turn sent to a model, or `eve traces` of a turn the developer did not send.
+10. A gate in the Gates section was not run, or its output is not shown, or a builder ran the developer's part of one: an eval script, a turn sent to a model, or `eve traces` of a turn the developer did not send.
 12. A tool whose raw output a client, a hook or a mapping reads has no `outputSchema`. Gate: `pnpm lint`, rule `nstack/restricted-syntax (eve-agent new)`.
 13. A tool's `execute` body runs outside the tool's trace root, or a call under it runs outside `trace`, so the turn's block misses it (`trpc-backend-standards` Review item 35).
 

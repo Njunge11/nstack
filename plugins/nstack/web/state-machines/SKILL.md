@@ -245,7 +245,7 @@ The machine module holds the states and the transitions. Implementations are the
 
 ## Gates
 
-Run the gates for your side before a commit. Paste the output in the proof.
+Run the gates for your side before a commit, and show the output.
 
 1. **Every side:** the app's typecheck script exits `0`.
 2. **Part A and Part B:** the backend test script exits `0`, with the machine's reachability test and its stored-values test in it.
@@ -253,7 +253,7 @@ Run the gates for your side before a commit. Paste the output in the proof.
 
 ## Review checklist
 
-Reject the change if any item is true. Walk the Shared items against every changed file that imports `xstate` and every file under a `machine/` folder. Walk the items of your side against your side's files. Then run the Gates of your side; a gate not run, or whose output is not in the proof, rejects the change.
+Reject the change if any item is true. Walk the Shared items against every changed file that imports `xstate` and every file under a `machine/` folder. Walk the items of your side against your side's files. Then run the Gates of your side; a gate not run, or whose output is not shown, rejects the change.
 
 ### Shared
 

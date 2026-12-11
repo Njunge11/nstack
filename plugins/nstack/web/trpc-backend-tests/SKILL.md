@@ -7,7 +7,7 @@ description: The quality checklist for backend tests — what an ideal TDD test 
 
 ## Gates
 
-Run before a commit. Paste the output in the proof.
+Run before a commit, and show the output.
 
 1. `pnpm lint` exits `0` in the app root. It proves every Review item that ends with `Gate:`.
 2. `pnpm test:changed` exits `0` in the repo root, before the push. It runs the tests that the changes since `origin/main` reach (Vitest `--changed`): a test runs when it imports a changed file. The script of a package is `vitest run --changed origin/main --passWithNoTests`. The CI run of the pushed commit runs each test.

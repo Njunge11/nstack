@@ -31,7 +31,7 @@ The order matters:
 
 ## Done when
 
-- Each step is executed, in order, and ticked.
+- Each step is executed, in order.
 - The standing checks are green at the baseline counts.
 - The review ran once, and its fix commit holds each fault it found.
 - Each `## Done` item is ticked when its proof exists.

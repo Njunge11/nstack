@@ -24,7 +24,7 @@ A rule with many value combinations (each role with each permission) has its ful
 
 ## Gates
 
-Run before a commit. Paste the output in the proof.
+Run before a commit, and show the output.
 
 1. `pnpm lint` and `pnpm typecheck` exit `0` in the e2e package. Lint proves every Review item that ends with `Gate:`.
 2. `pnpm flows` exits `0`. Paste its last line (`N passed`) and the path of the report.

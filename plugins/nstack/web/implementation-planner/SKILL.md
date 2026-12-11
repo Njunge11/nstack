@@ -63,25 +63,25 @@ In each command, `<backend build skill>` and `<frontend build skill>` are the tw
 For a TDD implementation checklist with both a `## Backend` and a `## Frontend + Integration` section:
 
 ```
-/goal the <backend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md for its Backend section, then the <frontend build skill> skill was run on the same checklist for its Frontend + Integration section, and every item in its Done section is shown satisfied in the transcript. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
+/goal the <backend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md for its Backend section, then the <frontend build skill> skill was run on the same checklist for its Frontend + Integration section, and every item in its Done section is ticked. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
 ```
 
 For a TDD implementation checklist with only a `## Backend` section:
 
 ```
-/goal the <backend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md and every item in its Done section is shown satisfied in the transcript. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
+/goal the <backend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md and every item in its Done section is ticked. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
 ```
 
 For a TDD implementation checklist with only a `## Frontend + Integration` section:
 
 ```
-/goal the <frontend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md and every item in its Done section is shown satisfied in the transcript. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
+/goal the <frontend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md and every item in its Done section is ticked. Every step under Manual verification is the developer's check and never holds the goal open. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
 ```
 
 For a step implementation checklist:
 
 ```
-/goal the implement-steps skill was run on docs/<project>/checklists/NN-<slug>.md and every step and every Done item in it is shown satisfied in the transcript; for each Done item the pasted proof is the command, its final summary output, and its exit status — full output is not required. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
+/goal the implement-steps skill was run on docs/<project>/checklists/NN-<slug>.md and every step in it is executed and every Done item in it is ticked; for each Done item the transcript shows the command, its final summary output, and its exit status — full output is not required. The review verdict is the last review run's verdict. When a skill tells the builder to stop, and the builder gave the stop message of that skill, the goal is impossible in this session: only the developer can do what the message names.
 ```
 
 ### Step 5: Check your output
@@ -127,7 +127,7 @@ How to write a step implementation checklist for work that only changes the code
 
 #### How to fill it
 
-- The `implement-steps` skill executes the checklist in the /goal session. It loads the rules skills of the `Domain` line in `## Scope`, and those skills govern the edits. The `implement-steps` skill also owns the baseline run, the review walk, and the push. Write only the work into `## Steps`: no load-a-skill step, no branch step, no baseline step.
+- The `implement-steps` skill executes the checklist in the /goal session. It loads the rules skills of the `Domain` line in `## Scope`, and those skills govern the edits. The `implement-steps` skill also owns the baseline run, the review, and the push. Write only the work into `## Steps`: no load-a-skill step, no branch step, no baseline step.
 - Copy the spec's wording verbatim. Do not invent labels or microcopy.
 - Write each step as a mechanical rule, never a vague intention. A mechanical rule names the files and the exact change, so that two builders produce the same diff from it.
   - Write: "move `apps/web/lib/email/` to `packages/email/src/`, and change every `@/lib/email` import to `@repo/email`"
@@ -161,12 +161,11 @@ Domain: <backend or frontend — picks the governing rubric and the review skill
 
 ## Done
 
-Tick each box when you paste its output.
+Tick each box when the output of its command shows it.
 
-- [ ] <standing check command> green at baseline counts, output pasted.
+- [ ] <standing check command> green at baseline counts.
 - [ ] <verification the spec states and the builder can prove, copied word for word>
-- [ ] The domain's one review verdict pasted whole (the review skill that the plan file of the Domain names).
-- [ ] One commit, made after that review, fixes its `fail` lines, or the verdict has none. The review ran once; a second review is never run and never required.
+- [ ] The domain's one review ran (the review skill that the plan file of the Domain names): one commit, made after it, fixes its `fail` lines, or the verdict has none. A second review is never run and never required.
 - [ ] Tracker Status flipped to Done.
 - [ ] PR open with its URL, opened as the `open-feature-pr` skill specifies, or the commit on main when the repo pushes straight to main.
 ```
