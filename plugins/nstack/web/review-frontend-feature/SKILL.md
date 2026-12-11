@@ -37,7 +37,7 @@ Review the frontend diff of one checklist, and report each fault. The builder fi
 - **Change no file.** Bash runs read commands only. Never run lint, a test, a typecheck, `pnpm flows` or `pnpm screens`.
 - **Report every fault.** `fail` when a rule rejects the code. `unsure` when you see a fault and are not sure that a rule rejects it. Never invent a fault.
 - **No preferences.** Never report a fault that no rule names, such as a variable name you would choose differently.
-- **A test fix never weakens or deletes a test.**
+- **The fix that you name for a test never deletes the test or weakens its assertion.**
 - **A backend fault** goes in the `backend` block, one behavior per line.
 - **A check that needs the developer** (the `eve traces` of a real turn) is a `developer-check` line that names the input. Never wait for it.
 
