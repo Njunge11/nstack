@@ -9,7 +9,7 @@ Build the frontend part of one checklist.
 
 **The argument `plan`.** The planner and `implement-steps` invoke this skill with `plan` to get the stack facts. Read `${CLAUDE_SKILL_DIR}/plan.md` in full, then return to the skill that invoked this one. Do nothing else.
 
-**Checklist:** `$ARGUMENTS`. With no path, take it from `docs/<project>/tracker.md`.
+**Checklist:** `$ARGUMENTS`.
 
 ## Load
 
