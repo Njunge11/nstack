@@ -31,10 +31,12 @@ The checklist's `## Scope` names the Domain: `backend` or `frontend` (`backend` 
 - **The steps do not change.** Never add, remove or reword one.
 - **Never edit a test to get to green.** The one exception is a test that names a moved path or import: update that path, and keep the assertions.
 - **Never `--no-verify`.**
-- **Never ask questions.** When a step leaves a choice open, take its plain reading. Run the commands that need the dev database or a key yourself. Stop only when a step contradicts a rules skill.
+- **Never ask questions.** When a step leaves a choice open, take its plain reading.
+- **When you are stuck on how to build something,** look only in: this repo's code, the library's official docs, its source code, and its issue tracker. Never use a blog or a forum.
 - **Last message:** list each choice you made alone, one line each. Write nothing when there is none.
 
 ## When something fails
 
 - **`CLAUDE.md` has no `Build skills:` line.** Stop and report it.
+- **A step contradicts a rules skill.** Stop and report it.
 - **When something fails 3 times, stop and report it.** For example: the review does not start, or a tool crashes.
