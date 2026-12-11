@@ -15,20 +15,21 @@ Build the frontend part of one checklist.
 
 Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, `open-feature-pr`, and the recipe skill of each `frontend-standards` catalog row that the checklist matches. Also `frontend-wiring` when the work changes the tRPC wiring, `frontend-authoring-custom` for a custom compound component, `eve-agent` for a client that imports `eve/react`, and `state-machines` when a screen shows a machine's stage.
 
-## Order
+## Steps
 
-1. **Build:** write the code for each task, one commit per task.
-2. **Design check:** run `pnpm screens`. It compares each screen with its design file (`docs/designs/<Screen>.dc.html`) and prints each difference. Fix them and run it again, for at most 3 rounds. When differences remain after the third round, go on to the next step, and list them in your last message.
-3. **E2E tests:** write one browser test for each line under `## E2E tests`, then run `pnpm flows <flow file>`.
-4. **Review:** run `review-frontend-feature` one time. Fix its `fail` lines, and the `unsure` lines that are real faults, in one commit. Do not review the fix.
-5. **Push:** push one time, as `open-feature-pr` says.
+1. **Build.** Write the code for each task, one commit per task.
+   Done when: every task is ticked, and `pnpm typecheck` and `pnpm lint` pass.
 
-## Done when
+2. **Design check.** Run `pnpm screens`. It compares each screen with its design file (`docs/designs/<Screen>.dc.html`) and prints each difference. Fix them and run it again, for at most 3 rounds.
+   Done when: no difference is left, or you list the ones left in your last message.
 
-- Every task, width and E2E test is ticked, and each design has its design run.
-- `pnpm typecheck`, `pnpm lint` and `pnpm flows <flow file>` pass, and `pnpm screens` passes or its differences after 3 rounds are listed.
-- The review ran once, and its fix commit exists, or it found nothing.
-- The `## Done` items are ticked, the tracker Status is `Done`, and the branch is pushed once.
+3. **E2E tests.** Write one browser test for each line under `## E2E tests`, then run `pnpm flows <flow file>`.
+   Done when: every E2E line is ticked, and the flows pass.
+
+4. **Review.** Run `review-frontend-feature` one time. Fix its `fail` lines, and the `unsure` lines that are real faults, in one commit. Do not review the fix.
+   Done when: the fix commit exists, or the review found nothing.
+
+5. **Push.** Tick the `## Done` items, set the tracker Status to `Done`, and push one time, as `open-feature-pr` says.
 
 ## Team rules
 
