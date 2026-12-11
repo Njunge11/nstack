@@ -5,7 +5,7 @@ For the `open-feature-pr` skill. It has the stack facts of a push in a repo of t
 ## The entry conditions
 
 - **TDD implementation checklists:** every `E<n>` line of `## E2E tests` is `[x]`. The branch's backend test files are green and `pnpm flows` passed for the checklist's flow file; the full suite runs once, in the push, or in the CI run of the pushed commit when the repo pushes straight to main.
-- **Step implementation checklists:** these checklists have no handoff file and no task boxes.
+- **Step implementation checklists:** these checklists have no task boxes.
 
 ## The hook and the CI run
 

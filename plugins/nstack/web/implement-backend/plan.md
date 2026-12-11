@@ -26,7 +26,7 @@ How to write a TDD implementation checklist for backend work that changes what t
 - Copy the spec's wording verbatim. Do not invent labels or microcopy.
 - Write each task so its tests can pass the Review checklist of the `trpc-backend-tests` skill (invoked in Step 4): one observable behavior, expected values from the spec, testable in its layer's test setup.
 - Each failure path the spec states is a behavior: give it its own task. The task list is the feature's coverage contract — a behavior with no task gets no test.
-- A task is a behavior, never a test file. The builder writes a task's tests inside that task (its Red step), so a task that only names a test file (`<file>.test.ts covers …`) has no work of its own, gets no commit of its own, and fails the Done item "one commit per task". Write the cases a behavior's test needs into the task that builds the behavior. A fake's contract-test case goes in the task that adds the fake's method.
+- A task is a behavior, never a test file. The builder writes a task's tests inside that task, before its code, so a task that only names a test file (`<file>.test.ts covers …`) has no work of its own, gets no commit of its own, and fails the Done item "one commit per task". Write the cases a behavior's test needs into the task that builds the behavior. A fake's contract-test case goes in the task that adds the fake's method.
 - A behavior an entry point exposes gets its tests in the entry-point test, on the real database (`trpc-backend-tests` Review item 16). A task on a service names a service test only for a branch no entry-point test reaches, and names that branch.
 - Each entry-point call the checklist adds or changes (a procedure, an MCP tool, an eve tool, a workflow step) gets one statement-budget task, on the call's widest path; a second input shape of the same call gets no budget. List the statements the path needs, one per row set read or written, and write the count and the list into the task. The builder's test asserts that exact count on the real database (`trpc-backend-standards` § "Queries & performance"; `trpc-backend-tests` Review item 14). Derive the list from the spec and the repo audit, never from a run.
 - No task asks for a test of the call trace (`trpc-backend-tests` Review item 15). The trace is a development aid; the statement-budget task covers the queries.
@@ -69,11 +69,10 @@ Setup (only when this checklist creates a new app or package):
 
 - [ ] Every task box in `## Backend` is checked and shown.
 - [ ] The full suite is green: the push's test summary pasted, or, when the repo pushes straight to main, the pushed commit's CI run id and `success` pasted.
-- [ ] `git log` shows one commit per task, or the handoff's Deviations names each commit that holds two tasks.
-- [ ] `docs/<project>/handoffs/NN-<slug>.md` exists.
+- [ ] `git log` shows one commit per task, or the Deviations name each commit that holds two tasks.
 - [ ] <verification the spec states and the builder can prove, copied word for word>
-- [ ] The handoff's `## Review` section holds the one `review-backend-feature` verdict, pasted whole.
-- [ ] The handoff's `## Review` section names the one commit, made after that review, that fixes its `fail` lines, or says `No fail line.` The review ran once; a second review is never run and never required.
+- [ ] The one `review-backend-feature` review ran: `git log` shows the one commit, made after it, that fixes its `fail` lines, or the review returned no `fail` line. A second review is never run and never required.
+- [ ] The PR description holds the `Deviations`, or, when the repo pushes straight to main, the body of the last commit before the push holds them.
 - [ ] Tracker Status flipped to Done.
 - [ ] PR open with its URL, opened as the `open-feature-pr` skill specifies, or the commit on main when the repo pushes straight to main.
 ```
