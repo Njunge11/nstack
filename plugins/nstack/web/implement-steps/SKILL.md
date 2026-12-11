@@ -1,50 +1,40 @@
 ---
 name: implement-steps
-description: Use this skill to execute a STEP implementation checklist — work that only changes the code's structure, not what the software does. The skill drives the checklist's steps to green standing checks at baseline counts and an open PR, or a push to main. Backend and frontend step checklists both run here; the checklist's Domain picks the rules.
+description: Use to execute a step checklist — a change to the code's structure that changes nothing the app does — to green standing checks at their baseline counts and a pushed branch. Backend and frontend step checklists both run here.
 ---
 
 # Implement Steps
 
-Execute a step implementation checklist: work that changes the structure of the code and not what the software does. The developer starts the run with the checklist's `/goal` command, and `/goal` tracks the work through the checklist's `## Steps` and `## Done` sections.
+Execute one step checklist: a change to the structure of the code that changes nothing the app does.
 
 **Checklist:** `$ARGUMENTS`.
 
-## What to load
+## Load
 
-The checklist's `## Scope` names the Domain: `backend` or `frontend`. A checklist with no Domain line is backend. `CLAUDE.md` at the repo root has a line that starts with `Build skills:`, which names the backend build skill, then the frontend build skill. Invoke the build skill of the Domain with the argument `plan`, and read the part "A step checklist" of its plan file: it names the rules skills, the review skill, the standing checks and the branch rule of the run. This skill names no stack and no skill of a stack.
+The checklist's `## Scope` names the Domain: `backend` or `frontend` (`backend` when it names none). The `Build skills:` line of `CLAUDE.md` names the build skill of each Domain. Invoke that build skill with the argument `plan`, and read its part "A step checklist": it names the rules skills, the review skill, the standing checks and the branch rule. Then invoke `open-feature-pr` and each rules skill that it names.
 
-Then invoke `open-feature-pr` and each rules skill that the plan file names, because a skill is loaded only when it is invoked. The rules skills govern every edit; `open-feature-pr` owns the commit messages, the push and the PR body.
+## Steps
 
-## The run
+1. **Baseline.** Before any change, run the standing checks and keep their counts.
+   Done when: the counts are kept. A check that is red already is a fault on `main`: stop and report it.
 
-The order matters:
+2. **Steps.** Do each step of the checklist, in order, exactly as written. One commit per step.
+   Done when: every step is done, and the standing checks are green at the baseline counts.
 
-1. Follow the branch rule of the plan file. Then record the baseline before the first change: run the standing checks, and keep each command, its summary counts and its exit status. The `## Done` items compare against those counts.
-2. Execute the `## Steps` in order, each exactly as written and nothing more. The step list is immutable: never add, remove or reword a step. Make one commit for each step that changes files. Never use `--no-verify`: a failing hook is part of the work.
-3. Invoke the review skill that the plan file names, one time, on the finished work. It runs in a forked, read-only agent, so the review stays independent of this session. Then make one fix round, in one commit, `refactor(<slug>): fix review-checklist violations`:
-   - Fix each `fail` line.
-   - For each `unsure` line, read the lines it names. Fix it when the item rejects the code; else record it as `not a fault`, with a reason of one clause.
-   - A `pass` or `skipped` line, and a remark beside the lines, change nothing.
+3. **Review.** Run the review skill one time. Fix its `fail` lines, and the `unsure` lines that are real faults, in one commit. Do not review the fix.
+   Done when: the fix commit exists, or the review found nothing.
 
-   Never review the fix a second time, and never walk the rules yourself in place of the review: each review of a fix finds new lines (measured: one run made 18 reviews and ran 3 h 15 min after its PR was open). A verdict with nothing to fix needs no commit.
-4. Tick the `## Done` items, set the checklist's Status in `docs/<project>/tracker.md` to `Done`, and commit both. Then push once, as `open-feature-pr` specifies. With a PR, tick the PR item with its URL in a local commit that the next push carries, and never push for that tick alone. In a repo that pushes straight to main, tick it in the last commit before the push, because no later push carries a tick.
+4. **Push.** Tick the `## Done` items, set the tracker Status to `Done`, and push one time, as `open-feature-pr` says.
 
-## Done when
+## Team rules
 
-- Each step is executed, in order.
-- The standing checks are green at the baseline counts.
-- The review ran once, and its fix commit holds each fault it found.
-- Each `## Done` item is ticked when its proof exists.
-- The tracker Status of the checklist is `Done`.
-- The work is pushed once.
+- **The steps do not change.** Never add, remove or reword one.
+- **Never edit a test to get to green.** The one exception is a test that names a moved path or import: update that path, and keep the assertions.
+- **Never `--no-verify`.**
+- **Never ask questions.** When a step leaves a choice open, take its plain reading. Run the commands that need the dev database or a key yourself. Stop only when a step contradicts a rules skill.
+- **Last message:** list each choice you made alone, one line each. Write nothing when there is none.
 
-Record each choice you made alone (the plain reading of a step that left a choice open, a `## Done` item you had to reword, an `unsure` line you judged `not a fault`) in your last message, one line each: these are the `Deviations`. Say nothing when there are none.
+## When something fails
 
-## When a step fails
-
-- **`CLAUDE.md` has no `Build skills:` line.** Stop and report it: the line names the build skills of the repo, and this skill does not guess them.
-- **A baseline check is red on the fresh branch.** The failure is `main`'s, not this run's. Stop and report the red check with its output.
-- **A standing check goes red after an edit.** The edit changed behavior. Fix the code until the check is green at the baseline counts. Never edit a test to get to green, because a step checklist changes structure only. The one exception is a test that names a moved path or import: update that reference, and keep the assertions.
-- **A step conflicts with a rules skill, or a review `fail` line contradicts a step or a rules skill.** Stop and report the step or the line, and the conflict. Never execute or reword the step.
-- **The review invocation fails.** Retry it once. When it fails again, stop and report the failure.
-- **Nobody is at the screen.** Never ask the developer a question in the run, and never hand the developer a command: under a goal nobody answers, and the run waits (measured: 24 min for two questions). When a step leaves a choice open, take its plain reading and record it under `Deviations`. When a `## Done` item needs a command that touches the dev database or needs a key, run it yourself.
+- **`CLAUDE.md` has no `Build skills:` line.** Stop and report it.
+- **The review fails to start.** Try once more. If it fails again, stop and report it.
