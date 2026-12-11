@@ -26,7 +26,7 @@ Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, 
 3. **E2E tests.** Write one browser test for each line under `## E2E tests`, then run `pnpm flows <flow file>`.
    Done when: every E2E line is ticked, and the flows pass.
 
-4. **Review.** Run `review-frontend-feature` one time. Fix its `fail` lines, and the `unsure` lines that are real faults, in one commit. Do not review the fix.
+4. **Review.** Run `review-frontend-feature` one time. Apply the fix of each problem in its report, in one commit. A "not sure" problem gets its fix only when it is real. Do not review the fix.
    Done when: the fix commit exists, or the review found nothing.
 
 5. **Push.** Tick the `## Done` items, set the tracker Status to `Done`, and push one time, as `open-feature-pr` says.

@@ -25,51 +25,38 @@ Review the frontend diff of one checklist, and report each fault. The builder fi
    - Each line under `## E2E tests` has a test whose name states it, with the values of the spec.
    - Each failure path that the spec section in `## Scope` states has a line.
 5. **Designs.** For each design under `## Designs`, read the files of the builder's run in `packages/e2e/.output/screens/<app>/`:
-   - `<Design>-<width>.design.json`: each entry of `differences`, and each text of `onlyInDesign` that is not sample data, is a `fail` line.
-   - `<Design>-<width>.png` and `<Design>-<width>-design.png`: open the two with Read in one step. Judge what the run does not compare: icon shapes, the space between blocks, table column widths, shadows and gradients, and the look of data rows. A difference that a person sees at a glance is a `fail` line.
-   - A design with no files is a `fail` line.
-   - A change under `docs/designs/`, a change to the check code that names a screen or a value, or a size token added to the theme is a `fail` line.
-6. **Widths.** For each line under `### Widths`, open its screenshot. A width with no screenshot is a `fail` line.
-7. **Return the report** in the format of the example below.
+   - `<Design>-<width>.design.json`: each entry of `differences`, and each text of `onlyInDesign` that is not sample data, is a problem.
+   - `<Design>-<width>.png` and `<Design>-<width>-design.png`: open the two with Read in one step. Judge what the run does not compare: icon shapes, the space between blocks, table column widths, shadows and gradients, and the look of data rows. A difference that a person sees at a glance is a problem.
+   - A design with no files is a problem.
+   - A change under `docs/designs/`, a change to the check code that names a screen or a value, or a size token added to the theme is a problem.
+6. **Widths.** For each line under `### Widths`, open its screenshot. A width with no screenshot is a problem.
+7. **Return the report** in the format below.
 
 ## Team rules
 
 - **Change no file.** Bash runs read commands only. Never run lint, a test, a typecheck, `pnpm flows` or `pnpm screens`.
-- **Report every fault.** `fail` when a rule rejects the code. `unsure` when you see a fault and are not sure that a rule rejects it. Never invent a fault.
-- **No preferences.** Never report a fault that no rule names, such as a variable name you would choose differently.
+- **Report every problem.** When you are not sure that it is one, start its text with "not sure:". Never invent one.
+- **No preferences.** Never report a problem that no rule names, such as a variable name you would choose differently.
 - **The fix that you name for a test never deletes the test or weakens its assertion.**
-- **A backend fault** goes in the `backend` block, one behavior per line.
-- **A check that only the developer can run** (a real message to the AI agent, read with `eve traces`): write a `developer-check` line that names the check, and go on. The goal does not wait for it.
+- **A backend problem** has `backend` as its place.
+- **A check that only the developer can run** (a real message to the AI agent, read with `eve traces`): write it as a line with `developer check` as its place, and go on. The goal does not wait for it.
 
 ## Report
 
-An example report. The faults in it are made up: write the faults that you find, in this format.
-
-- Group the lines by the skill whose rule they break.
-- One line per fault: the rule number, `fail` or `unsure`, file:line, the fault, and the fix.
-- A rule that passes gets no line. A group with no fault is one line: `<group> no fail`.
+One line per problem, with 3 parts. You recommend the fix; the builder applies it.
 
 ```
-frontend-standards
- 3 fail — features/invites/ui/invites-page.tsx:20 — the page lists members and also sends invites; move the invite form to InviteForm with its own mutation
- 40 unsure — features/invites/ui/invites-skeleton.tsx:8 — the skeleton has 3 columns and the table has 4; copy the grid of the table
-
-recipes: recipe-page-with-data (invites-page.tsx), recipe-data-table (columns.tsx)
-recipe-page-with-data no fail
-recipe-data-table
- 2 fail — features/invites/ui/columns.tsx:30 — calls the v8 API; use the v9 call the recipe names
-
-e2e-tests
- 3 fail — packages/e2e/flows/admin/invite-member.spec.ts:38 — expect(await row.isVisible()); use await expect(row).toBeVisible()
- fail — no test for "the member opens the emailed link a second time and sees that it was used"; add it to packages/e2e/flows/admin/invite-member.spec.ts
-
-designs
- fail — TeamSettings: "Invite member" radius: design 10px, built 8px — packages/ui/src/components/button.tsx — use the radius token of the design
- fail — TeamSettingsInvite: the gap between the two fields is about twice the design's — features/invites/ui/invite-dialog.tsx:22 — use the gap of the design
-
-structure
- fail — components/member-picker.tsx — move to features/invites/ui/member-picker.tsx
-
-backend
- - the invite list returns no expiry date; the row shows "Expires in 3 days"
+<where> — <what is wrong> — <the fix>
 ```
+
+An example. Its problems are made up:
+
+```
+features/invites/ui/invites-page.tsx:20 — the page lists members and also sends invites — move the invite form into its own component, InviteForm
+packages/e2e/flows/admin/invite-member.spec.ts — no test for "the emailed link is opened a second time" — add the test
+Team settings screen — the "Invite member" button corners are 8px, and the design has 10px — use the radius of the design
+features/invites/ui/invites-skeleton.tsx:8 — not sure: the skeleton has 3 columns, and the table has 4 — copy the grid of the table
+backend — the invite list returns no expiry date, but the row shows "Expires in 3 days" — return the expiry date
+```
+
+With no problem, the report is one line: `No problems.`
