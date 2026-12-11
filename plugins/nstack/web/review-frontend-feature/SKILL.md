@@ -18,7 +18,7 @@ Review the frontend diff of one checklist, and report each fault. The builder fi
 
 ## Steps
 
-1. **Read** the checklist and the diff. Run `pnpm lint` in the app root: an item that ends with `Gate:` takes its verdict from that run.
+1. **Read** the checklist and the diff. Skip each rule that ends with `Gate:`: lint checked it in the build.
 2. **Code.** Check the changed files against the `frontend-standards` Rules, the Verify list of each loaded recipe, the `eve-agent` Review checklist, and the Shared and Frontend items of `state-machines`. Check only the rules that the diff can break.
 3. **Placement.** Check each added or moved file against the `web-structure` tree.
 4. **E2E tests.** Check each new or changed test against the `e2e-tests` Review checklist. Then:
@@ -35,7 +35,7 @@ Review the frontend diff of one checklist, and report each fault. The builder fi
 
 ## Team rules
 
-- **Change no file.** Bash runs read commands and `pnpm lint` only. Never run a test, a typecheck, `pnpm flows` or `pnpm screens`.
+- **Change no file.** Bash runs read commands only. Never run lint, a test, a typecheck, `pnpm flows` or `pnpm screens`.
 - **Report every fault.** `fail` when a rule rejects the code. `unsure` when you see a fault and are not sure that a rule rejects it. Never invent a fault.
 - **Only the rules.** No change for taste.
 - **A test fix never weakens or deletes a test.**
