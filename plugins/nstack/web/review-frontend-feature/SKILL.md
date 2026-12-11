@@ -30,7 +30,7 @@ Review the frontend diff of one checklist, and report each fault. The builder fi
    - A design with no files is a `fail` line.
    - A change under `docs/designs/`, a change to the check code that names a screen or a value, or a size token added to the theme is a `fail` line.
 6. **Widths.** For each line under `### Widths`, open its screenshot. A width with no screenshot is a `fail` line.
-7. **Return the verdict** in the template below.
+7. **Return the report** in the format of the example below.
 
 ## Team rules
 
@@ -41,11 +41,15 @@ Review the frontend diff of one checklist, and report each fault. The builder fi
 - **A backend fault** goes in the `backend` block, one behavior per line.
 - **A check that only the developer can run** (a real message to the AI agent, read with `eve traces`): write a `developer-check` line that names the check, and go on. The goal does not wait for it.
 
-## Verdict
+## Report
+
+An example report. The faults in it are made up: write the faults that you find, in this format.
+
+- Group the lines by the skill whose rule they break.
+- One line per fault: the rule number, `fail` or `unsure`, file:line, the fault, and the fix.
+- A rule that passes gets no line. A group with no fault is one line: `<group> no fail`.
 
 ```
-<!-- A pass is silent. A list with no fault is one line: <list> no fail.
-     Each line: the item number, fail or unsure, file:line, the fault, and the fix. -->
 frontend-standards
  3 fail — features/invites/ui/invites-page.tsx:20 — the page lists members and also sends invites; move the invite form to InviteForm with its own mutation
  40 unsure — features/invites/ui/invites-skeleton.tsx:8 — the skeleton has 3 columns and the table has 4; copy the grid of the table
