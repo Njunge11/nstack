@@ -17,7 +17,7 @@ Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, 
 
 ## Order
 
-1. **Build:** write the code for each task. Commit after each task. Use the branch of the backend run, or a new branch named as `open-feature-pr` says when there is no backend part.
+1. **Build:** write the code for each task, one commit per task.
 2. **Design check:** run `pnpm screens`. It compares each screen with its design file (`docs/designs/<Screen>.dc.html`) and prints each difference. Fix each one.
 3. **E2E tests:** write one browser test for each line under `## E2E tests`, then run `pnpm flows <flow file>`.
 4. **Review:** run `review-frontend-feature` one time. Fix its `fail` lines, and the `unsure` lines that are real faults, in one commit. Do not review the fix.
