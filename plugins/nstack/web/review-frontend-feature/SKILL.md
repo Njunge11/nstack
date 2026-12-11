@@ -39,7 +39,6 @@ Review the frontend diff of one checklist, and report each fault. The builder fi
 - **No preferences.** Never report a fault that no rule names, such as a variable name you would choose differently.
 - **The fix that you name for a test never deletes the test or weakens its assertion.**
 - **A backend fault** goes in the `backend` block, one behavior per line.
-- **A check that needs the developer** (the `eve traces` of a real turn) is a `developer-check` line that names the input. Never wait for it.
 
 ## Verdict
 
