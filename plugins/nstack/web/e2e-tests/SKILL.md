@@ -33,9 +33,9 @@ Run before a commit, and show the output.
 
 ## The list first, the test code after the build
 
-1. **The planner writes the list from the spec**, before the code exists: the `## E2E tests` section of the checklist, one `E<n>` line per test. So a test checks what the spec says, not what the builder made.
+1. **The planner writes the list from the spec**, before the code exists: the `## E2E tests` section of the checklist, one line per test. So a test checks what the spec says, not what the builder made.
 2. **The builder writes the test code after the backend and the screens of the checklist are built.** A test needs the real screens, their roles and their labels.
-3. **The checklist is not done until each `E<n>` line passes.** The tests never wait for the end of the spec.
+3. **The checklist is not done until each line of the list passes.** The tests never wait for the end of the spec.
 
 The list holds:
 
@@ -93,7 +93,7 @@ The design is the standard for a screen: to a person, the built screen looks lik
 
 **The design is its source file**, `docs/designs/<Screen>.dc.html`: the HTML and CSS of the design artifact, which a browser draws as it is. `docs/designs/canvas.json` gives each design its title, its app and its size. The repo holds no picture of a design: a picture has no values, and the source file has each one. A design that exists only as a picture is a gap for the planner to resolve: ask for the source.
 
-**A built screen that the developer changed after the design keeps its look.** The repo's `CLAUDE.md` names those screens. A difference on one is not a fault: no builder changes its look to equal the design, no flow calls `expectDesign` on it (`shot` records the screen and does not fail), and no `pnpm screens` gate lists it. On such a screen a builder fixes a fault of behavior only. A part that the spec states and the screen lacks is such a fault: the builder adds it and changes nothing that the screen shows. Never mark its `E<n>` line "no path on the screen" and leave it. A checklist that adds a part to such a screen builds only that part to the design.
+**A built screen that the developer changed after the design keeps its look.** The repo's `CLAUDE.md` names those screens. A difference on one is not a fault: no builder changes its look to equal the design, no flow calls `expectDesign` on it (`shot` records the screen and does not fail), and no `pnpm screens` gate lists it. On such a screen a builder fixes a fault of behavior only. A part that the spec states and the screen lacks is such a fault: the builder adds it and changes nothing that the screen shows. Never mark its line in the list "no path on the screen" and leave it. A checklist that adds a part to such a screen builds only that part to the design.
 
 **A page in a kept shell is compared in its own part.** `KEPT` in `support/apps.ts` holds, per app, the selectors of the parts that keep their look and are on each page (a side nav, a top bar), for the built page and for the design. The run leaves out each text inside them on the two screens, takes no box and no color from the frame around them, and measures the place of a text in the page's own part. This is the `mask` of a Playwright screenshot, for a check that reads values. So `<Design>-<width>.design.json` lists only the differences of the page's own part, also for a dialog or a sheet over the shell. A difference on a text of the own part is a fault, and the builder fixes it. The one exception is a stock shadcn part (below). A flow step calls `expectDesign` when the run prints no difference, and `shot` when each difference that is left is on a stock part. This is never a question for the developer.
 
@@ -149,7 +149,7 @@ A full-page screenshot is taller than the window, so a side nav ends at the wind
 
 Each run writes the Playwright HTML report: `.output/report/<app>-flows/index.html` lists each test and each step, pass or fail, with the screen it ended on, and `.output/report/<app>-screens/index.html` shows each built screen beside its design (the "Side by side" tab) with the list of differences. The builder's last message names the two files. The report is the evidence of the run for the developer. It is never a task for the developer.
 
-**The last message reports the lines of the list, by name.** It gives how many `E<n>` lines pass, and each line that fails, is blocked or has no test, with its name and the cause. It says that a flow or a feature works only when each line of that flow's list passed in this run. A count of tests (`13 passed`) is the output of the gate, never a statement about a feature.
+**The last message reports the lines of the list, by name.** It gives how many lines of the list pass, and each line that fails, is blocked or has no test, with its name and the cause. It says that a flow or a feature works only when each line of that flow's list passed in this run. A count of tests (`13 passed`) is the output of the gate, never a statement about a feature.
 
 **The result comes first, in plain words.** The first lines say what works now. Then what is not proved, with the cause. Then each side effect of the work (a schema push that changed more than the change, data that stays), one line each. A caveat never stands before the result.
 

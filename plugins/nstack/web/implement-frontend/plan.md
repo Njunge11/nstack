@@ -31,23 +31,23 @@ Type: <type>. Branch: `<type>/<slug>`.
      empty state and error state. Name the source file; never copy a value from it.
      A design with no source file in the repo is a gap: ask the developer. -->
 
-- D1 `<Screen>` — <route, or the E line that opens it> — `docs/designs/<Screen>.dc.html`
+- `<Screen>` — <route, or the E2E test that opens it> — `docs/designs/<Screen>.dc.html`
 
 ## Frontend + Integration
 
-### Behavior
+### Tasks
 <!-- One task per behavior the person sees, in the words of the spec. Each failure path
      and each empty state is its own task. Search, filter, sort and paging run on the
      server: that part is a ## Backend task. A screen that shows a machine's stage takes
      the stage names from the machine's reader module; each copy of them in the repo
      gets a task that replaces it. -->
 
-- [ ] F1 <the person does X; the screen shows Y>
+- [ ] <the person does X; the screen shows Y>
 
-### Responsive
+### Widths
 <!-- Only widths that have no design. -->
 
-- [ ] V1 At <width>, <what must hold>
+- [ ] At <width>, <what must hold>
 
 ## E2E tests
 
@@ -55,7 +55,7 @@ Flow file: `packages/e2e/flows/<app>/<flow>.spec.ts`
 <!-- One line per step of the flow, failure path and edge case, in order. A line that
      needs several checklists sits in the last one and ends with "Proves: NN, NN". -->
 
-- [ ] E1 <the person does X, and sees Y>
+- [ ] <the person does X, and sees Y>
 
 ## Manual verification
 <!-- Only what no script can run, such as an eval or a real message to the model.
@@ -63,8 +63,8 @@ Flow file: `packages/e2e/flows/<app>/<flow>.spec.ts`
 
 ## Done
 
-- [ ] Every F, V and E item is checked; each V item with the path of its screenshot.
-- [ ] Each D item has its design run, and each difference it printed is fixed or is on a stock shadcn part.
+- [ ] Every task, width and E2E test is checked; each width with the path of its screenshot.
+- [ ] Each design has its design run, and each difference it printed is fixed or is on a stock shadcn part.
 - [ ] The full suite is green: the push's test summary, or the pushed commit's CI run is `success`.
 - [ ] `git log` shows one commit per task.
 - [ ] <verification the spec states that a command can prove>

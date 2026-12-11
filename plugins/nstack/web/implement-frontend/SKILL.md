@@ -5,7 +5,7 @@ description: Use to build the frontend of a checklist — each screen from its d
 
 # Implement Frontend
 
-Build the frontend of one checklist: each `F` behavior wired to the real backend, each screen like its design, the slice proved by its end-to-end tests. The run starts from the checklist's `/goal` command.
+Build the frontend of one checklist: each task wired to the real backend, each screen like its design, the slice proved by its end-to-end tests. The run starts from the checklist's `/goal` command.
 
 **The argument `plan`.** The planner and `implement-steps` invoke this skill with `plan` to get the stack facts. Read `${CLAUDE_SKILL_DIR}/plan.md` in full, then return to the skill that invoked this one. Do nothing else.
 
@@ -19,15 +19,15 @@ Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, 
 
 Each step needs the one before it.
 
-1. **Build** each `F` item, one commit each, on the branch of the backend run (or the branch `open-feature-pr` names when the checklist has no `## Backend`).
+1. **Build** each task, one commit each, on the branch of the backend run (or the branch `open-feature-pr` names when the checklist has no `## Backend`).
 2. **Design check.** Read each design's source file before you build its screen. Run `pnpm screens` and fix each difference it prints. `e2e-tests` → "The design check" owns the rules.
-3. **E2E tests.** Write one test per `E` line, then run `pnpm flows <flow file>`. A failing test is a fault in the app: fix the app.
+3. **E2E tests.** Write one test per line of `## E2E tests`, then run `pnpm flows <flow file>`. A failing test is a fault in the app: fix the app.
 4. **Review** once with `review-frontend-feature`, then one fix commit.
 5. **Push** once, as `open-feature-pr` says. This push carries the backend run's commits too.
 
 ## Done when
 
-- Every `F`, `V` and `E` item is ticked, and each `D` item has its design run.
+- Every task, width and E2E test is ticked, and each design has its design run.
 - `pnpm typecheck`, `pnpm lint`, `pnpm screens` and `pnpm flows <flow file>` pass.
 - The review ran once, and its fix commit exists, or it found nothing.
 - The `## Done` items are ticked, the tracker Status is `Done`, and the branch is pushed once.
