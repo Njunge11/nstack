@@ -1,6 +1,6 @@
 ---
 name: implement-frontend
-description: Use this skill to build the FRONTEND of a feature — pages, components, queries, mutations — or to rework an existing surface (a prototype, a rule-violating page). The skill builds each screen from its design source file until the design check passes (the built screen looks like the design to a person), then writes and runs the end-to-end tests of the checklist, to a green pnpm flows run and an open PR. Next.js + tRPC + TanStack Query + shadcn + Playwright.
+description: Use this skill to build the FRONTEND of a feature — pages, components, queries, mutations. The skill builds each screen from its design source file until the design check passes (the built screen looks like the design to a person), then writes and runs the end-to-end tests of the checklist, to a green pnpm flows run and an open PR. Next.js + tRPC + TanStack Query + shadcn + Playwright.
 ---
 
 # Implement Frontend
@@ -9,7 +9,7 @@ Build the frontend of one checklist: each `F` behavior wired to the real backend
 
 **The argument `plan`.** The planner and `implement-steps` invoke this skill with `plan` to get the stack facts. Read `${CLAUDE_SKILL_DIR}/plan.md` in full, then return to the skill that invoked this one. Do nothing else.
 
-**Checklist:** `$ARGUMENTS`. With no path, take it from `docs/<project>/tracker.md`. To rework a surface that exists, see [Existing UI](#existing-ui).
+**Checklist:** `$ARGUMENTS`. With no path, take it from `docs/<project>/tracker.md`.
 
 ## Load
 
@@ -43,10 +43,6 @@ Each step needs the one before it.
 - **One review.** Fix each `fail` line, and each `unsure` line that is a real fault. Never review the fix again: one run made 18 reviews in a loop.
 - **No questions.** Nobody watches the run. When the spec leaves a choice open, take its plain reading. Run database commands (`db:push`, `db:seed`) yourself. Stop only when the spec and the checklist contradict each other.
 - **Last message:** list each choice you made alone, one line each. Write nothing when there is none.
-
-## Existing UI
-
-To rework a surface that breaks the rules: list each violation of `frontend-standards` and the matching recipes with `file:line`, write an E2E flow for it first when it has none, then put the violations in a step checklist with `Domain: frontend` and run `implement-steps`.
 
 ## When something fails
 
