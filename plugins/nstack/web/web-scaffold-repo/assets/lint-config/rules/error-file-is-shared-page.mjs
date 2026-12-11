@@ -1,4 +1,4 @@
-// frontend-standards 54: the app has one error page. Each `error.tsx` is one
+// The app has one error page. Each `error.tsx` is one
 // export of it, `global-error.tsx` draws it inside <html> and <body>, and the
 // root layout has `error.tsx`, `global-error.tsx` and `not-found.tsx` beside it.
 import fs from "node:fs";
@@ -22,14 +22,14 @@ const errorFileIsSharedPageRule = {
   meta: {
     type: "problem",
     docs: {
-      description: "frontend-standards 54: each error file is the shared error page.",
+      description: "Each error file is the shared error page.",
     },
     messages: {
       ownPage:
-        'frontend-standards 54: an error file has no page of its own. Its one statement is `export { RouteError as default } from "@/components/ui/route-error";`.',
+        'An error file has no page of its own. Its one statement is `export { RouteError as default } from "@/components/ui/route-error";`.',
       ownMarkup:
-        "frontend-standards 54: global-error.tsx draws only <html>, <body> and <RouteError>.",
-      missing: "frontend-standards 54: the app has no app/{{name}}.",
+        "Global-error.tsx draws only <html>, <body> and <RouteError>.",
+      missing: "The app has no app/{{name}}.",
     },
     schema: [],
   },

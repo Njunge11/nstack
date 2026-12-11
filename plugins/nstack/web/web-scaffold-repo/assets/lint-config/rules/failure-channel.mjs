@@ -1,4 +1,4 @@
-// frontend-standards 56: one handler shows the toast of each failed mutation.
+// One handler shows the toast of each failed mutation.
 // A mutation names its failure in `meta`, and no other code calls `toast.error`.
 
 function hasMeta(options) {
@@ -35,13 +35,13 @@ const failureChannelRule = {
     type: "problem",
     docs: {
       description:
-        "frontend-standards 56: the one handler shows a failed mutation.",
+        "The one handler shows a failed mutation.",
     },
     messages: {
       handToast:
-        "frontend-standards 56: no `toast.error` by hand. The handler of the query client shows a failed mutation: give the mutation `meta: { failureTitle }`.",
+        "No `toast.error` by hand. The handler of the query client shows a failed mutation: give the mutation `meta: { failureTitle }`.",
       noMeta:
-        "frontend-standards 56: this mutation has no `meta`. Write `meta: { failureTitle: \"Couldn't <do the action>\" }`, or `meta: { showsOwnFailure: true }` when it draws its failure itself.",
+        "This mutation has no `meta`. Write `meta: { failureTitle: \"Couldn't <do the action>\" }`, or `meta: { showsOwnFailure: true }` when it draws its failure itself.",
     },
     schema: [],
   },

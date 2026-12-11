@@ -1,4 +1,4 @@
-// frontend-standards 50 and 54: every fetching
+// Every fetching
 // segment needs its own loading.tsx and error.tsx. A page fetches when it
 // calls `prefetch`, or holds an `await` whose argument is a call expression;
 // `await params` has an identifier argument and does not count.
@@ -22,13 +22,13 @@ const segmentHasLoadingAndErrorRule = {
     type: "problem",
     docs: {
       description:
-        "frontend-standards 50 and 54: every fetching segment needs loading.tsx and error.tsx.",
+        "Every fetching segment needs loading.tsx and error.tsx.",
     },
     messages: {
       missingLoading:
-        "frontend-standards 50: this fetching segment has no loading.tsx.",
+        "This fetching segment has no loading.tsx.",
       missingError:
-        "frontend-standards 54: this fetching segment has no error.tsx.",
+        "This fetching segment has no error.tsx.",
     },
     schema: [],
   },

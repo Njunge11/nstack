@@ -33,7 +33,6 @@ Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, 
 
 ## Team rules
 
-- **No component tests.** No jsdom or React Testing Library tests, and no mocked network.
 - **The task list does not change.** Tick items; never add, remove or reword them.
 - **Backend gap.** A value that no procedure returns goes into the checklist's `## Backend`. Build it with `implement-backend` in this session, then wire it.
 - **A recipe wins** over a checklist item that its Don't list forbids.

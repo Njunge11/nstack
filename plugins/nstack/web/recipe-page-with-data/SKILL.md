@@ -49,7 +49,7 @@ type's specifics.
    `queryOptions`; compound parts; semantic tokens; no loading
    branch inside a suspending component.
 
-6. **Add the route states**: `loading.tsx`, and `error.tsx` per `frontend-standards` 54;
+6. **Add the route states**: `loading.tsx`, and `error.tsx` (lint rule `nstack/error-file-is-shared-page`);
    derive the skeleton from the real component's containers.
 
 7. **Responsive pass**: mobile first, a deliberate `md:` step,

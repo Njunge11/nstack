@@ -115,7 +115,7 @@ streamed AI output. Libraries: `ai` + `@ai-sdk/react` (the
    card's `apply` and any state change there. Never watch
    `messages` in a `useEffect` to notice that a part arrived:
    the stream already delivers the arrival to a callback, so no
-   effect is needed, and rule 20 allows an effect only for an
+   effect is needed, and rule 16 allows an effect only for an
    external system the component must subscribe to itself. The
    surface's persistence (a saved thread) runs once when the
    turn ends, in `onFinish` or the stream reducer's end-of-turn

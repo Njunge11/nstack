@@ -1,7 +1,6 @@
 /**
- * The nstack lint gates as oxlint overrides. Every `pnpm lint` item that the
- * trpc-backend-standards, trpc-backend-tests and frontend-standards
- * checklists mark "Gate:" is enforced here, and each message cites its item.
+ * The nstack lint gates as oxlint overrides. A rule that lint checks is not
+ * written in a skill: its message here states it.
  *
  * `gates(trees)` scopes every entry to the given top-level folders, so an app
  * passes its feature trees and a package passes `["src"]`. A later entry
@@ -37,13 +36,13 @@ const forcedAssertionSelectors = [
   {
     selector: 'TSAsExpression[typeAnnotation.type="TSNeverKeyword"]',
     message:
-      "trpc-backend-standards 31 / frontend-standards 64: `as never` forces a type; type the value at its source.",
+      "trpc-backend-standards 31: `as never` forces a type; type the value at its source.",
   },
   {
     selector:
       'TSAsExpression[expression.type="TSAsExpression"][expression.typeAnnotation.type=/^TS(Any|Unknown)Keyword$/]',
     message:
-      "trpc-backend-standards 31 / frontend-standards 64: double assertion (`as unknown as T`) forces a type; type the value at its source.",
+      "trpc-backend-standards 31: double assertion (`as unknown as T`) forces a type; type the value at its source.",
   },
 ];
 const backendGlobSyntaxSelectors = [
@@ -56,7 +55,7 @@ const backendGlobSyntaxSelectors = [
 const trpcReactQueryPath = {
   name: "@trpc/react-query",
   message:
-    "frontend-standards 34: use @trpc/tanstack-react-query, not the legacy wiring.",
+    "Use @trpc/tanstack-react-query, not the legacy wiring.",
 };
 const dbClientPath = {
   name: "{{SCOPE}}/db/client",
@@ -94,13 +93,13 @@ const tsxSyntaxSelectors = [
   {
     selector:
       'JSXElement[openingElement.name.name="Button"]:not(:has(JSXOpeningElement > JSXAttribute[name.name="asChild"])) > JSXElement[openingElement.name.name="Link"]',
-    message: "frontend-standards 9: use asChild for a Button that is a Link.",
+    message: "Use asChild for a Button that is a Link.",
   },
   {
     selector:
       'JSXAttribute[name.name="className"] > JSXExpressionContainer > TemplateLiteral',
     message:
-      "frontend-standards 14: no template-literal class names; use cn().",
+      "No template-literal class names; use cn().",
   },
 ];
 
@@ -142,7 +141,7 @@ export function gates(trees, options = {}) {
   const tsxFiles = glob("**/*.tsx");
 
   return [
-    // --- frontend-standards 21, 23, 27, 28: shipped rules raised to error ---
+    // --- shipped React and a11y rules raised to error ---
     {
       files: [...tsFiles, ...tsxFiles],
       rules: {
@@ -154,7 +153,7 @@ export function gates(trees, options = {}) {
       },
     },
 
-    // --- trpc-backend-standards 31 / frontend-standards 64 (.ts, tests ignored) ---
+    // --- trpc-backend-standards 31: no forced types (.ts, tests ignored) ---
     {
       files: tsFiles,
       excludeFiles: testIgnores,
@@ -234,7 +233,7 @@ export function gates(trees, options = {}) {
       },
     },
 
-    // --- frontend-standards 3, 9, 14, 16, 31/64: every .tsx file ---
+    // --- one primitive library, asChild links, class names, the md: step: every .tsx file ---
     {
       files: tsxFiles,
       rules: {
@@ -247,14 +246,14 @@ export function gates(trees, options = {}) {
               {
                 group: ["@base-ui-components/*", "@headlessui/*", "@mui/*"],
                 message:
-                  "frontend-standards 3: use Radix as the one primitive library.",
+                  "Use Radix as the one primitive library.",
               },
             ],
             paths: [
               {
                 name: "react-aria-components",
                 message:
-                  "frontend-standards 3: use Radix as the one primitive library.",
+                  "Use Radix as the one primitive library.",
               },
               trpcReactQueryPath,
             ],
@@ -337,14 +336,38 @@ export function gates(trees, options = {}) {
       rules: { "nstack/test-named-after-source": "error" },
     },
 
-    // --- frontend-standards 56: the one handler shows a failed mutation ---
+    // --- tokens and stock sizes, icon button names, no
+    // loading branch under Suspense, derived query keys, prefetches not
+    // awaited. The shadcn kit is left as shadcn ships it. ---
+    {
+      files: [...tsFiles, ...tsxFiles],
+      excludeFiles: [...testIgnores, "components/ui/**", "src/components/**"],
+      rules: {
+        "nstack/tokens-only": "error",
+        "nstack/icon-button-name": "error",
+        "nstack/suspense-no-loading-branch": "error",
+        "nstack/derived-query-key": "error",
+        "nstack/prefetch-not-awaited": "error",
+      },
+    },
+
+    // --- never disable zoom; no component tests ---
+    {
+      files: [...tsFiles, ...tsxFiles],
+      rules: {
+        "nstack/no-zoom-lock": "error",
+        "nstack/no-component-test": "error",
+      },
+    },
+
+    // --- the one handler shows a failed mutation ---
     {
       files: [...tsFiles, ...tsxFiles],
       excludeFiles: ["lib/trpc/failure.ts"],
       rules: { "nstack/failure-channel": "error" },
     },
 
-    // --- frontend-standards 50, 54: a fetching segment has loading and error
+    // --- a fetching segment has loading and error
     // files, and each error file is the shared error page ---
     ...(options.pages
       ? [

@@ -1,4 +1,4 @@
-// frontend-standards 16: a responsive class list must
+// A responsive class list must
 // not jump from a base class straight to `lg:`. Reports a string literal or
 // template quasi whose whitespace-split classes hold one that starts with
 // `lg:` and none that starts with `sm:` or `md:`. An object key such as `lg:`
@@ -18,11 +18,11 @@ const responsiveMdStepRule = {
   meta: {
     type: "problem",
     docs: {
-      description: "frontend-standards 16: no base to lg: jump.",
+      description: "No base to lg: jump.",
     },
     messages: {
       skipsStep:
-        "frontend-standards 16: no base → lg: jump; step through sm: or md: first.",
+        "No base → lg: jump; step through sm: or md: first.",
     },
     schema: [],
   },

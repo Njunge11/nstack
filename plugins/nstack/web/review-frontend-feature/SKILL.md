@@ -18,18 +18,17 @@ Review the frontend diff of one checklist, and report each fault. The builder fi
 
 ## Steps
 
-1. **Read** the checklist and the diff. Skip each rule that ends with `Gate:`: lint checked it in the build.
+1. **Read** the checklist and the diff.
 2. **Code.** Check the changed files against the `frontend-standards` Rules, the Verify list of each loaded recipe, the `eve-agent` Review checklist, and the Shared and Frontend items of `state-machines`. Check only the rules that the diff can break.
 3. **Placement.** Check each added or moved file against the `web-structure` tree.
 4. **E2E tests.** Check each new or changed test against the `e2e-tests` Review checklist. Then:
    - Each line under `## E2E tests` has a test whose name states it, with the values of the spec.
    - Each failure path that the spec section in `## Scope` states has a line.
-   - A component test (jsdom, React Testing Library, a mocked network) is a `fail` line.
 5. **Designs.** For each design under `## Designs`, read the files of the builder's run in `packages/e2e/.output/screens/<app>/`:
    - `<Design>-<width>.design.json`: each entry of `differences`, and each text of `onlyInDesign` that is not sample data, is a `fail` line.
    - `<Design>-<width>.png` and `<Design>-<width>-design.png`: open the two with Read in one step. Judge what the run does not compare: icon shapes, the space between blocks, table column widths, shadows and gradients, and the look of data rows. A difference that a person sees at a glance is a `fail` line.
    - A design with no files is a `fail` line.
-   - A change under `docs/designs/`, a change to the check code that names a screen or a value, a raw color, an arbitrary value (`text-[13px]`), or a size token added to the theme is a `fail` line.
+   - A change under `docs/designs/`, a change to the check code that names a screen or a value, or a size token added to the theme is a `fail` line.
 6. **Widths.** For each line under `### Widths`, open its screenshot. A width with no screenshot is a `fail` line.
 7. **Return the verdict** in the template below.
 

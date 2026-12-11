@@ -43,7 +43,7 @@ export function makeQueryClient() {
 | --- | --- |
 | `lib/trpc/failure.ts` | the type of `meta` (`Register.mutationMeta`: `{ failureTitle: string }` or `{ showsOwnFailure: true }`), `showMutationFailure` (the toast: the `failureTitle`, then the message of the server), `describeFailure` (the message, the reference and the field of a failure), `isExpectedFailure` |
 | `components/ui/route-error.tsx` | `RouteError`, the one error page; "Try again" resets the failed queries, then calls `retry()` |
-| `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx` | the app-wide error files (`frontend-standards` 54) |
+| `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx` | the app-wide error files (lint rule `nstack/error-file-is-shared-page`) |
 | `components/ui/offline-banner.tsx` | `OfflineBanner`, from `onlineManager` |
 
 **`lib/trpc/server.tsx`** — server caller, `prefetch`, `HydrateClient`:
