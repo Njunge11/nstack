@@ -33,7 +33,7 @@ When the checklist also has a `## Frontend + Integration` section, the `implemen
 - **Tests by name.** During the work, run the test file by name (`vitest run <file>`), never the full suite: the push runs the full suite one time.
 - **One commit per task.** The git log is the record of the feature, task by task. The message follows the repo's convention and the Language rules of `open-feature-pr`. Never `--no-verify`: a failing hook is part of the work, so fix its cause.
 - **The task list is immutable.** Tick items; never add, remove or reword them, because the list is the coverage contract of the checklist. A missing case gets its test under the current task, and a line in the Deviations.
-- **Deviations.** Record what you decided alone, each with its reason: a choice the spec left open, a change of scope, an `unsure` review line judged `not a fault`. The record goes in the PR description under the heading `Deviations`, or, in a repo that pushes straight to main, in the body of the last commit before the push; `open-feature-pr` owns its format.
+- **Deviations.** Record what you decided alone, each with its reason: a choice the spec left open, a change of scope, an `unsure` review line judged `not a fault`. Say them in your last message, one line each. Say nothing when there are none.
 
 ## Review
 
@@ -45,7 +45,7 @@ Never a second review of the fix, and never your own walk of the rubric in place
 
 ## Push
 
-Push once, as `open-feature-pr` specifies: it owns the branch, the title, the body and the push, and the push runs the full suite. The push proves the full-suite, PR and Deviations items of `## Done`: tick them in a local commit, which the next push carries; never push for the ticks alone. When the repo pushes straight to main, tick them in the last commit before the push, because no later push carries a tick.
+Push once, as `open-feature-pr` specifies: it owns the branch, the title, the body and the push, and the push runs the full suite. The push proves the full-suite and PR items of `## Done`: tick them in a local commit, which the next push carries; never push for the ticks alone. When the repo pushes straight to main, tick them in the last commit before the push, because no later push carries a tick.
 
 ## When a step fails
 

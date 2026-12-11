@@ -38,7 +38,7 @@ The order matters:
 - The tracker Status of the checklist is `Done`.
 - The work is pushed once.
 
-Record each choice you made alone (the plain reading of a step that left a choice open, a `## Done` item you had to reword, an `unsure` line you judged `not a fault`) under the heading `Deviations` in the PR description, or, in a repo that pushes straight to main, in the body of the last commit before the push; `open-feature-pr` owns that format.
+Record each choice you made alone (the plain reading of a step that left a choice open, a `## Done` item you had to reword, an `unsure` line you judged `not a fault`) in your last message, one line each: these are the `Deviations`. Say nothing when there are none.
 
 ## When a step fails
 

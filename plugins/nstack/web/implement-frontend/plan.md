@@ -94,7 +94,6 @@ Flow file: `packages/e2e/flows/<app>/<flow>.spec.ts`. The builder writes these t
 - [ ] `git log` shows one commit per task, or the Deviations name each commit that holds two tasks.
 - [ ] <verification the spec states and the builder can prove, copied word for word>
 - [ ] The one `review-frontend-feature` review ran: `git log` shows the one commit, made after it, that fixes its `fail` lines, or the review returned no `fail` line. A second review is never run and never required.
-- [ ] The PR description holds the `Deviations`, or, when the repo pushes straight to main, the body of the last commit before the push holds them.
 - [ ] Tracker Status flipped to Done.
 - [ ] PR open with its URL, opened as the `open-feature-pr` skill specifies, or the commit on main when the repo pushes straight to main.
 ```
