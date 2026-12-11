@@ -1,6 +1,6 @@
 ---
 name: implement-frontend
-description: Use this skill to build the FRONTEND of a feature — pages, components, queries, mutations. The skill builds each screen from its design source file until the design check passes (the built screen looks like the design to a person), then writes and runs the end-to-end tests of the checklist, to a green pnpm flows run and an open PR. Next.js + tRPC + TanStack Query + shadcn + Playwright.
+description: Use to build the frontend of a checklist — each screen from its design, then the end-to-end tests, to a pushed branch. Next.js + tRPC + TanStack Query + shadcn + Playwright.
 ---
 
 # Implement Frontend
