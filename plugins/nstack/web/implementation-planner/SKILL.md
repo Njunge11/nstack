@@ -39,7 +39,7 @@ One question picks the kind of checklist: **does the work change what the softwa
 
 Give each checklist its Conventional Commits type (`feat`, `fix`, `chore`, `refactor`, …): it names the branch and the PR title.
 
-Save each checklist as `docs/<project>/checklists/NN-<slug>.md`, and the tracker as `docs/<project>/tracker.md` from the template below.
+Save each checklist in the folder of its feature, as `<target>/features/<feature>/checklists/NN-<slug>.md`: `<target>` is the app or package the checklist targets (`apps/admin`, `packages/services`). `NN` is the build order across the whole project. Save the tracker as `docs/<project>/tracker.md` from the template below.
 
 ## The files are right when
 
@@ -52,10 +52,10 @@ Save each checklist as `docs/<project>/checklists/NN-<slug>.md`, and the tracker
 
 Each checklist's `/goal` command is its first part below, followed by the common ending. `<backend build skill>` and `<frontend build skill>` are the two names of the `Build skills:` line.
 
-- Both sections: `/goal the <backend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md for its Backend section, then the <frontend build skill> skill was run on the same checklist for its Frontend + Integration section, and every item in its Done section is ticked.`
-- Only `## Backend`: `/goal the <backend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md and every item in its Done section is ticked.`
-- Only `## Frontend + Integration`: `/goal the <frontend build skill> skill was run on docs/<project>/checklists/NN-<slug>.md and every item in its Done section is ticked.`
-- A step checklist: `/goal the implement-steps skill was run on docs/<project>/checklists/NN-<slug>.md and every step in it is executed and every Done item in it is ticked.`
+- Both sections: `/goal the <backend build skill> skill was run on <target>/features/<feature>/checklists/NN-<slug>.md for its Backend section, then the <frontend build skill> skill was run on the same checklist for its Frontend + Integration section, and every item in its Done section is ticked.`
+- Only `## Backend`: `/goal the <backend build skill> skill was run on <target>/features/<feature>/checklists/NN-<slug>.md and every item in its Done section is ticked.`
+- Only `## Frontend + Integration`: `/goal the <frontend build skill> skill was run on <target>/features/<feature>/checklists/NN-<slug>.md and every item in its Done section is ticked.`
+- A step checklist: `/goal the implement-steps skill was run on <target>/features/<feature>/checklists/NN-<slug>.md and every step in it is executed and every Done item in it is ticked.`
 
 The common ending, after one space:
 
@@ -112,7 +112,7 @@ Builders may edit only the Status and PR columns. Status is one of: Not started,
 
 | #   | Implementation checklist                  | Status      | PR  |
 | --- | ----------------------------------------- | ----------- | --- |
-| 01  | [<name>](checklists/01-<slug>.md)         | Not started | —   |
+| 01  | [<name>](../../<target>/features/<feature>/checklists/01-<slug>.md)         | Not started | —   |
 
 ## Run commands
 

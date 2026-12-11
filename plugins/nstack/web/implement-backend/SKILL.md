@@ -9,7 +9,7 @@ Build the backend of a feature test-first, from the implementation checklist tha
 
 **The argument `plan` or `push`.** A general skill invokes this skill with one of these arguments to get the stack facts of the repo: the implementation planner and `implement-steps` with `plan`, `open-feature-pr` with `push`. Read `${CLAUDE_SKILL_DIR}/<argument>.md` in full with the Read tool, in one call. Then continue the work of the skill that invoked this one. Do no other part of this skill.
 
-**Checklist:** `$ARGUMENTS` — the path to the implementation checklist (`docs/<project>/checklists/NN-<slug>.md`). If you did not get a path, find it in the tracker (`docs/<project>/tracker.md`).
+**Checklist:** `$ARGUMENTS`.
 
 ## Load the standards
 

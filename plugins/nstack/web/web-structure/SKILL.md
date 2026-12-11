@@ -22,7 +22,7 @@ A feature is a folder. The schema is central.
 
 ```
 features/<feature>/
-  checklist.md               ← the feature's build checklist
+  checklists/NN-<slug>.md    ← the feature's build checklists, written by the planner
   api/
     <feature>.router.ts      ← entry: tRPC. The resource → router map; the only file that names every resource router
     <name>.tool.ts           ← the body of one eve tool (only if an agent runs this feature)

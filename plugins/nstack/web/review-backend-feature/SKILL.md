@@ -10,7 +10,7 @@ background: false
 
 An independent review of a feature's diff against the backend Review checklists. This runs in a forked, read-only subagent with the `trpc-backend-tests`, `trpc-backend-standards`, `backend-entry-points` and `web-structure` skills preloaded. Their `## Review checklist` sections and the structure tree are the rubric; this skill restates none of their rules. The review reports; it never edits, commits or pushes. The session that built the feature fixes each `fail` line.
 
-**Scope:** `$ARGUMENTS` — the implementation checklist path (`docs/<project>/checklists/NN-<slug>.md`) and/or a branch. The diff under review is `git diff main` (or the given branch against main).
+**Scope:** `$ARGUMENTS` — the implementation checklist path (`<target>/features/<feature>/checklists/NN-<slug>.md`) and/or a branch. The diff under review is `git diff main` (or the given branch against main).
 
 ## The work
 

@@ -7,7 +7,7 @@ description: Use this skill to execute a STEP implementation checklist — work 
 
 Execute a step implementation checklist: work that changes the structure of the code and not what the software does. The developer starts the run with the checklist's `/goal` command, and `/goal` tracks the work through the checklist's `## Steps` and `## Done` sections.
 
-**Checklist:** `$ARGUMENTS` — the path to the implementation checklist (`docs/<project>/checklists/NN-<slug>.md`). If you did not get a path, find it in the tracker (`docs/<project>/tracker.md`).
+**Checklist:** `$ARGUMENTS`.
 
 ## What to load
 

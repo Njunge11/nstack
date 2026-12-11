@@ -40,7 +40,7 @@ How to write a TDD implementation checklist for backend work that changes what t
 
 #### Template
 
-Copy the template below. Replace each `<placeholder>` with this implementation checklist's content. Save it as `docs/<project>/checklists/NN-<slug>.md`.
+Copy the template below. Replace each `<placeholder>` with this implementation checklist's content. Save it as `<target>/features/<feature>/checklists/NN-<slug>.md`.
 
 ```markdown
 # NN — <checklist name>

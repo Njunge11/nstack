@@ -10,7 +10,7 @@ background: false
 
 An independent review of a feature's diff against the frontend rubric. This runs in a forked, read-only subagent with the `frontend-standards`, `e2e-tests` and `web-structure` skills preloaded. The frontend-standards `## Rules` list, the Verify list of every recipe that applies, the e2e-tests `## Review checklist` and **The design check**, the eve-agent and state-machines `## Review checklist` sections when the diff touches their files, and the structure tree are the rubric; this skill restates none of their rules. The `## E2E tests` and `## Designs` sections of the feature's checklist join the rubric. The review reports; it never edits, commits or pushes. The session that built the feature fixes each `fail` line.
 
-**Scope:** `$ARGUMENTS` — the implementation checklist path (`docs/<project>/checklists/NN-<slug>.md` or `features/<name>/checklist.md`) and/or a branch. The diff under review is `git diff main` (or the given branch against main).
+**Scope:** `$ARGUMENTS` — the implementation checklist path (`<target>/features/<feature>/checklists/NN-<slug>.md`) and/or a branch. The diff under review is `git diff main` (or the given branch against main).
 
 ## The work
 
