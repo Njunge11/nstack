@@ -89,12 +89,44 @@ const layerSyntaxSelectors = [
   ...backendGlobSyntaxSelectors,
 ];
 
-const tsxSyntaxSelectors = [
-  {
-    selector:
-      'JSXElement[openingElement.name.name="Button"]:not(:has(JSXOpeningElement > JSXAttribute[name.name="asChild"])) > JSXElement[openingElement.name.name="Link"]',
-    message: "Use asChild for a Button that is a Link.",
+/** The one primitive library of a repo: Base UI, or Radix until a repo migrates. */
+const PRIMITIVES = {
+  "base-ui": {
+    linkInButton: {
+      selector:
+        'JSXElement[openingElement.name.name="Button"] > JSXElement[openingElement.name.name="Link"]',
+      message:
+        "A link that looks like a button is the Link with buttonVariants(): <Link className={buttonVariants()}>. Never a Button around a Link.",
+    },
+    banned: {
+      patterns: [
+        { group: ["@radix-ui/**", "@headlessui/**", "@mui/**"], message: "Base UI (@base-ui/react) is the one primitive library." },
+        { group: ["@base-ui-components/**"], message: "Base UI is @base-ui/react since v1." },
+      ],
+      paths: [
+        { name: "radix-ui", message: "Base UI (@base-ui/react) is the one primitive library." },
+        { name: "react-aria-components", message: "Base UI (@base-ui/react) is the one primitive library." },
+      ],
+    },
   },
+  radix: {
+    linkInButton: {
+      selector:
+        'JSXElement[openingElement.name.name="Button"]:not(:has(JSXOpeningElement > JSXAttribute[name.name="asChild"])) > JSXElement[openingElement.name.name="Link"]',
+      message: "Use asChild for a Button that is a Link.",
+    },
+    banned: {
+      patterns: [
+        { group: ["@base-ui/**", "@base-ui-components/**", "@headlessui/**", "@mui/**"], message: "Radix is the one primitive library of this repo until it migrates to Base UI." },
+      ],
+      paths: [
+        { name: "react-aria-components", message: "Radix is the one primitive library of this repo until it migrates to Base UI." },
+      ],
+    },
+  },
+};
+
+const classNameSelectors = [
   {
     selector:
       'JSXAttribute[name.name="className"] > JSXExpressionContainer > TemplateLiteral',
@@ -131,11 +163,15 @@ const backendTestSelectors = [
 
 /**
  * @param {string[]} trees The top-level folders the gates apply to.
- * @param {{ pages?: string[] }} [options] `pages`: globs of the route files
- *   that need loading.tsx and error.tsx beside them. With `pages`, the error
- *   files of `app/` are checked too.
+ * @param {{ pages?: string[], primitives?: "base-ui" | "radix" }} [options]
+ *   `pages`: globs of the route files that need loading.tsx and error.tsx
+ *   beside them. With `pages`, the error files of `app/` are checked too.
+ *   `primitives`: the one primitive library, `base-ui` unless the repo is
+ *   still on Radix.
  */
 export function gates(trees, options = {}) {
+  const primitives = PRIMITIVES[options.primitives ?? "base-ui"];
+  const tsxSyntaxSelectors = [primitives.linkInButton, ...classNameSelectors];
   const glob = (suffix) => trees.map((tree) => `${tree}/${suffix}`);
   const tsFiles = glob("**/*.ts");
   const tsxFiles = glob("**/*.tsx");
@@ -242,19 +278,9 @@ export function gates(trees, options = {}) {
         "no-restricted-imports": [
           "error",
           {
-            patterns: [
-              {
-                group: ["@base-ui-components/*", "@headlessui/*", "@mui/*"],
-                message:
-                  "Use Radix as the one primitive library.",
-              },
-            ],
+            patterns: primitives.banned.patterns,
             paths: [
-              {
-                name: "react-aria-components",
-                message:
-                  "Use Radix as the one primitive library.",
-              },
+              ...primitives.banned.paths,
               trpcReactQueryPath,
             ],
           },

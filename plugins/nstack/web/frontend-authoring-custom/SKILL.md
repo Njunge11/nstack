@@ -1,6 +1,6 @@
 ---
 name: frontend-authoring-custom
-description: The rules for a genuinely new compound component — own state, a keyboard map, asChild — the skeleton, the prop types, asChild, state, data attributes, and accessibility. Use when no shadcn component or composition covers the need and you author or review a custom one. Invoke it before you write the component.
+description: The rules for a genuinely new compound component — own state, a keyboard map, a render prop — the skeleton, the prop types, the render prop, state, data attributes, and accessibility. Use when no shadcn component or composition covers the need and you author or review a custom one. Invoke it before you write the component.
 user-invocable: false
 ---
 
@@ -44,49 +44,33 @@ build instructions.
   not `title`, on a div-based component.
 - Document each custom prop with JSDoc, including `@default`.
 
-## asChild
+## The `render` prop
 
-- Implement with Radix `Slot`: `const Comp = asChild ? Slot : "button"`.
-  Slot clones the child, merges className/data-attributes, composes
-  event handlers, and forwards refs.
-- The child must be exactly one element, not a Fragment, and it must
-  spread its props — a child that drops props loses the trigger
-  behavior.
-- Nesting rule: a button cannot contain a button. `asChild` exists so
-  `<Trigger asChild><a href>…</a></Trigger>` renders one merged
-  element, not a wrapper pair.
-- When the swapped element is not natively interactive, add the
+- Implement it with Base UI's `useRender` and `mergeProps`
+  (base-ui.com/react/utils). A repo still on Radix uses `asChild`
+  with Radix `Slot`.
+- A button never contains a button.
+- When the rendered element is not natively interactive, add the
   semantics back: role, keyboard handling, accessible name.
-- Choose `asChild` over an `as` prop when composing with other
-  components or when refs/props must merge; a plain `as` prop is
-  acceptable only for simple element switching. Never create the
-  rendered component type inside render — keep it a stable reference.
+- Never create the rendered component type inside render — keep it
+  a stable reference.
 
 ## State
 
-- Support controlled and uncontrolled with `useControllableState`
-  (`@radix-ui/react-use-controllable-state`):
-  `value` + `onValueChange` for controlled callers, `defaultValue` for
-  uncontrolled — those exact names. Call `onValueChange` on every
-  change:
-
-  ```tsx
-  const [value, setValue] = useControllableState({
-    prop: valueProp,
-    defaultProp: defaultValue ?? 0,
-    onChange: onValueChange,
-    caller: "Rating",
-  });
-  ```
-- Expose state for styling as `data-state` with the Radix vocabulary:
-  `open`/`closed`, `checked`/`unchecked` (radio and checkbox items),
-  `active`/`inactive`, `on`/`off`, plus `data-side`,
-  `data-orientation`, `data-disabled` where they apply.
+- Support controlled and uncontrolled callers with Base UI's prop
+  names: `value` + `onValueChange` for controlled, `defaultValue` for
+  uncontrolled. Call `onValueChange` on every change. Base UI exports
+  no hook for this: the kit (`packages/ui`) holds one, written once.
+- Expose state for styling as data attributes, in Base UI's
+  vocabulary: `data-open`/`data-closed`, `data-checked`/
+  `data-unchecked`, `data-active`, `data-disabled`, and
+  `data-popup-open` on a trigger. A repo still on Radix uses
+  `data-state`.
 - Give every part `data-slot`, kebab-case, named by purpose:
   `data-slot="submit-button"`, never `blueButton` or a generic
   `button`.
 - Decision line: props carry variants, sizes, and behavior;
-  `data-state` carries interaction state for styling; `data-slot`
+  data attributes carry interaction state for styling; `data-slot`
   carries identity for parent targeting. Never add a per-state
   className prop.
 

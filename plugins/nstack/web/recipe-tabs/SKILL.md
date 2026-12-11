@@ -10,7 +10,7 @@ Use this recipe when one route shows alternate views the user
 switches between — tabs over a list, segmented detail sections.
 Tabs live inside a page, so the `recipe-page-with-data` skill applies too — this
 recipe only changes what tabs change. Libraries: shadcn `Tabs`
-(Radix) and `nuqs` — install either if missing.
+and `nuqs` — install either if missing.
 
 ## Build order
 
@@ -61,8 +61,7 @@ recipe only changes what tabs change. Libraries: shadcn `Tabs`
    transition, and a transition never waits for a Suspense
    boundary that mounts with the new panel. A switch to a tab with
    no cached data shows that panel's skeleton; step 5 is what
-   makes a switch instant. Radix's `onValueChange` hands a plain
-   `string`; the tab parser's `parse` turns it into the tab
+   makes a switch instant. `onValueChange` hands the tab value; the tab parser's `parse` turns it into the tab
    literal (an unknown value becomes `null`, the default):
 
    ```tsx

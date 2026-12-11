@@ -63,9 +63,8 @@ and the surface mechanics.
    row owns the `open` state, the menu item opens it with
    `onSelect={() => setOpen(true)}`, and the whole dialog — the
    `Dialog` / `AlertDialog` root and its content — renders OUTSIDE
-   the menu, with no `DialogTrigger`. Radix mounts
-   `DropdownMenuContent` only while the menu is open (unless
-   `forceMount`), so a dialog rendered inside it unmounts the
+   the menu, with no `DialogTrigger`. A menu unmounts its content
+   when it closes, so a dialog rendered inside it unmounts the
    moment the item's select closes the menu.
 
 5. **Destructive confirms** are an `AlertDialog`: the body states

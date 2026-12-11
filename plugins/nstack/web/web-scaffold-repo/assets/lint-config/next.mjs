@@ -129,29 +129,35 @@ const typescriptFileRules = {
 };
 
 /**
- * The oxlint config of every Next.js app in this repo: the Next.js rules,
- * then the nstack lint gates over the app's trees. A warning fails the run
- * (`denyWarnings`).
+ * The oxlint config of a Next.js app: the Next.js rules, then the nstack lint
+ * gates over the app's trees. A warning fails the run (`denyWarnings`).
+ * `primitives` is `base-ui`, or `radix` for a repo that has not migrated yet.
+ *
+ * @param {{ primitives?: "base-ui" | "radix" }} [options]
  */
-export default {
-  plugins: ["nextjs", "typescript", "react", "import", "jsx-a11y"],
-  jsPlugins: [jigPlugin],
-  categories: { correctness: "off" },
-  env: { builtin: true, browser: true, node: true },
-  options: { denyWarnings: true },
-  ignorePatterns: [
-    ".next/**",
-    "out/**",
-    "build/**",
-    "coverage/**",
-    "next-env.d.ts",
-  ],
-  rules: nextRules,
-  overrides: [
-    {
-      files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
-      rules: typescriptFileRules,
-    },
-    ...gates(APP_TREES, { pages: ["app/**/page.tsx"] }),
-  ],
-};
+export function nextConfig({ primitives = "base-ui" } = {}) {
+  return {
+    plugins: ["nextjs", "typescript", "react", "import", "jsx-a11y"],
+    jsPlugins: [jigPlugin],
+    categories: { correctness: "off" },
+    env: { builtin: true, browser: true, node: true },
+    options: { denyWarnings: true },
+    ignorePatterns: [
+      ".next/**",
+      "out/**",
+      "build/**",
+      "coverage/**",
+      "next-env.d.ts",
+    ],
+    rules: nextRules,
+    overrides: [
+      {
+        files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
+        rules: typescriptFileRules,
+      },
+      ...gates(APP_TREES, { pages: ["app/**/page.tsx"], primitives }),
+    ],
+  };
+}
+
+export default nextConfig();

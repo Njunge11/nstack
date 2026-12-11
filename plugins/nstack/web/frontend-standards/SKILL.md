@@ -6,7 +6,8 @@ description: The rules for frontend code in Next.js + tRPC + TanStack Query v5 +
 # Frontend Standards
 
 Stack: **Next.js App Router + tRPC + TanStack Query v5 + shadcn/ui
-(+ Radix) + Tailwind CSS**. When code in the repo disagrees with a
+(+ Base UI) + Tailwind CSS**. A repo that is still on Radix keeps
+Radix until it migrates. When code in the repo disagrees with a
 rule here, the rule wins. Assume existing repo patterns are wrong
 until they match this skill.
 
@@ -37,7 +38,7 @@ recipe is missing.
 | A chat surface (AI SDK + AI Elements) | `recipe-chat` |
 
 Authoring a genuinely new compound component (own state, keyboard
-map, `asChild`)? The `frontend-authoring-custom` skill holds the
+map, a `render` prop)? The `frontend-authoring-custom` skill holds the
 rules. The one-time tRPC + TanStack wiring lives in the
 `frontend-wiring` skill. Invoke the one the work touches before
 you write or review that code.
@@ -104,12 +105,12 @@ not restate them. This list is also the review checklist.
 ```
 
 7. Expose component state for styling through data attributes,
-   never through per-state className props. `data-state="open"`
-   styled with `data-[state=open]:…`; `data-slot="card-header"`
+   never through per-state className props. `data-open` styled
+   with `data-open:…` (Radix: `data-state="open"`); `data-slot="card-header"`
    for parent targeting. Props carry variants, sizes, and
    behavior — not styling hooks for each internal state.
-8. The child of `asChild` is a single, non-Fragment element that
-   spreads props. A button never contains a button: put
+8. A part renders as another element through its `render` prop
+   (Radix: `asChild`). A button never contains a button: put
    interactive controls beside a trigger, not inside it.
 9. Preserve copy verbatim. Do not invent labels, headings, or
     placeholder text that were not described; ask only when
@@ -183,7 +184,7 @@ the small breakpoint and up," never "on mobile."
 20. No derived state in `useState`. State holds what the user
     did, not what can be computed from it.
 
-### Accessibility — do not undo what Radix gives
+### Accessibility — do not undo what the primitives give
 
 21. Use the right primitive (a `Dialog`, not a styled `div`);
     keep semantic elements; never strip `aria-*` or roles from
@@ -366,11 +367,11 @@ export default async function Page() {
     An enumerated list of known overlays silently breaks with
     every new primitive — the same collapse bug ships again and
     again that way.
-51. Guard dismissal races by target identity: Radix layers
-    dismiss on `pointerdown`, and by the time a document
-    `mousedown` handler runs, the closing layer has detached its
-    node — check `!target.isConnected`. A boolean ref cannot
-    bridge that event ordering.
+51. Guard dismissal races by target identity: when a layer
+    dismisses on `pointerdown` (Radix does), a document `mousedown`
+    handler runs after the closing layer has detached its node —
+    check `!target.isConnected`. A boolean ref cannot bridge that
+    event ordering.
 
 ### Types
 
