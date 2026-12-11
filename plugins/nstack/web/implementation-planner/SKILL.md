@@ -19,8 +19,6 @@ Read the whole spec. Check the baseline of the repo as the plan file states. Wri
 
 Then read the code for what exists, what must be added and what must change. Every fact about the repo in a checklist comes from this session's reading, never from memory: a builder trusts the checklist.
 
-**Parts that wait.** When the tracker exists, read it before the code. Its waiting section lists parts and test lines of earlier specs that wait for a later spec. Each row that waits for this spec is work of this run: give it a task or a test line, name what is built already, and take the row out. A part of this spec that waits for a spec with no checklist yet gets a row there, with the spec it waits for. So no part is built twice and no part is lost between specs.
-
 ## Gaps go to the developer
 
 Two kinds of gap stop the work: the spec leaves open a detail that a checklist needs, or the repo shows that the spec is wrong. Ask the developer, and never design the answer yourself. A detail that a skill of the repo decides (where a search runs, which layer owns a query) is not a gap: the checklist follows the skill.
