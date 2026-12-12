@@ -112,13 +112,23 @@ const [session, flags] = await Promise.all([auth(), getFlags()]);
 ### A component
 
 ```tsx
-// Wrong: one component that takes settings and does every job.
-<OrderCard order={order} compact hideActions withBadge />
+// Wrong: one component with config props, which also holds the data and the mutation of each part.
+<OrderCard order={order} compact hideActions withBadge badgeTone="warn" />
 
-// Right: a frame, with small parts that each do one job.
-<OrderCard>
-  <OrderItems orderId={order.id} />         {/* loads the items */}
-  <CancelOrderButton orderId={order.id} />  {/* cancels the order */}
+// Right: the call site composes parts. Each part owns one concern, with its own data and state.
+<OrderCard>                                          {/* the root holds only the state that its parts share */}
+  <OrderCardHeader>                                  {/* the part names of the kit: Trigger, Content, Header, Footer, Title, Description */}
+    <OrderCardTitle>{order.number}</OrderCardTitle>
+    <Badge variant="outline">Shipped</Badge>         {/* the kit's own props (variant, size): never a remade style */}
+  </OrderCardHeader>
+  <OrderCardContent>
+    <OrderItems orderId={order.id} />                {/* reads its own query */}
+  </OrderCardContent>
+  <OrderCardFooter>
+    <CancelOrderButton orderId={order.id} />         {/* owns its own mutation */}
+    <DialogTrigger render={<Button variant="outline" />}>Edit</DialogTrigger>   {/* a part renders as a second part through render (Radix: asChild) */}
+    <Link href="/orders" className={buttonVariants({ variant: "ghost" })}>Back</Link>   {/* a link that looks like a button */}
+  </OrderCardFooter>
 </OrderCard>
 ```
 
