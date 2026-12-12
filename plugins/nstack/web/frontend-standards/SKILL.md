@@ -112,30 +112,18 @@ const [session, flags] = await Promise.all([auth(), getFlags()]);
 ### A component
 
 ```tsx
-// Wrong: config props, and one component that fetches and mutates for every part.
+// Wrong: one component that takes settings and does every job.
 <OrderCard order={order} compact hideActions withBadge />
 
-// Right: the call site composes parts, and each part owns one job.
+// Right: a frame, with small parts that each do one job.
 <OrderCard>
-  <OrderCardHeader>
-    <OrderCardTitle>{order.number}</OrderCardTitle>
-    <Badge variant="outline">Shipped</Badge>   {/* the kit's variant prop, not your own styles */}
-  </OrderCardHeader>
-  <OrderCardContent>
-    <OrderItems orderId={order.id} />         {/* reads its own query */}
-  </OrderCardContent>
-  <OrderCardFooter>
-    <CancelOrderButton orderId={order.id} />  {/* runs its own mutation */}
-  </OrderCardFooter>
+  <OrderItems orderId={order.id} />         {/* loads the items */}
+  <CancelOrderButton orderId={order.id} />  {/* cancels the order */}
 </OrderCard>
 ```
 
-- A component does the one job that its name says. Each other data source, mutation or interaction gets its own component.
-- State lives in the closest parent of the components that use it.
-- Name parts as shadcn does: `Header`, `Title`, `Description`, `Content`, `Footer`, `Trigger`.
-- To render a part as another element, use `render` (Radix: `asChild`).
-- Use the installed shadcn parts. Add a missing one with `npx shadcn@latest add <component>`. Write a custom part only when told to, with `frontend-authoring-custom`.
-- Copy texts from the design or the spec word for word.
+- Use the shadcn parts first. Add a missing one with `npx shadcn@latest add <component>`.
+- Copy texts from the design word for word.
 
 ### Classes and widths
 
