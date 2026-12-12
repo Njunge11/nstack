@@ -44,9 +44,10 @@ The server starts each query and does not wait. The client reads it with `useSus
 ```tsx
 // app/orders/page.tsx
 // A Server Component prefetches. It draws no query data: a copy drawn here goes out of date when the client refetches.
-// A check that stops the request (an access gate) runs above each <Suspense> and each loading.tsx of the route,
-// and the loading.tsx of a segment wraps the page.tsx beside it. Below them the response has started with status 200,
-// and redirect() can only send the browser on with a meta tag (Next.js, redirect).
+// An access gate that redirects runs in proxy.ts, before any render, so the request answers with the redirect status.
+// Below a <Suspense> or a loading.tsx (which wraps the page.tsx beside it) the response has started with status 200,
+// and redirect() only sends the browser on with a meta tag. Never in a layout: it does not re-render on navigation.
+// Proxy is not the only check: each procedure checks the session again (trpc-backend-standards, base procedures).
 export default async function OrdersPage({ searchParams }: PageProps<"/orders">) {
   // The URL owns shared state that must survive a reload or a shared link: a period, a filter, a tab.
   const { period } = await loadOrdersParams(searchParams); // one parsers module: recipe-search-and-filters

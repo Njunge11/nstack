@@ -32,10 +32,19 @@ A submit that no procedure takes is a backend gap (`implement-frontend`, team ru
 // features/products/ui/create-product-form.tsx
 type Values = z.infer<typeof createProductSchema>;
 
-// A defaultValues entry for every field. An edit form takes them from the entity's prefetched query data.
+// A create form has a defaultValues entry for every field.
 const form = useForm<Values>({
   resolver: zodResolver(createProductSchema),
   defaultValues: { title: "", description: "" },
+});
+
+// An edit form takes the entity's query data through values, never defaultValues, which react-hook-form reads once
+// and caches. When the query refetches, the form takes the saved values; keepDirtyValues keeps what the user typed.
+const { data: product } = useSuspenseQuery(trpc.products.byId.queryOptions({ id }));
+const editForm = useForm<Values>({
+  resolver: zodResolver(updateProductSchema),
+  values: { title: product.title, description: product.description },
+  resetOptions: { keepDirtyValues: true },
 });
 
 const create = useMutation(trpc.products.create.mutationOptions({
@@ -47,7 +56,7 @@ const create = useMutation(trpc.products.create.mutationOptions({
     const { field, message } = describeFailure(error);
     form.setError(field ? (field as Path<Values>) : "root", { message });
   },
-  // A create form resets on success, or leaves the page. An edit form does not reset: the invalidated query re-syncs it.
+  // A create form resets on success, or leaves the page. An edit form does not reset: the invalidated query brings the saved values through values.
   onSuccess: () => {
     toast.success("Product created");
     router.push("/products");
