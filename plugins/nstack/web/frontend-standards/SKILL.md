@@ -192,7 +192,13 @@ function PresenceList({ roomId, people, onSelect }: Props) {
 
 ### Failures
 
-A feature holds no failure code. A read failure renders in the error boundary. A query that answers a returned failure draws its message, never `null`. A mutation that draws its failure itself draws `describeFailure(mutation.error)`. Never read a failure status from the data of a mutation, and never make an error reference in the browser.
+Features write no error handling: the app handles each failure in one place.
+
+- **A page that fails to load:** the error boundary shows it.
+- **A query that answers a failure** (for example "order not found"): show its message, never a blank space.
+- **A failed save:** the app shows the toast. When a form shows the error itself, next to a field, its text is `describeFailure(mutation.error)`.
+- **A mutation never returns a failure as data** (`{ ok: false }`): it throws. A returned failure answers HTTP 200, so TanStack Query treats it as a success.
+- **Never make an error reference in the browser:** the server makes it and writes it in its log.
 
 ### Navigation links
 
