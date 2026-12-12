@@ -90,7 +90,7 @@ and `nuqs` — install either if missing.
    const queryClient = useQueryClient();
    const trpc = useTRPC();
    const prefetchOpen = () =>
-     queryClient.prefetchQuery(trpc.orders.list.queryOptions({ tab: "open" }));
+     void queryClient.query(trpc.orders.list.queryOptions({ tab: "open" })).catch(noop);
    ```
 
    The cache deduplicates: hovering twice, or returning to a

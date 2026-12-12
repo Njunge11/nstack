@@ -200,25 +200,32 @@ Features write no error handling: the app handles each failure in one place.
 - **A mutation never returns a failure as data** (`{ ok: false }`): it throws. A returned failure answers HTTP 200, so TanStack Query treats it as a success.
 - **Never make an error reference in the browser:** the server makes it and writes it in its log.
 
-### Navigation links
+### Load on hover
+
+A tab, a link to a page that reads a query, and a button that opens a dialog or sheet that reads a query
+start that query when the pointer or the focus reaches them. The data is ready on the click.
 
 ```tsx
-// A link of the app's own navigation (the side menu, the header) gets the full route
-// when the pointer or the focus reaches it, so a usual click shows the page with no skeleton.
-<Link
-  href={href}
-  prefetch={intent ? true : null}   // null: the default prefetch, which stops at loading.tsx
-  onPointerEnter={() => setIntent(true)}
-  onFocus={() => setIntent(true)}
-/>
-// Never prefetch={true} from the start: a click before the route arrives leaves the old page on screen with no sign.
-// Never experimental.staleTimes in next.config.ts: Next.js does not recommend it for production.
+const prefetch = () => void queryClient.query(trpc.orders.byId.queryOptions({ id })).catch(noop);
+
+<Link href={`/orders/${id}`} onMouseEnter={prefetch} onFocus={prefetch}>{number}</Link>
 ```
+
+Do not use `experimental.staleTimes`: Next.js does not recommend it for production.
 
 ### Outside clicks
 
-- An outside-click handler of a page component never lists the overlays that it knows: the list breaks with each new part. A portaled layer (a dialog, a select, a popover) sits under `<body>`, outside the page. So a pointer event belongs to the page only when its body-level ancestor contains the root of the component.
-- Radix repos only: Radix closes a layer on `pointerdown`, so a `mousedown` handler of the document runs after the layer has left the DOM. Check `!target.isConnected`; a boolean ref cannot bridge that order. Base UI closes on `click` and has no such race.
+A panel that closes on an outside click stays open when the person clicks in a dialog that it opened.
+
+```ts
+function isOutsideClick(target: Node, panel: HTMLElement) {
+  if (!target.isConnected) return false;          // Radix only: the dialog is already gone
+  let layer: Node = target;
+  while (layer.parentNode && layer.parentNode !== document.body) layer = layer.parentNode;
+  if (!layer.contains(panel)) return false;       // the click is in a dialog, not on the page
+  return !panel.contains(target);
+}
+```
 
 ### State machines
 
