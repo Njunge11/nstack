@@ -226,7 +226,7 @@ export default defineConfig({
   - The database of the last run of a checkout stays until its next run: a person can read it. To make the server again, delete `.output/postgres` of the main checkout: the next run makes it.
 - The workers share one server, one database and one server log. That is safe only while each test obeys Review items 6, 8 and 9.
 - **A flow that crosses apps** is in the folder of the app where it starts: the run also starts the peers of that app (`PEERS` in `support/apps.ts`).
-- **The number of workers is measured, not chosen.** Measure a slow run before a change: time one statement, and count the statements of one test with the call trace. With prepared statements (`web-scaffold-repo`, Step 3), 41 flows went from 24.8 to 5.2 minutes at 4 workers; at 6, steps ran out of time. Keep the fastest number at which each test passes, and write the measured numbers in the config.
+- **The number of workers is measured, not chosen.** Measure a slow run before a change: time one statement, and count the statements of one test from the statement budgets of the procedures it calls (`trpc-backend-standards`, "Queries & performance"). With prepared statements (`web-scaffold-repo`, Step 3), 41 flows went from 24.8 to 5.2 minutes at 4 workers; at 6, steps ran out of time. Keep the fastest number at which each test passes, and write the measured numbers in the config.
 - Do not make data that the test does not use: each helper call costs run time.
 - **The run asks for reduced motion** (`reducedMotion: "reduce"`), and the shared style file of the apps ends each animation and transition at once for a person who asks for less motion (W3C, WCAG technique C39; web.dev, "prefers-reduced-motion"):
 

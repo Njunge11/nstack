@@ -24,7 +24,7 @@ test("the reviewers may run the read commands and the review gates", () => {
     "cd apps/web && pnpm lint",
     "cd apps/web && pnpm typecheck 2>&1 | tail -20",
     "pnpm --filter @acme/web exec vitest run --project backend",
-    "TRACE_LOG=1 pnpm exec vitest run features/invites/api/__tests__/invites.router.test.ts",
+    "VITEST_MAX_WORKERS=3 pnpm exec vitest run features/invites/api/__tests__/invites.router.test.ts",
     "pnpm exec eve info",
     "pnpm exec bun check --no-script",
     "pnpm exec oxlint",

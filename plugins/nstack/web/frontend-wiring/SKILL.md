@@ -44,6 +44,7 @@ export function makeQueryClient() {
 | `lib/trpc/failure.ts` | the type of `meta` (`Register.mutationMeta`: `{ failureTitle: string }` or `{ showsOwnFailure: true }`), `showMutationFailure` (the toast: the `failureTitle`, then the message of the server), `describeFailure` (the message, the reference and the field of a failure), `isExpectedFailure`, `reportBrowserError` (reports an error that the server did not see) |
 | `components/ui/section-boundary.tsx` | `SectionBoundary`, the error boundary of one section; "Try again" resets its failed queries |
 | `instrumentation-client.ts` | reports each browser error that no boundary catches |
+| `instrumentation.ts` | starts OpenTelemetry (`registerOTel`), and reports each error of a Server Component, a Route Handler or a Server Action (`onRequestError`) |
 | `components/ui/route-error.tsx` | `RouteError`, the one error page; "Try again" resets the failed queries, then calls `retry()` |
 | `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx` | the app-wide error files (lint rule `nstack/error-file-is-shared-page`) |
 | `components/ui/offline-banner.tsx` | `OfflineBanner`, from `onlineManager` |
@@ -83,7 +84,7 @@ void queryClient
 export const createTRPCContext = cache(async () => makeContext(await headers()));
 ```
 
-A page prefetches several procedures. With `cache()` they get one context, and the context holds the session read (`trpc-backend-standards`, "A check of a base procedure runs one time for each request"). A `ctx` function with no `cache()` makes a new context for each prefetch, and each prefetch reads the session and the roles again. Proof: count the statements of one page load in the call trace (`TRACE_LOG=1`): the session read shows one time.
+A page prefetches several procedures. With `cache()` they get one context, and the context holds the session read (`trpc-backend-standards`, "A check of a base procedure runs one time for each request"). A `ctx` function with no `cache()` makes a new context for each prefetch, and each prefetch reads the session and the roles again. Proof: a router test calls two procedures on one context with `shared` and counts one session statement.
 
 **`lib/trpc/react.tsx`** — browser provider. The QueryClient is a **module-level singleton in the browser**, **new-per-request on the server** (never share one across requests). Exposes `useTRPC()`. This is the shape of the tRPC docs' `trpc/client.tsx` (trpc.io/docs/client/tanstack-react-query/server-components):
 

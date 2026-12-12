@@ -56,7 +56,7 @@ F.special.steps[1].example = '</script><script>alert(1)</script>\n<!-- comment -
 F.longline = base('Long code line', 2);
 F.longline.steps[1].example = 'SELECT ' + Array.from({ length: 40 }, (_, k) => `column_${k}`).join(', ') + ' FROM a_very_long_table_name WHERE id = 1;';
 F.code = base('How an order is cancelled', 4, 'code');
-// Code mode: a card reads like a trace line (the function, what it does, what came back). The file:line proof sits in "code" and never reaches the page.
+// Code mode: a card reads as one line (the function, what it does, what came back). The file:line proof sits in "code" and never reaches the page.
 F.code.start.summary = 'The procedure orders.cancel starts the path when the customer presses Cancel.';
 F.code.start.code = ['features/orders/api/orders.router.ts:12'];
 F.code.steps[1] = card(2, { label: 'Load the order', title: 'The service reads the order row', summary: 'cancelOrder reads the order by its id. Found.', items: [{ heading: 'Read', text: 'ordersRepo.byId runs one SELECT on orders.' }], code: ['features/orders/api/orders.service.ts:18', 'features/orders/db/orders.repo.ts:9'] });
