@@ -15,7 +15,7 @@ const optimisticToggleRule = {
     type: "problem",
     docs: { description: "A toggle is not disabled while it saves." },
     messages: {
-      disabled: "A switch or checkbox is never disabled while it saves: it follows each click at once (recipe-mutation-feedback, "A switch or checkbox that saves on click").",
+      disabled: "A switch or checkbox is never disabled while it saves: it follows each click at once.",
     },
     schema: [],
   },
