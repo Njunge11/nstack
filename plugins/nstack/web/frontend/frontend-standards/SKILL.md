@@ -38,13 +38,11 @@ Each example shows its rules as comments. A comment is a rule.
 
 The server starts each query and does not wait. The client reads it with `useSuspenseQuery`, and the Suspense fallback shows until the data comes.
 
-- Before the code, name the parts of the page and the owner of each piece of shared state.
-- Wire to the real input and output types of the feature's procedures: never invent a shape. A value that no procedure returns is a backend gap (`implement-frontend`, team rule "Backend gap").
-
 ```tsx
 // app/orders/page.tsx
 // A Server Component prefetches. It draws no query data: a copy drawn here goes out of date when the client refetches.
 // An access gate that redirects runs in proxy.ts, before any render, so the request answers with the redirect status.
+// proxy.ts reads only the session cookie, never the database: it runs on each request, also on a prefetch.
 // Below a <Suspense> or a loading.tsx (which wraps the page.tsx beside it) the response has started with status 200,
 // and redirect() only sends the browser on with a meta tag. Never in a layout: it does not re-render on navigation.
 // Proxy is not the only check: each procedure checks the session again (trpc-backend-standards, base procedures).
