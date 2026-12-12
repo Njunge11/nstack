@@ -37,7 +37,7 @@ export function makeQueryClient() {
 }
 ```
 
-**The failure parts** — the app holds each file of this table one time. Copy a file that is missing from `../web-scaffold-repo/assets/failures/app/` (relative to the folder of this skill); never write one by hand:
+**The failure parts** — the app holds each file of this table one time. Copy a file that is missing from `../../shared/web-scaffold-repo/assets/failures/app/` (relative to the folder of this skill); never write one by hand:
 
 | File | Holds |
 | --- | --- |

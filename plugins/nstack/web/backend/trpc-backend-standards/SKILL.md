@@ -284,7 +284,7 @@ export const onRequestError: Instrumentation.onRequestError = (error, request, c
 //    (Sentry: export const onRequestError = Sentry.captureRequestError).
 ```
 
-The files: `returned-failure.ts` and `span-and-report.ts` beside `init.ts`, the `telemetry` package (`reportError`, `withSpan`, `failSpan`) and `instrumentation.ts` of each app. When one is missing, copy it from `../web-scaffold-repo/assets/failures/` (relative to the folder of this skill): `trpc/returned-failure.ts`, `trpc/span-and-report.ts`, `telemetry/index.ts`, `app/instrumentation.ts`. A new status of a returned failure is one line of `FAILURE_CODE`. Gate for `orThrow`: `pnpm typecheck`.
+The files: `returned-failure.ts` and `span-and-report.ts` beside `init.ts`, the `telemetry` package (`reportError`, `withSpan`, `failSpan`) and `instrumentation.ts` of each app. When one is missing, copy it from `../../shared/web-scaffold-repo/assets/failures/` (relative to the folder of this skill): `trpc/returned-failure.ts`, `trpc/span-and-report.ts`, `telemetry/index.ts`, `app/instrumentation.ts`. A new status of a returned failure is one line of `FAILURE_CODE`. Gate for `orThrow`: `pnpm typecheck`.
 
 ## Control flow
 
