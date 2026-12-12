@@ -1,27 +1,17 @@
 ---
 name: frontend-standards
-description: The rules for frontend code in Next.js + tRPC + TanStack Query v5 + shadcn/Tailwind apps — shadcn composition, semantic tokens, responsive breakpoints, hooks discipline, the prefetch + useSuspenseQuery data path, loading/error UI. Use when you write or review frontend code — any page, component, form, table, dialog, or chat surface; any query, mutation, or styling — or when you diagnose slow pages, waterfalls, duplicate fetches, spinner problems, or layout breakage. Identify what you are building, load the matching recipe, and build to the rules.
+description: The rules for frontend code in Next.js + tRPC + TanStack Query v5 + shadcn/Tailwind apps — shadcn composition, the prefetch + useSuspenseQuery data path, loading and error UI, effects and state, responsive classes, accessibility. Use when you write or review frontend code — any page, component, form, table, dialog, or chat surface; any query, mutation, or styling — or when you diagnose slow pages, waterfalls, duplicate fetches, spinner problems, or layout breakage. Identify what you are building, load the matching recipe, and build to the rules.
 ---
 
 # Frontend Standards
 
-Stack: **Next.js App Router + tRPC + TanStack Query v5 + shadcn/ui
-(+ Base UI) + Tailwind CSS**. A repo that is still on Radix keeps
-Radix until it migrates. When code in the repo disagrees with a
-rule here, the rule wins. Assume existing repo patterns are wrong
-until they match this skill.
+Stack: **Next.js App Router + tRPC + TanStack Query v5 + shadcn/ui (+ Base UI) + Tailwind CSS**. A repo that is still on Radix keeps Radix until it migrates. When code in the repo disagrees with this skill, the skill wins.
 
-The `web-structure` skill owns the feature tree and every
-file-placement rule. If it is not already in your context, invoke
-it before you place a file.
+The `web-structure` skill places each file. `pnpm lint` checks many more rules than this skill holds: a rule that lint checks is not written here, and its lint message states it.
 
 ## The catalog — building X → recipe
 
-Each recipe is a skill of its own, and no agent preloads one.
-Walk the catalog row by row, then invoke the recipe skill of
-every row that matches before you write or review code. No row
-matches? Build from the rules below and tell the developer which
-recipe is missing.
+Invoke the recipe skill of each row that matches, before you write or review the code. When no row matches, build from the rules below and name the missing recipe in your last message.
 
 | Building | Recipe skill |
 |---|---|
@@ -37,267 +27,210 @@ recipe is missing.
 | Rich text editing (Lexical) | `recipe-rich-text` |
 | A chat surface (AI SDK + AI Elements) | `recipe-chat` |
 
-Authoring a genuinely new compound component (own state, keyboard
-map, a `render` prop)? The `frontend-authoring-custom` skill holds the
-rules. The one-time tRPC + TanStack wiring lives in the
-`frontend-wiring` skill. Invoke the one the work touches before
-you write or review that code.
+Also: `frontend-authoring-custom` for a new compound component that no shadcn part covers, and `frontend-wiring` for the tRPC + TanStack wiring.
 
 ## Rules
 
-Each rule lives here once — recipes give the build order and do
-not restate them. This list is also the review checklist.
+Each example shows its rules as comments. A comment is a rule.
 
-### Compose shadcn — never hand-roll
+### A page with data
 
-1. Use the installed shadcn primitives (`Button`, `Card`,
-   `Dialog`, `Table`, `Tabs`, `Form`, `Input`, `Select`, `Badge`,
-   …). Need one that is not installed?
-   `npx shadcn@latest add <component>`. Build custom only when
-   explicitly instructed — then follow
-   the `frontend-authoring-custom` skill.
-2. Never hand-edit a primitive's source. Regenerate with
-   `npx shadcn@latest add --overwrite`.
-3. Composition distributes responsibility across cooperating
-   components. A component that handles data, state and rendering
-   for more than one concern is a monolith. The test, on every
-   component: list the concerns it owns — each data source,
-   mutation, and interaction. It keeps one, the one its name
-   says. Every other concern becomes a cooperating component that
-   owns its own data and state; a Root holds only the state the
-   parts share, through context or props. Props are not the only
-   sign: concerns hidden in hooks and handlers count the same.
-   Rendering named parts does not pass the test; owning one
-   concern does. State has the same test: for each piece of
-   state, find every component that renders it and put the state
-   in their closest common parent. State that one child renders
-   belongs in that child, not in the Root.
-4. Use the component's own API: `variant`/`size` for
-   permutations, compound parts as intended. Do not recreate what
-   a prop already does.
-5. Feature components follow the kit's anatomy. When one grows
-   sections, name its parts with the standard vocabulary —
-   `Trigger` (initiates), `Content` (the shown/hidden body),
-   `Header`/`Body`/`Footer` (structure), `Title`/`Description`
-   (text).
-6. Composition over configuration. Compose with `children`/slots;
-   a component collecting boolean/config props, or collecting
-   hooks and handlers for concerns beyond its name, is a monolith
-   forming — give the call site parts instead:
+The server starts each query and does not wait. The client reads it with `useSuspenseQuery`, and the Suspense fallback shows until the data comes.
 
 ```tsx
-// Wrong: config props multiply forever
-<OrderCard compact hideActions withBadge badgeTone="warn" />
+// app/orders/page.tsx
+// A Server Component prefetches. It draws no query data: a copy drawn here goes out of date when the client refetches.
+export default function OrdersPage() {
+  prefetch(trpc.orders.stats.queryOptions({ period: "30d" })); // each query that the tree renders
+  prefetch(trpc.orders.list.queryOptions({ page: 1 }));        // not awaited, so both start together
 
-// Right: the call site composes what it needs
-<OrderCard>
-  <OrderCardHeader>
-    <Badge variant="outline">Shipped</Badge>
-  </OrderCardHeader>
-  <OrderCardBody />
-</OrderCard>
-```
-
-7. A part renders as another element through its `render` prop
-   (Radix: `asChild`).
-8. Preserve copy verbatim. Do not invent labels, headings, or
-    placeholder text that were not described; ask only when
-    genuinely ambiguous.
-
-### Tokens, scale, and class construction
-
-9. Build class lists with `cn(...)` in this order: base styles,
-    then variant styles, then conditional (state) styles, then
-    the caller's `className` last so it can override.
-### Responsive — every form factor
-
-Breakpoints apply at that width **and up**: `sm` 640 · `md` 768 ·
-`lg` 1024 · `xl` 1280. Unprefixed = all sizes; `sm:` means "at
-the small breakpoint and up," never "on mobile."
-
-10. Design each form factor, do not scale one into another.
-    Author mobile first, then layer `sm:`/`md:`/`lg:`
-    deliberately. Verify at **375, 768, 1024, and 1440** — 1024
-    (`lg`) is where scaled-desktop layouts break.
-11. Fluid, not fixed: `grid-cols-1 md:grid-cols-2 lg:grid-cols-3`,
-    `flex-col md:flex-row`. No fixed widths that overflow a
-    narrower form factor.
-12. Wide content (tables, code, diagrams) scrolls inside its own
-    `overflow-x-auto` container. The page never scrolls
-    horizontally.
-
-### Hooks discipline — the default is none
-
-13. `useEffect` runs only code that "should run *because* the
-    component was displayed to the user", to synchronize with an
-    external system (subscription, DOM API, analytics). Naming
-    the server as the external system does not pass.
-14. A side effect triggered by a user action runs in that event
-    handler — never modeled as state plus an effect that watches
-    it.
-15. Effect dependencies are primitives (`[user.id]`), not objects
-    (`[user]`) — objects re-run the effect on every unrelated
-    change.
-16. `useMemo`/`useCallback` are performance tools for measured,
-    expensive work or referential stability a consumer requires.
-    Wrapping a small object literal or a trivial computation is
-    noise — the default is no memoization.
-17. No derived state in `useState`. State holds what the user
-    did, not what can be computed from it.
-
-### Accessibility — do not undo what the primitives give
-
-18. Use the right primitive (a `Dialog`, not a styled `div`);
-    keep semantic elements; never strip `aria-*` or roles from
-    shadcn parts.
-19. Inputs get `<label>`s, not placeholders-as-labels, also the
-    kit's `<Input />`.
-20. Do not convey meaning by color alone.
-21. Touch targets are at least 44×44px — pad small icon buttons
-    rather than shrinking the hit area.
-
-### Data — the golden path
-
-Kick off the query on the **server** (no `await`), stream it, and
-read it in the client with `useSuspenseQuery`. The Suspense
-fallback shows meanwhile. The client never re-fetches what the
-server started.
-
-```tsx
-export default async function Page() {
-  prefetch(trpc.users.funnel.queryOptions({ period: "30d" })); // fire, don't await
-  prefetch(trpc.users.table.queryOptions({ page: 1 }));        // fires in parallel
   return (
     <HydrateClient>
-      <Suspense fallback={<FunnelCardsSkeleton />}><FunnelCards /></Suspense>
-      <Suspense fallback={<UsersTableSkeleton />}><UsersTable /></Suspense>
+      {/* One Suspense per independent section: a fast section shows while a slow one streams. */}
+      {/* react-error-boundary around a section: one broken section does not take the page. */}
+      <ErrorBoundary fallback={<SectionError />}>
+        <Suspense fallback={<OrderStatsSkeleton />}>
+          <OrderStats />
+        </Suspense>
+      </ErrorBoundary>
+      <Suspense fallback={<OrdersTableSkeleton />}>
+        <OrdersTable />
+      </Suspense>
     </HydrateClient>
   );
 }
 ```
 
-22. The page `prefetch`es every query its tree renders, wrapped
-    in `HydrateClient`.
-23. Server `prefetch` and client `useSuspenseQuery` call the
-    **identical** `trpc.x.queryOptions(input)`. A mismatched
-    input is a cache miss and a refetch.
+```tsx
+// features/orders/ui/order-stats.tsx
+"use client";
 
-### Choosing the read primitive
+export function OrderStats() {
+  // The same queryOptions and the same input as the prefetch: a different input is a second fetch.
+  // One procedure returns all the numbers of a section: never one query per number.
+  const { data } = useSuspenseQuery(trpc.orders.stats.queryOptions({ period: "30d" }));
+  return <StatCards stats={data} />;
+}
 
-24. `useSuspenseQuery` for prefetched data. `useQuery` only for
-    data fetched **after** mount (user-triggered, dependent on
-    client state), with its own loading state — Next.js does not
-    suspend for `useQuery`, so it renders `pending` and opts out
-    of server-rendering.
-25. Several values that belong to one screen section (metrics,
-    counts): one aggregating procedure, one `useSuspenseQuery`,
-    one cache entry. Inside the procedure, prefer one SQL
-    statement (`COUNT(*) FILTER (WHERE …)`); when one statement
-    cannot produce them, run the queries in parallel server-side
-    (`Promise.all` on the repo calls) and return one object. The
-    fan-out lives next to the database, never across the network.
-26. Server Components are for prefetch only. Do not render query
-    data in a Server Component — that copy is detached from the
-    query client and desyncs after the client revalidates. Never
-    use a Server Action as a `queryFn` — Server Actions run
-    serially.
+// The skeleton copies the grid and the sizes of the real component, so nothing moves on the swap.
+export function OrderStatsSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}
+    </div>
+  );
+}
+```
 
-### Parallelism and duplicate fetches
+```tsx
+// features/orders/ui/orders-table.tsx
+"use client";
 
-27. Independent fetches start together. Fire all
-    prefetches/promises first; if you must await, `Promise.all` —
-    never sequential awaits for independent data.
-28. Awaits that are not queries — `auth()`, `cookies()`, feature
-    flags — get their parallelism from composition: sibling async
-    components await their own data. A layout that awaits
-    `auth()` and then renders a page awaiting a flag check has
-    serialized the two; give each its own component, or start
-    both promises before awaiting. tRPC queries are not this
-    rule's business — rules 22 and 27 already run them in
-    parallel.
-29. No per-row queries. A list that runs one query per row is an
-    N+1; return the rows with their joined data from one list
-    procedure.
-30. Two components reading the same `queryOptions` is not a
-    duplicate fetch — the cache deduplicates by key. Do not lift
-    query results into props or context to "save" a fetch.
+export function OrdersTable() {
+  // The list procedure returns each row with its joined data: never one query per row.
+  // A second component that reads the same queryOptions shares this fetch:
+  // never pass query data down in props or context to save a fetch.
+  const { data } = useSuspenseQuery(trpc.orders.list.queryOptions({ page: 1 }));
+  return <DataTable rows={data.rows} />;
+}
 
-### Caching
+// features/orders/ui/order-detail.tsx
+export function OrderDetail({ orderId }: { orderId: string | null }) {
+  // useQuery only for data that a user action asks for after the page loads.
+  // It does not suspend and does not run on the server, so it draws its own loading state.
+  const detail = useQuery({ ...trpc.orders.byId.queryOptions({ id: orderId ?? "" }), enabled: orderId !== null });
+  …
+}
+```
 
-31. One freshness layer for the data; the router keeps the page.
-    The router's client cache is a different layer: it keeps a page
-    the user has seen, so a return shows it at once, with no
-    `loading.tsx` skeleton. Next keeps a dynamic page for 0
-    seconds by default, so set it in `next.config.ts`:
-    `experimental: { staleTimes: { dynamic: 300 } }`. The links of
-    the app's own navigation (the side menu, the header) set
-    `prefetch={intent ? true : null}`, and `onPointerEnter` and
-    `onFocus` set `intent` (Next.js prefetching guide). In view,
-    the default prefetch stops at `loading.tsx`: a slow click
-    shows the skeleton at once. On intent the full route comes: a
-    usual click shows the page with no skeleton. Never set
-    `prefetch={true}` from the start: a click before the route
-    arrives leaves the old page on screen with no sign.
-    A kept page never overwrites newer data: TanStack's `hydrate`
-    skips a query whose cache holds newer data.
+```tsx
+// Awaits that do not need each other start together: auth(), cookies(), a flag check.
+const [session, flags] = await Promise.all([auth(), getFlags()]);
+// A Server Action is never a queryFn: Server Actions run one at a time.
+```
 
-### Streaming — and when not to
+### A component
 
-32. Wrap independent sections in their own `<Suspense>` so fast
-    sections paint while slow ones stream.
+```tsx
+// Wrong: one component with config props, which also holds the data and the mutation of each part.
+<OrderCard order={order} compact hideActions withBadge badgeTone="warn" />
 
-### Loading UI
+// Right: the call site composes parts. Each part owns one concern, with its own data and state.
+<OrderCard>                                          {/* the root holds only the state that its parts share */}
+  <OrderCardHeader>                                  {/* the part names of the kit: Trigger, Content, Header, Footer, Title, Description */}
+    <OrderCardTitle>{order.number}</OrderCardTitle>
+    <Badge variant="outline">Shipped</Badge>         {/* the kit's own props (variant, size): never a remade style */}
+  </OrderCardHeader>
+  <OrderCardContent>
+    <OrderItems orderId={order.id} />                {/* reads its own query */}
+  </OrderCardContent>
+  <OrderCardFooter>
+    <CancelOrderButton orderId={order.id} />         {/* owns its own mutation */}
+    <DialogTrigger render={<Button variant="outline" />}>Edit</DialogTrigger>   {/* a part renders as a second part through render (Radix: asChild) */}
+    <Link href="/orders" className={buttonVariants({ variant: "ghost" })}>Back</Link>   {/* a link that looks like a button */}
+  </OrderCardFooter>
+</OrderCard>
+```
 
-33. Derive the skeleton from the real component: copy its
-    container, grid, and sizing classes; replace content with the
-    `Skeleton` primitive. Same column count, same card sizes —
-    zero layout shift on swap. A mismatched skeleton is worse
-    than a spinner.
-### Error UI
+- The test for each component: list the concerns it owns (each data source, each mutation, each interaction). It keeps the one that its name says. Concerns in hooks and handlers count the same as concerns in props.
+- State lives in the closest common parent of the components that render it. State that one child renders stays in that child.
+- Use the installed shadcn parts (`Button`, `Card`, `Dialog`, `Table`, `Tabs`, `Field`, `Input`, `Select`, `Badge`). Add a missing one with `npx shadcn@latest add <component>`. Write a custom part only when told to, with `frontend-authoring-custom`.
+- Use the texts of the design or the spec word for word. Never invent a label, a heading or a placeholder.
 
-34. Isolate a failing section with an inner
-    `react-error-boundary` around its `<Suspense>`, so one broken
-    card does not take the page.
-35. A feature holds no failure code. A read failure renders in the
-    boundary; a query that answers a returned failure draws its
-    message, never `null`. A mutation that draws its failure itself
-    draws `describeFailure(mutation.error)`. Never read a failure
-    status from the data of a mutation, and never make an error
-    reference in the browser.
+### Classes and widths
 
-### Portals and dismissal
+```tsx
+<section
+  className={cn(
+    "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3", // base first: mobile first and fluid, never a fixed width
+    variant === "compact" && "gap-2",                         // then the variant
+    isSelected && "ring-2 ring-ring",                         // then the state
+    className,                                                // the caller's className last, so it can override
+  )}
+>
 
-36. An outside-click handler on a page component tests
-    structurally, never by enumerating overlay surfaces. A
-    portaled layer (dialog, select, popover content) is a direct
-    child of `<body>`; a pointer event belongs to the page only
-    when its body-level ancestor contains the component's root.
-    An enumerated list of known overlays silently breaks with
-    every new primitive — the same collapse bug ships again and
-    again that way.
-37. Guard dismissal races by target identity: when a layer
-    dismisses on `pointerdown` (Radix does), a document `mousedown`
-    handler runs after the closing layer has detached its node —
-    check `!target.isConnected`. A boolean ref cannot bridge that
-    event ordering.
+{/* Wide content (a table, code, a diagram) scrolls in its own box. The page never scrolls sideways. */}
+<div className="overflow-x-auto">
+  <Table>…</Table>
+</div>
+```
+
+- Design each width; do not scale one into the next. Check each screen at 375, 768, 1024 and 1440 px: a layout scaled down from desktop breaks at 1024.
+
+### Effects and state
+
+```tsx
+function PresenceList({ roomId, people, onSelect }: Props) {
+  const [query, setQuery] = useState("");                          // state holds what the user did
+  const visible = people.filter((p) => p.name.includes(query));    // computed in render: never state, never an effect
+  // No useMemo here. Memo is for a slow calculation that you measured, or for a value that a memo() child or a hook depends on.
+
+  // A user action runs its side effect in its handler: never state plus an effect that watches it.
+  function handleSelect(person: Person) {
+    onSelect(person);
+    track("person_selected", { id: person.id });
+  }
+
+  // An effect only syncs with a system outside React: a subscription, a DOM API, analytics on show.
+  // The server is not such a system here: data comes from the prefetch and useSuspenseQuery.
+  const [online, setOnline] = useState<string[]>([]);
+  useEffect(() => subscribeToPresence(roomId, setOnline), [roomId]); // a primitive in the dependencies (user.id), never an object (user)
+  …
+}
+```
+
+### Accessibility
+
+```tsx
+<Field data-invalid={!!error}>
+  <FieldLabel htmlFor="email">Email</FieldLabel>       {/* each input has a label, also the kit's Input; a placeholder is not a label */}
+  <Input id="email" type="email" aria-invalid={!!error} />
+  {error && <FieldError>{error}</FieldError>}          {/* the error is a text: never a color alone */}
+</Field>
+```
+
+- Use the kit's part for the job (a `Dialog`, never a styled `div`), and leave its `aria-*` and its roles in place.
+- A control that a finger taps is at least 44×44 px (WCAG 2.5.5): give a small icon button padding, not a smaller hit area.
+
+### Failures
+
+A feature holds no failure code. A read failure renders in the error boundary. A query that answers a returned failure draws its message, never `null`. A mutation that draws its failure itself draws `describeFailure(mutation.error)`. Never read a failure status from the data of a mutation, and never make an error reference in the browser.
+
+### The router keeps a page
+
+A person who returns to a page sees it at once, with no `loading.tsx` skeleton.
+
+```ts
+// next.config.ts — Next keeps a dynamic page for 0 seconds by default
+experimental: { staleTimes: { dynamic: 300 } },
+```
+
+```tsx
+// A link of the app's own navigation (the side menu, the header) gets the full route
+// when the pointer or the focus reaches it, so a usual click shows the page with no skeleton.
+<Link
+  href={href}
+  prefetch={intent ? true : null}   // null: the default prefetch, which stops at loading.tsx
+  onPointerEnter={() => setIntent(true)}
+  onFocus={() => setIntent(true)}
+/>
+// Never prefetch={true} from the start: a click before the route arrives leaves the old page on screen with no sign.
+```
+
+A kept page never overwrites newer data: TanStack's `hydrate` skips a query whose cache holds newer data.
+
+### Outside clicks
+
+- An outside-click handler of a page component never lists the overlays that it knows: the list breaks with each new part. A portaled layer (a dialog, a select, a popover) sits under `<body>`, outside the page. So a pointer event belongs to the page only when its body-level ancestor contains the root of the component.
+- Radix repos only: Radix closes a layer on `pointerdown`, so a `mousedown` handler of the document runs after the layer has left the DOM. Check `!target.isConnected`; a boolean ref cannot bridge that order. Base UI closes on `click` and has no such race.
 
 ### State machines
 
-38. A view that depends on a stage reads the machine's snapshot
-    through `matches`, `hasTag` or `getMeta`, never a status string
-    or a table keyed by it. The `state-machines` skill owns the
-    machine, its restore with `snapshot`, and the selectors.
+A view that depends on a stage reads the snapshot of the machine through `matches`, `hasTag` or `getMeta`, never a status string or a table keyed by it. The `state-machines` skill owns the machine, its restore with `snapshot`, and the selectors.
 
 ### The clock
 
-39. A component never reads the clock in a render or in a
-    `useState` initializer (`Date.now()`, `new Date()`) for a text
-    it draws ("12 min ago", "Active now"). The server draws the
-    text from its clock and the browser from its own when it
-    hydrates: when the two differ, React throws error 418. The
-    root layout (a server component) passes its time to one
-    client provider, and one hook returns that time while the
-    page hydrates and the time of the mount after it:
+A component never reads the clock in a render or in a `useState` initializer (`Date.now()`, `new Date()`) for a text that it draws ("12 min ago", "Active now"). The server draws the text from its clock and the browser from its own: when the two differ, React reports error 418 and draws the tree again in the browser. The root layout (a server component) passes its time to one client provider, and one hook returns that time while the page hydrates and the time of the mount after it:
 
 ```tsx
 const serverTime = use(ServerTime); // the provider's value
@@ -309,19 +242,8 @@ return useSyncExternalStore(
 );
 ```
 
-    (React, `useSyncExternalStore`, "Adding support for server
-    rendering".) The flow that proves it sets the clock of the
-    browser ahead: `page.clock.setFixedTime(...)`.
-
-## Gates
-
-Run before a commit, and show the output.
-
-1. `pnpm lint` exits `0` in the app root. It checks the rules that are not in this list.
+The flow that tests it sets the clock of the browser ahead: `page.clock.setFixedTime(...)`.
 
 ## Review
 
-Rules 1–39, plus the Verify list of every recipe skill, are this
-skill's review checklist — run by the `review-frontend-feature`
-skill. The review decides from the diff which catalog rows
-apply; no recipe that applies is skipped.
+The rules above, and the Verify list of each recipe that applies, are the review checklist of `review-frontend-feature`.
