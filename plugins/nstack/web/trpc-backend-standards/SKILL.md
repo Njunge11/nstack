@@ -192,19 +192,15 @@ export function makeCancelOrderService(deps: {
   async function cancelOrder(orderId: string, storeId: string) {
     // The steps that succeed together: a named function, never inline in the call (Review item 25).
     async function cancelAndRelease(repo: OrdersRepo) {
-      const [cancelled] = await trace("calling repo.cancelOrder to cancel the order", () =>
-        repo.cancelOrder(orderId, storeId),
-      );
+      const [cancelled] = await repo.cancelOrder(orderId, storeId);
       if (!cancelled) return null;
-      await trace("calling repo.releaseStock to put the order's stock back", () => repo.releaseStock(orderId));
+      await repo.releaseStock(orderId);
       return cancelled;
     }
 
     const order = await deps.write(cancelAndRelease);
     if (!order) return { status: "notFound" as const, message: "This order is not in the store. Refresh the list." };
-    await trace("calling email.send to tell the customer the order is cancelled", () =>
-      deps.email.send({ to: order.customerEmail, template: "order-cancelled", data: { orderId } }),
-    );
+    await deps.email.send({ to: order.customerEmail, template: "order-cancelled", data: { orderId } });
     return { status: "cancelled" as const };
   }
 
@@ -223,72 +219,72 @@ cancel: orgProcedure.input(cancelOrderInput).mutation(({ ctx, input }) =>
 - **Never call an external service inside an open transaction** — email, an HTTP API, an LLM, a queue. The database can roll back; the call cannot. Commit first, then make the call. "All or none" with an external call never means one transaction around both.
 - When the call must not be lost after the commit, write an outbox row in the same transaction as the business writes. A separate process — a workflow step — sends the row and marks it sent. The send can run twice, so the receiver or the step check makes it idempotent. An outbox row with no sender sends nothing: the change that writes the row also adds the step that sends it and marks it sent.
 
-## Error handling
+## Errors and spans
 
-Errors flow up: Repository → Service → Entry → the global handler (tRPC) or the retry machinery (workflow steps — see the Workflow entry in `backend-entry-points` for classification).
-
-- Do not wrap every function in `try/catch`.
-- Catch **only** for these purposes: to add context, to convert an infrastructure error into a domain error, or to recover from an expected failure.
-- Never discard an error — let it propagate.
-- **An expected failure is a returned value:** `{ status: "notFound" | "forbidden" | "refused" | "invalid", message, field? }`. Its message says what happened and what to do next, and states only what the server checked. A service throws only what nobody expects.
-- **A mutation procedure wraps a service call that can return a failure in `orThrow`** (`returned-failure.ts` beside `init.ts`; when it is missing, copy `../web-scaffold-repo/assets/failures/trpc/returned-failure.ts`, relative to the folder of this skill): the failure leaves as a `TRPCError` with its message. Gate: `pnpm typecheck`. A new status is one line of `FAILURE_CODE`.
-- **Each request has one `requestId`,** made in `createTRPCContext`. The base procedure logs each failure with it: `[<requestId>] <path> <code>: <message>`, with the cause. `errorFormatter: formatFailure` sends it in `data.requestId`, answers one fixed sentence for `INTERNAL_SERVER_ERROR` and removes `data.stack`; a `TRPCError` with another code keeps its message.
-
-## The call trace
-
-Every request tells its story in one log block: each call it made, why it ran, what came back and how long it took, nested under the call that made it. The block is the first thing read when a screen dies or a turn is slow, so a call that is not in it did not happen, as far as the reader knows.
-
-```
-calling readProductSuggestions to suggest the product's title, tags and category. success. took 2.310 s
-  calling permittedCaller to check the permission products:update. allowed. took 0.021 s
-    query select store_members. took 0.008 s
-  calling hasCredits to check the credits. yes. took 0.009 s
-    query select credit_grants. took 0.009 s
-  calling repo.findDraft to read the draft. success. took 0.012 s
-    query select product_drafts. took 0.012 s
-  calling suggestProductTerms to ask the model for the product's suggestions. success. took 2.250 s
-```
-
-- **One root per entry-point call, opened where the request enters.** A tRPC procedure opens it in the first middleware of its base procedure, so the session, permission and credit checks the later middlewares run are its first lines; the root line is `calling <procedure> to <purpose>`, with the purpose from the procedure's `.meta({ purpose })`. An eve tool opens it around its `execute` body, keyed by eve's call id, so the turn hook prints it with the model steps around it. An MCP tool and a workflow step open it around their one service call. A handler that calls the service bare prints nothing: `trace` records only under an open root.
-- **Before you add an entry point, open the file that defines its base procedure and read its middlewares.** When none of them opens the root, this change adds that middleware, and the diff holds the base procedure's file. A change that names the root without showing it, or says the root "already exists" or "is assumed", has no root: the reviewer rejects it under item 35.
-- **Every call a service makes is one `trace` line: `calling <name> to <purpose>`.** A repo method (`calling repo.findDraft to read the draft`), another service, a model (`calling suggestProductTerms to ask the model for the product's suggestions`), a workflow start (`calling workflow fulfil to fulfil the order. started`), the machine move (`calling advance to move the draft from details_pending to pricing_pending`). The name is the real function's name. The purpose says what the call is for, in plain words. The `write` dependency that opens a transaction (Transactions) is not a call that gets a line: the steps inside it are the lines.
-- **A query traces itself.** The db client wraps every statement once, so no repo and no service traces a query by hand. Each shows as `query <verb> <table>` under the call that ran it.
-- **The result is read off the call, never written into the line.** A `refused`, `notFound`, `forbidden` or `invalid` return prints `refused: "<message>"`; a throw prints `failed: <message>`; a check prints its own word through `describe` (`yes`, `allowed`, `decided: tool draft, action create`); anything else prints `success`.
-- **A line holds no id and no message text.** The root says what the request does (`save the draft's details`), never what the user wrote.
-- **The trace costs nothing when off.** `TRACE_LOG=1` turns it on. Off, every helper returns `fn()` and builds nothing. On, the tree is built in memory and printed with one write when the root closes. It adds no statement to any call.
-- **The helper lives in the db package beside the client**, because the client is what traces the queries: `trace`, `traceQuery`, `traceLazyQuery`, `traceRoot`, `traceBlock`, `takeTrace`, `renderTrace`. An app that has none writes it once there, never per feature. No test asserts the trace (`trpc-backend-tests` Review item 15): a person reads it on the dev server with `TRACE_LOG=1`.
+A failure takes one path from the service to the person, and the server reports each unexpected one once. The spans are OpenTelemetry's: Next.js makes the span of each request, render, route handler and `fetch`, and the base middleware makes one for each procedure. Only the `telemetry` package and the `instrumentation.ts` of each app know the provider. Errors flow up: repository → service → entry → the base middleware (tRPC), or the retry of a workflow step (`backend-entry-points`).
 
 ```ts
-// WRONG — the handler calls the service bare; every trace line under it records nothing
-suggestions: creditedProcedure.input(schema).query(({ ctx, input }) =>
-  makeProductSuggestionsService(deps(ctx)).readProductSuggestions(input),
+// 1. api/cancel-order.service.ts — an expected failure is a returned value, never a throw.
+//    { status: "notFound" | "forbidden" | "refused" | "invalid", message, field? }: field names the form field.
+//    Its message says what happened and what to do next, and states only what the server checked.
+const order = await deps.repo.findOrder(orderId, storeId);
+if (!order) return { status: "notFound" as const, message: "This order is not in the store. Refresh the list." };
+
+// A throw is what nobody expects: a lost connection, a bug. No try/catch around each call, and no catch that
+// drops the error. Catch only to add context, to turn an infrastructure error into a returned failure, or to recover.
+
+// A slow step, or a call to an outside service that does not go through fetch, gets its own span.
+// A repo call gets none: the span of the procedure holds it, and the statement budget test counts its queries.
+// (postgres.js has no OpenTelemetry instrumentation, so no query has a span of its own.)
+await withSpan("orders.cancel: refund the payment", () => deps.payments.refund(order.paymentId));
+
+// 2. api/orders.router.ts — a mutation hands a returned failure to the client through orThrow:
+//    it leaves as a TRPCError with its message (NOT_FOUND, FORBIDDEN, CONFLICT, BAD_REQUEST).
+//    A query returns the failure as data, and the page draws its message (frontend-standards, "Failures").
+cancel: orgProcedure.input(cancelOrderInput).mutation(({ ctx, input }) =>
+  orThrow(makeCancelOrderService(deps(ctx)).cancelOrder(input.orderId, ctx.storeId)),
 ),
 
-// RIGHT — the base procedure's first middleware opens the root; the checks and the service's calls are its lines
-export const creditedProcedure = protectedProcedure
-  .use(({ ctx, meta, path, next }) =>
-    // next() answers { ok, error } and never throws, so the root reads its word off that
-    traceBlock(`calling ${path} to ${meta?.purpose ?? "serve the request"}`, next, {
-      log: ctx.log,
-      describe: (result) => (result.ok ? "success" : `failed: ${result.error.message}`),
-    }),
-  )
-  .use(requirePermission)
-  .use(requireCredits);
+// 3. packages/trpc/src/init.ts — one requestId for each request. The context reads nothing: the session read is a
+//    promise that a middleware awaits, so no failure comes before the base middleware.
+export const createTRPCContext = cache(async () => makeContext(await headers())); // { requestId: crypto.randomUUID(), … }
 
-suggestions: creditedProcedure
-  .meta({ purpose: "suggest the product's title, tags and category" })
-  .input(schema)
-  .query(({ ctx, input }) => makeProductSuggestionsService(deps(ctx)).readProductSuggestions(input)),
+const t = initTRPC.context<Context>().create({
+  // INTERNAL_SERVER_ERROR answers one fixed sentence, never the driver's text. No data.stack. data.requestId always.
+  errorFormatter: formatFailure,
+});
 
-// api/product-suggestions.service.ts — each call the service makes is one line
-const draft = await trace("calling repo.findDraft to read the draft", () =>
-  deps.repo.findDraft(storeId, draftId),
-);
-const terms = await trace("calling suggestProductTerms to ask the model for the product's suggestions", () =>
-  suggestProductTerms(draft, { model: deps.model }),
-);
+// 4. packages/trpc/src/span-and-report.ts — the first middleware of every procedure:
+//    export const baseProcedure = t.procedure.use(spanAndReport);
+//    It sees each call on both paths, the HTTP route handler and the prefetch of a Server Component,
+//    so the route handler sets no onError: that would report the same error a second time.
+async function runProcedure(span: Span) {
+  const result = await call.next(); // next() answers { ok, error } and never throws: no try/catch
+  // An expected failure is an answer, not an error: its span stays unset, and nothing is reported.
+  if (!result.ok && result.error.code === "INTERNAL_SERVER_ERROR") {
+    const error = result.error.cause ?? result.error; // tRPC keeps the thrown error as the cause
+    failSpan(span, error);
+    reportError(error, { requestId: call.ctx.requestId, path: call.path });
+  }
+  return result;
+}
+return withSpan(`trpc ${call.path}`, runProcedure, attributes); // trpc.path, trpc.type, app.request_id
+
+// 5. instrumentation.ts of each app — what no procedure sees: a Server Component, a Route Handler, a Server Action.
+//    register() starts OpenTelemetry: registerOTel({ serviceName: "<app>" }) of @vercel/otel.
+export const onRequestError: Instrumentation.onRequestError = (error, request, context) => {
+  // The digest is the reference that the error page shows, so a person finds this report by it.
+  const digest = typeof error === "object" && error !== null && "digest" in error ? String(error.digest) : undefined;
+  reportError(error, { path: request.path, route: context.routePath, kind: context.routeType, digest });
+};
+
+// 6. A provider changes two places, and no other file:
+//    packages/telemetry/src/index.ts: reportError calls the provider (Sentry: Sentry.captureException(error)).
+//    instrumentation.ts: register() starts the provider as its docs say, and onRequestError calls its hook
+//    (Sentry: export const onRequestError = Sentry.captureRequestError).
 ```
+
+The files: `returned-failure.ts` and `span-and-report.ts` beside `init.ts`, the `telemetry` package (`reportError`, `withSpan`, `failSpan`) and `instrumentation.ts` of each app. When one is missing, copy it from `../web-scaffold-repo/assets/failures/` (relative to the folder of this skill): `trpc/returned-failure.ts`, `trpc/span-and-report.ts`, `telemetry/index.ts`, `app/instrumentation.ts`. A new status of a returned failure is one line of `FAILURE_CODE`. Gate for `orThrow`: `pnpm typecheck`.
 
 ## Control flow
 
@@ -448,13 +444,14 @@ Reject the change if any item is true. Items 5–9 and 26 live in the `backend-e
 25. A call takes a function of more than one line, or an object literal of more than a few lines, as an inline argument — instead of a named function or a named constant declared above the call. Gate for the inline-function clause: `pnpm lint`, rule `nstack/restricted-syntax (trpc-backend-standards 25)`; walk the rest by hand.
 26. Moved — `backend-entry-points` Review item 6 (eve tool `execute` shape and failure returns).
 27. Removed — evals are the developer's; no agent writes or requires one (`eve-agent` § Evals).
-28. An entry hands a failure to a client that the server does not log with the identifier of the request, the procedure or tool name and the message.
+28. An unexpected failure reaches a person and the server does not report it through `reportError` (a procedure's `INTERNAL_SERVER_ERROR` with its `requestId` and path, in `spanAndReport`; a Server Component, Route Handler or Server Action error with its digest, in `onRequestError`), or one failure is reported twice (a tRPC route handler `onError` beside `spanAndReport`), or an expected failure is reported or marks its span failed (Errors and spans).
 29. An entry-point call has no statement-budget test or more than one, or the diff raises a call's statement count without the behavior that needs the extra statement named in the task.
 30. A feature router holds the procedures of more than one resource, or holds input schemas or composition, instead of merging one `<resource>.router.ts` per resource as the `web-structure` skill lays out.
 31. A non-test file forces a type with `as never` or a double assertion (`as any as T`, `as unknown as T`). Gate: `pnpm lint`, rule `nstack/restricted-syntax (trpc-backend-standards 31)`.
 32. A service moves a stage or status with hand-written conditions on a field, instead of `transition` on the machine and its stored snapshot (`state-machines`).
 33. An external call (email, HTTP API, LLM, queue) runs inside an open transaction, or a send that must not be lost has no outbox row written with the business writes, or an outbox row has no step that sends it.
 34. A file holds more than one concern: what it owns cannot be stated in one sentence without "and", or a change to one decision it holds would touch code that another decision owns. Line count is never the test.
-35. An entry-point call opens no trace root where the request enters, or the diff relies on a root middleware it does not show, or a call a service makes (a repo method, another service, a model, a workflow start, the machine move) runs outside `trace`, or a trace line names no purpose, holds an id or message text, or writes its result by hand instead of reading it off the call (The call trace).
+35. Removed — item 38 holds the span rule (Errors and spans).
 36. The tRPC `errorFormatter` hands a client the message or the stack of an `INTERNAL_SERVER_ERROR` (query text, params, a driver error) instead of one fixed sentence, or sends no `requestId`, or no test proves it through `fetchRequestHandler`.
 37. A failure message does not say what to do next, or states what the server did not check.
+38. A procedure is not under `spanAndReport` (the first middleware of its base procedure), or a slow step or a call to an outside service that does not go through `fetch` runs outside `withSpan`, or a repo call gets a `withSpan` of its own, or a span starts through `@opentelemetry/api` instead of `withSpan`, or a provider is named outside the `telemetry` package and `instrumentation*.ts` (Errors and spans).

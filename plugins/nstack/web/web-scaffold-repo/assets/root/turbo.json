@@ -7,7 +7,7 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "dist/**"],
-      "env": ["DATABASE_URL", "AUTH_SECRET", "TRACE_LOG", "NODE_ENV"]
+      "env": ["DATABASE_URL", "AUTH_SECRET", "NODE_ENV"]
     },
     "dev": {
       "cache": false,
@@ -20,13 +20,11 @@
       "dependsOn": ["^build"]
     },
     "test:run": {
-      "dependsOn": ["^build"],
-      "env": ["TRACE_LOG"]
+      "dependsOn": ["^build"]
     },
     "test:changed": {
       "dependsOn": ["^build"],
-      "cache": false,
-      "env": ["TRACE_LOG"]
+      "cache": false
     }
   }
 }
