@@ -1,99 +1,49 @@
 ---
 name: recipe-expanded-panel
-description: The frontend recipe for a fullscreen or expanded mode for a panel. Gives the build order, the common failures, and the Verify list. Use when you build or review that surface. Invoke it before you write the code.
+description: The rules for a fullscreen or expanded mode of a panel, as annotated examples. Use when you build or review that surface. Invoke it before you write the code.
 user-invocable: false
 ---
 
 # Recipe: Expanded and fullscreen panels
 
-Use this recipe when a panel offers a maximize/expand mode — an
-editor, a preview, a chat panel, a side workspace. One mechanism,
-one shared component — codebases accrete one implementation per
-surface and pay for every divergence.
+For a panel with a maximize mode: an editor, a preview, a chat panel, a side workspace. The app has one mechanism and one shared component for it: codebases grow one version per surface and pay for each difference. Each comment in an example is a rule.
 
 ## The mechanism
 
-Expansion is **layout reallocation, not an overlay**. The panel
-stays mounted and in document flow; expanding swaps the layout
-classes at the nearest container that holds the panel and its
-siblings — the panel's slot grows, siblings shrink or hide. No
-portal, no `position: fixed` takeover, no second copy of the
-content.
+```tsx
+// Expanding changes the layout, never adds an overlay. The panel stays mounted and in the flow, and the classes change
+// at the nearest container that holds the panel and its siblings: its slot grows, the siblings shrink or hide.
+// No portal, no position: fixed, no second copy of the content. A remount loses the draft of an editor and the scroll
+// of a chat on each toggle, and a portal brings back the overlay event problems ("Outside clicks", frontend-standards).
+<div className="flex min-h-0 flex-1 flex-col md:flex-row">
+  <main className={cn("min-w-0 flex-1", expanded && "hidden")}>…page content…</main>
+  <aside className={cn("w-full md:w-96 md:shrink-0", expanded && "md:w-full")}>
+    <EditorPanel /> {/* the same component in both modes, once in the tree, under the same parent */}
+  </aside>
+</div>
+```
 
-Why: an overlay re-renders the content in a different tree, so an
-editor loses its draft and a chat loses its scroll on every
-toggle; and a portaled takeover re-introduces the
-overlay-vs-page event problems that `frontend-standards` ("Outside clicks") exists for.
+- One `expanded` boolean with one owner, the component that holds the container: never a set of flags (`previewOpen && isFullscreen && isVisible`). It moves to the URL only when the mode must survive a reload.
+- Below the width where the panel can sit beside the page (often `lg`; `md` in the example above), it takes the full width, and the expand toggle goes away: there is nothing more to take. Choose that width on purpose.
 
-## Build order
+## The shell
 
-1. **One `expanded` boolean, one owner.** The panel owns it;
-   move it to the URL only when the mode should survive reload
-   and be shareable. Never a flag spread across three conditions.
+```tsx
+// components/ui/panel.tsx: the app's one expandable panel (frontend-authoring-custom).
+// The first expandable panel makes it, and each later surface reuses it: never a second version.
+<Panel expanded={expanded} onExpandedChange={setExpanded}>
+  <PanelHeader>
+    {/* The toggle is an icon button in the panel's header: aria-label "Expand panel" / "Collapse panel", and aria-expanded={expanded}. */}
+    <PanelExpandToggle />
+  </PanelHeader>
+  <PanelBody>…</PanelBody>
+</Panel>
 
-2. **Reallocate at the container.** The parent lays out panel +
-   siblings; `expanded` swaps its classes:
-
-   ```tsx
-   <div className="flex min-h-0 flex-1">
-     <main className={cn("min-w-0 flex-1", expanded && "hidden")}>
-       …page content…
-     </main>
-     <aside className={cn("w-[430px] shrink-0", expanded && "w-full")}>
-       <EditorPanel />  {/* SAME component, both modes */}
-     </aside>
-   </div>
-   ```
-
-   The content component appears exactly once in the tree. Only
-   container classes change between modes.
-
-3. **The toggle** is an icon button in the panel's header:
-   `aria-label="Expand panel"` / `"Collapse panel"`,
-   `aria-expanded={expanded}`. `Escape` collapses — one `keydown`
-   listener the panel owns while expanded (its external system is
-   the DOM keyboard).
-
-4. **Extract the shell once.** The first expandable panel becomes
-   the app's one compound component
-   (`Panel`/`PanelHeader`/`PanelExpandToggle`/`PanelBody`, per
-   the `frontend-authoring-custom` skill); the second surface reuses
-   it. Never a second implementation. It lives in
-   `components/ui/panel.tsx`: the `web-structure` tree puts the app's
-   compound components in `components/ui/`, never in
-   `components/` or a feature's `ui/`.
-
-5. **Responsive:** below `lg`, the docked mode usually cannot
-   share the row — the panel becomes the whole width and the
-   expand toggle disappears (there is nothing more to take).
-   State the `md:` behavior deliberately.
-
-## Don't — common failures
-
-- Don't invent a per-surface mechanism — a boolean flipping class
-  strings in one editor, a reducer + overlay in a wizard, a
-  context toggle in a third surface. That road ends at four
-  implementations and zero shared.
-- Don't render a different tree for the expanded mode — an
-  overlay that remounts the content kills drafts and scroll
-  positions on every toggle.
-- Don't gate rendering on stacked flags
-  (`previewOpen && isFullscreen && isVisible`) — one boolean,
-  one owner.
-- Don't portal or `position: fixed` the expanded mode over the
-  page.
-- Don't leave Escape unhandled in an expanded mode.
-
-## Verify
-
-- [ ] The content component mounts once; typed text and scroll
-      position survive expand → collapse → expand.
-- [ ] No portal, `position: fixed`, or overlay in the expansion
-      path; the DOM parent does not change between modes.
-- [ ] One `expanded` boolean with one owner; in the URL only if
-      the mode must survive reload.
-- [ ] The toggle carries `aria-label` and `aria-expanded`;
-      Escape collapses.
-- [ ] The app has ONE expandable-panel shell, in
-      `components/ui/panel.tsx`; this surface reuses it.
-- [ ] The below-`lg` behavior is stated and built.
+// Escape collapses: the panel owns one keydown listener while it is expanded (the keyboard is its outside system).
+useEffect(() => {
+  if (!expanded) return;
+  const onKey = (e: KeyboardEvent) => e.key === "Escape" && setExpanded(false);
+  document.addEventListener("keydown", onKey);
+  return () => document.removeEventListener("keydown", onKey);
+}, [expanded]);
+```

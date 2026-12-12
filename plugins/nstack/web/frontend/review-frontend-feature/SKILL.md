@@ -19,7 +19,7 @@ Review the frontend diff of one checklist, and report each fault. The builder fi
 ## Steps
 
 1. **Read** the checklist and the diff.
-2. **Code.** Check the changed files against the `frontend-standards` Rules, the Verify list of each loaded recipe, the `eve-agent` Review checklist, and the Shared and Frontend items of `state-machines`. Check only the rules that the diff can break.
+2. **Code.** Check the changed files against the `frontend-standards` Rules, the rules of each loaded recipe (each comment of its examples, and each rule of its text), the `eve-agent` Review checklist, and the Shared and Frontend items of `state-machines`. Check only the rules that the diff can break.
 3. **Placement.** Check each added or moved file against the `web-structure` tree.
 4. **E2E tests.** Check each new or changed test against the `e2e-tests` Review checklist. Then:
    - Each line under `## E2E tests` has a test whose name states it, with the values of the spec.

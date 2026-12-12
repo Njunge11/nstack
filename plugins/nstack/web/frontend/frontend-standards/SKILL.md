@@ -11,11 +11,10 @@ The `web-structure` skill places each file. `pnpm lint` checks many more rules t
 
 ## The catalog — building X → skill
 
-Invoke the skill of each row that matches, before you write or review the code. When no row matches, build from the rules below and name the missing recipe in your last message.
+Invoke the skill of each row that matches, before you write or review the code. A page that only reads and renders queries needs no recipe: "A page with data" below has its rules. When no row matches, build from the rules below and name the missing recipe in your last message.
 
 | Building | Skill |
 |---|---|
-| A page that reads and renders queries — dashboard, details, list | `recipe-page-with-data` |
 | Search, filters, or sort over a list (debounce, URL state) | `recipe-search-and-filters` |
 | A data table — columns, sorting, pagination, row actions | `recipe-data-table` |
 | Tabs or segmented views (URL-backed, prefetched) | `recipe-tabs` |
@@ -39,12 +38,20 @@ Each example shows its rules as comments. A comment is a rule.
 
 The server starts each query and does not wait. The client reads it with `useSuspenseQuery`, and the Suspense fallback shows until the data comes.
 
+- Before the code, name the parts of the page and the owner of each piece of shared state.
+- Wire to the real input and output types of the feature's procedures: never invent a shape. A value that no procedure returns is a backend gap (`implement-frontend`, team rule "Backend gap").
+
 ```tsx
 // app/orders/page.tsx
 // A Server Component prefetches. It draws no query data: a copy drawn here goes out of date when the client refetches.
-export default function OrdersPage() {
+// A check that stops the request (an access gate) runs above each <Suspense> and each loading.tsx of the route,
+// and the loading.tsx of a segment wraps the page.tsx beside it. Below them the response has started with status 200,
+// and redirect() can only send the browser on with a meta tag (Next.js, redirect).
+export default async function OrdersPage({ searchParams }: PageProps<"/orders">) {
+  // The URL owns shared state that must survive a reload or a shared link: a period, a filter, a tab.
+  const { period } = await loadOrdersParams(searchParams); // one parsers module: recipe-search-and-filters
   const queryClient = getQueryClient();
-  void queryClient.query(trpc.orders.stats.queryOptions({ period: "30d" })).catch(() => {});
+  void queryClient.query(trpc.orders.stats.queryOptions({ period })).catch(() => {});
   void queryClient.query(trpc.orders.list.queryOptions({ page: 1 })).catch(() => {});
 
   return (
@@ -71,9 +78,12 @@ export default function OrdersPage() {
 "use client";
 
 export function OrderStats() {
+  // Each piece of shared state has one owner, and each reader reads it there: never two copies that an effect keeps in step.
+  // The owner is the URL (here), or the page component for state that need not survive a reload.
+  const [{ period }] = useQueryStates(ordersParams);
   // The same queryOptions and the same input as the prefetch: a different input is a second fetch.
   // One procedure returns all the numbers of a section: never one query per number.
-  const { data } = useSuspenseQuery(trpc.orders.stats.queryOptions({ period: "30d" }));
+  const { data } = useSuspenseQuery(trpc.orders.stats.queryOptions({ period }));
   return <StatCards stats={data} />;
 }
 

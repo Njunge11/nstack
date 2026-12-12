@@ -35,7 +35,7 @@ Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, 
 
 - **The task list does not change.** Tick items; never add, remove or reword them.
 - **Backend gap.** A value that no procedure returns goes into the checklist's `## Backend`. Build it with `implement-backend` in this session, then wire it.
-- **A recipe wins** over a checklist item that its Don't list forbids.
+- **A recipe wins** over a checklist item that one of its rules forbids.
 - **Fix the code, not the test.**
 - **Never `--no-verify` or `LEFTHOOK=0`.**
 - **The spec wins.** When the checklist contradicts the spec, build what the spec says, and list it in your last message.

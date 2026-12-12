@@ -1,136 +1,87 @@
 ---
 name: recipe-edit-surfaces
-description: The frontend recipe for an edit surface — inline edit, dialog, sheet or page, and the choice between them. Gives the build order, the common failures, and the Verify list. Use when you build or review that surface. Invoke it before you write the code.
+description: The rules for an edit surface — inline edit, dialog, sheet or page, and the choice between them — as annotated examples. Use when you build or review that surface. Invoke it before you write the code.
 user-invocable: false
 ---
 
 # Recipe: Edit surfaces — inline, dialog, sheet, page
 
-Use this recipe when the user changes data outside a dedicated
-form page, and to pick which surface an edit lives in. The form
-inside comes from the `recipe-form-with-mutation` skill; the write's feedback
-from the `recipe-mutation-feedback` skill. This recipe owns the surface choice
-and the surface mechanics.
+For a change to data outside a form page of its own, and for the choice of the surface it lives in. The form inside comes from `recipe-form-with-mutation`, and the feedback of the write from `recipe-mutation-feedback`. Each comment in an example is a rule. The examples use Base UI; a repo still on Radix uses the Radix call that each note names.
 
 ## Pick the surface
 
-- **One field, instant feedback expected** (a status, a title, a
-  toggle) → **inline edit**, auto-saving on commit.
-- **Short, focused, infrequent task in a single context**, nothing
-  outside it to consult → **Dialog**. If the content needs more
-  space than a large dialog, it is a page, not a bigger dialog.
-- **A task the user repeats often**, or one needing information or
-  navigation outside the surface → **its own page**.
-- **Quick preview or reference beside the page** (peek at an
-  order from a list) → **Sheet**. Small direct actions in it
-  are fine; a create/edit form in a sheet is not — that edit is a
-  dialog or a page.
+- **One field, with instant feedback** (a status, a title, a toggle): an inline edit that saves on commit.
+- **A short task the user does now and then, in one context**, with nothing outside it to consult: a dialog. Content that needs more space than a large dialog is a page, never a bigger dialog.
+- **A task the user repeats often**, or one that needs information or navigation outside it: its own page.
+- **A quick look beside the page** (an order, from a list): a sheet. Small direct actions in it are fine. A create or edit form never goes in a sheet: it is a dialog when short, a page when long.
+- **A maximized panel** is `recipe-expanded-panel`: never a hand-made fullscreen takeover for an edit.
 
-## Build order — dialog edit
+## A dialog
 
-1. **Prefetch on the trigger.** The edit's entity query prefetches
-   on the trigger's hover/focus; heavy dialog content loads with
-   `next/dynamic`.
+```tsx
+const EditProductFields = dynamic(() => import("./edit-product-fields")); // heavy dialog content loads with next/dynamic
 
-2. **Controlled dialog, form inside** per the `recipe-form-with-mutation` skill.
-   Success closes the dialog after the mutation settles — never before:
+const [open, setOpen] = useState(false);
+const form = useForm<Values>({ … }); // recipe-form-with-mutation
+const update = useMutation(trpc.products.update.mutationOptions({
+  meta: { failureTitle: "Couldn't update the product" },
+  // The dialog closes on success, after the mutation settles: never before.
+  onSuccess: () => {
+    toast.success("Product updated");
+    setOpen(false);
+  },
+}));
 
-   ```tsx
-   const [open, setOpen] = useState(false);
-   const mutation = useMutation(trpc.products.update.mutationOptions({
-     meta: { failureTitle: "Couldn't update the product" },
-     onSuccess: () => {
-       queryClient.invalidateQueries(trpc.products.list.queryFilter());
-       toast.success("Product updated");
-       setOpen(false);
-     },
-   }));
-   ```
+// The edit dialog is controlled, with the form inside it.
+// Esc and Cancel close and discard. A click outside never discards typed input: it does nothing while the form is dirty.
+// Radix: <DialogContent onInteractOutside={(e) => { if (form.formState.isDirty) e.preventDefault(); }}>.
+<Dialog open={open} onOpenChange={setOpen} disablePointerDismissal={form.formState.isDirty}>
+  <DialogContent>…<EditProductFields form={form} /></DialogContent>
+</Dialog>
+```
 
-3. **The dismissal contract.** `Esc` and the Cancel button close
-   and discard. A backdrop click must NOT discard unsaved input —
-   block it while the form is dirty:
+Closing a dialog, a sheet or any overlay leaves the page beneath it as it was: a page handler that closes on an outside click follows `frontend-standards` ("Outside clicks").
 
-   ```tsx
-   <DialogContent
-     onInteractOutside={(e) => {
-       if (form.formState.isDirty) e.preventDefault();
-     }}
-   >
-   ```
+## A dialog opened from a menu
 
-4. **A dialog opened from a dropdown menu is controlled.** The
-   row owns the `open` state, the menu item opens it with
-   `onSelect={() => setOpen(true)}`, and the whole dialog — the
-   `Dialog` / `AlertDialog` root and its content — renders OUTSIDE
-   the menu, with no `DialogTrigger`. A menu unmounts its content
-   when it closes, so a dialog rendered inside it unmounts the
-   moment the item's select closes the menu.
+```tsx
+// The row owns the open state, and the menu item opens the dialog (Radix: onSelect in place of onClick).
+// The whole dialog renders outside the menu, with no DialogTrigger: a menu unmounts its content when it closes,
+// and a dialog inside it would unmount with it.
+const [deleteOpen, setDeleteOpen] = useState(false);
 
-5. **Destructive confirms** are an `AlertDialog`: the body states
-   the consequence; the confirm button is the verb and its object
-   (`Delete product`), destructive variant — never "OK", "Yes",
-   "Confirm", or "Done". The title and button name the same action.
+<DropdownMenu>
+  <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Row actions" />}>…</DropdownMenuTrigger>
+  <DropdownMenuContent>
+    <DropdownMenuItem onClick={() => setDeleteOpen(true)}>Delete</DropdownMenuItem>
+  </DropdownMenuContent>
+</DropdownMenu>
 
-## Build order — inline edit
+{/* A destructive confirm is an AlertDialog. The body states the consequence. The title and the confirm button
+    name the same action, a verb and its object, never "OK", "Yes", "Confirm" or "Done". The button has the destructive variant. */}
+<AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+  <AlertDialogContent>
+    <AlertDialogTitle>Delete product?</AlertDialogTitle>
+    <AlertDialogDescription>Its orders keep their lines, but no one can order it again.</AlertDialogDescription>
+    <AlertDialogCancel>Cancel</AlertDialogCancel>
+    <AlertDialogAction variant="destructive" onClick={() => remove.mutate({ id })}>Delete product</AlertDialogAction>
+  </AlertDialogContent>
+</AlertDialog>
+```
 
-1. The display value swaps to an input on click (or `Enter` when
-   focused). `Esc` reverts; blur or `Enter` commits.
-2. The commit is a mutation on the variables-only optimistic tier:
-   the new value renders immediately from `variables`, a subtle
-   spinner marks pending, and a failure reverts the value; its
-   `failureTitle` names the action.
-3. The swap is one component owning one piece of state
-   (`editing`), not a page-level mode.
+## An inline edit
 
-## Build order — sheet preview
+```tsx
+// One component owns one piece of state, editing: never a mode of the page.
+function InlineTitle({ product }: { product: Product }) {
+  const [editing, setEditing] = useState(false);
+  // The variables tier of recipe-mutation-feedback: the new value shows at once, a small spinner marks the save,
+  // and a failure brings the old value back.
+  const rename = useMutation(trpc.products.rename.mutationOptions({ meta: { failureTitle: "Couldn't rename the product" }, … }));
+  const title = rename.isPending ? rename.variables.title : product.title;
 
-1. A `Sheet` shows a read view of a row beside its list; its data
-   prefetches on the row's hover/focus and reads through the same
-   `queryOptions` as everything else.
-2. Direct actions inside it (change status, assign) follow
-   the `recipe-mutation-feedback` skill.
-3. The moment a form grows inside a sheet, move it — dialog for
-   short, page for long.
-
-## Don't — common failures
-
-- Don't put a create/edit form in a `Sheet` — quick previews and
-  direct actions only.
-- Don't grow a dialog into a page — more content than a large
-  dialog fits means it IS a page.
-- Don't let a backdrop click discard a dirty form.
-- Don't label a confirm button "OK", "Yes", or "Done" — the
-  specific verb.
-- Don't open an edit surface into a fresh spinner — the entity
-  was prefetchable on the trigger.
-- Don't hand-roll a fullscreen takeover for an edit — the
-  surfaces above cover edits; a maximize mode is
-  the `recipe-expanded-panel` skill.
-- Don't let closing an overlay disturb the page beneath it. The
-  classic bug: closing a dialog (by button OR backdrop) collapses
-  collapsibles under it, because a page-level outside-click
-  handler misreads the overlay's events — `frontend-standards` ("Outside clicks") is the
-  fix.
-- Don't render a `Dialog` or `AlertDialog` inside
-  `DropdownMenuContent` — it unmounts with the menu.
-
-## Verify
-
-- [ ] The chosen surface matches the pick rules (field → inline;
-      short focused → dialog; repeated or context-needing → page;
-      preview → sheet).
-- [ ] No create/edit form lives in a sheet.
-- [ ] Dialog closes on success only after the mutation settles;
-      Esc/Cancel discard; backdrop is blocked while dirty.
-- [ ] Destructive confirms state the consequence and use the
-      action verb on the button.
-- [ ] Inline edits commit on blur/Enter, revert on Esc, and fail
-      loudly (revert + a `failureTitle`).
-- [ ] Surface data prefetches on the trigger; no fresh spinner on
-      open.
-- [ ] Closing the surface — button, Esc, or backdrop — leaves the
-      page beneath exactly as it was: no collapsed sections, no
-      state changes.
-- [ ] Dialogs opened from menus are controlled and rendered
-      outside the menu.
+  // A click, or Enter on the focused value, opens the input. Blur or Enter commits; Esc reverts.
+  if (!editing) return <Button variant="ghost" onClick={() => setEditing(true)}>{title}</Button>;
+  return <Input aria-label="Title" defaultValue={title} autoFocus onBlur={commit} onKeyDown={commitOnEnterRevertOnEscape} />;
+}
+```
