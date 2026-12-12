@@ -6,7 +6,7 @@ user-invocable: false
 
 # tRPC + TanStack Query wiring (one-time setup)
 
-The modern integration: `@trpc/tanstack-react-query` (`createTRPCOptionsProxy` + `useTRPC`), **not** the legacy `createHydrationHelpers`. You wire this once per app; per-feature work just calls `getQueryClient().query(...)` / `useSuspenseQuery` against it.
+Use `@trpc/tanstack-react-query` (`createTRPCOptionsProxy` + `useTRPC`). Wire it once per app. A feature then calls `getQueryClient().query(...)` and `useSuspenseQuery`.
 
 **`lib/trpc/query-client.ts`** — one factory, used both sides. It holds the one handler of a failed mutation:
 
