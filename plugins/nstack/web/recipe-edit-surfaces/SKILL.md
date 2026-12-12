@@ -110,7 +110,7 @@ and the surface mechanics.
 - Don't let closing an overlay disturb the page beneath it. The
   classic bug: closing a dialog (by button OR backdrop) collapses
   collapsibles under it, because a page-level outside-click
-  handler misreads the overlay's events — rules 48–49 are the
+  handler misreads the overlay's events — rules 43–44 are the
   fix.
 - Don't render a `Dialog` or `AlertDialog` inside
   `DropdownMenuContent` — it unmounts with the menu.

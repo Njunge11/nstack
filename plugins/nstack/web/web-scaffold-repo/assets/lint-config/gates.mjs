@@ -374,7 +374,22 @@ export function gates(trees, options = {}) {
         "nstack/suspense-no-loading-branch": "error",
         "nstack/derived-query-key": "error",
         "nstack/prefetch-not-awaited": "error",
+        "nstack/no-nested-button": "error",
+        "nstack/effect-no-fetch": "error",
+        "nstack/no-props-in-state": "error",
+        "nstack/field-orientation": "error",
+        "nstack/optimistic-toggle": "error",
+        "nstack/stale-time-above-zero": "error",
+        "nstack/one-freshness-layer": "error",
+        "jsx-a11y/click-events-have-key-events": "error",
+        "jsx-a11y/no-static-element-interactions": "error",
       },
+    },
+
+    // --- a layout reads no runtime data ---
+    {
+      files: glob("**/layout.tsx"),
+      rules: { "nstack/layout-no-runtime-data": "error" },
     },
 
     // --- never disable zoom; no component tests ---

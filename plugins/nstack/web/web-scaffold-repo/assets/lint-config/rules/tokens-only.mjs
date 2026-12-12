@@ -43,6 +43,35 @@ function isClassString(node) {
   return false;
 }
 
+function inClassCall(node) {
+  for (let at = node.parent; at; at = at.parent) {
+    if (at.type === "CallExpression" && CLASS_CALLS.has(at.callee?.name)) return true;
+    if (at.type === "JSXAttribute" || at.type === "Program") return false;
+  }
+  return false;
+}
+
+/** The class strings of a class list: a className string, or the strings in a cn() call. */
+function stringsOf(node) {
+  const out = [];
+  const walk = (n) => {
+    if (!n || typeof n !== "object") return;
+    if (n.type === "Literal" && typeof n.value === "string") out.push(n.value);
+    for (const key of Object.keys(n)) if (key !== "parent") {
+      const v = n[key];
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v.type === "string") walk(v);
+    }
+  };
+  walk(node);
+  return out.join(" ").split(/\s+/).filter(Boolean);
+}
+
+function removesFocusRing(classes) {
+  const removes = classes.some((c) => /^(focus:)?outline-(none|hidden)$/.test(c));
+  return removes && !classes.some((c) => c.startsWith("focus-visible:"));
+}
+
 function check(context, node, text) {
   for (const cls of text.split(/\s+/).filter(Boolean)) {
     const fault = faultOf(cls);
@@ -59,6 +88,10 @@ const tokensOnlyRule = {
         "`{{cls}}` is a raw palette color. Use the theme token that gives the color (bg-primary, text-muted-foreground); when no token gives it, add one to the theme.",
       arbitrary:
         "`{{cls}}` is an arbitrary value. Use the nearest stock Tailwind class. Only a CSS variable may be an arbitrary value: bg-[var(--tone)].",
+      dynamicClass:
+        "No class name built in a template literal: Tailwind reads source as plain text and never sees it. Map each value to a whole class string in a lookup object or in cva variants.",
+      noFocusRing:
+        "outline-none removes the focus ring (WCAG 2.4.7). Add a focus-visible: style in the same class list.",
       inlineStyle:
         "No inline style. Use Tailwind classes; a value with no fixed set goes through a CSS variable: style={{ '--tone': color }} and bg-[var(--tone)].",
     },
@@ -72,7 +105,18 @@ const tokensOnlyRule = {
       TemplateElement(node) {
         if (isClassString(node)) check(context, node, node.value.cooked ?? node.value.raw);
       },
+      TemplateLiteral(node) {
+        if (node.expressions.length && inClassCall(node)) context.report({ node, messageId: "dynamicClass" });
+      },
+      CallExpression(node) {
+        if (CLASS_CALLS.has(node.callee?.name) && node.callee.name !== "cva" && !inClassCall(node) && removesFocusRing(stringsOf(node))) {
+          context.report({ node, messageId: "noFocusRing" });
+        }
+      },
       JSXAttribute(node) {
+        if (node.name?.name === "className" && node.value?.type === "Literal" && removesFocusRing(stringsOf(node.value))) {
+          context.report({ node, messageId: "noFocusRing" });
+        }
         if (node.name?.name !== "style") return;
         const value = node.value?.expression;
         const onlyVariables =
