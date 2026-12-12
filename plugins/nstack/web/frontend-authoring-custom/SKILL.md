@@ -69,10 +69,6 @@ build instructions.
 - Give every part `data-slot`, kebab-case, named by purpose:
   `data-slot="submit-button"`, never `blueButton` or a generic
   `button`.
-- Decision line: props carry variants, sizes, and behavior;
-  data attributes carry interaction state for styling; `data-slot`
-  carries identity for parent targeting. Never add a per-state
-  className prop.
 
 ## Accessibility — yours to implement
 

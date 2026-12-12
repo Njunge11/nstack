@@ -104,24 +104,19 @@ not restate them. This list is also the review checklist.
 </OrderCard>
 ```
 
-7. Expose component state for styling through data attributes,
-   never through per-state className props. `data-open` styled
-   with `data-open:…` (Radix: `data-state="open"`); `data-slot="card-header"`
-   for parent targeting. Props carry variants, sizes, and
-   behavior — not styling hooks for each internal state.
-8. A part renders as another element through its `render` prop
+7. A part renders as another element through its `render` prop
    (Radix: `asChild`). A button never contains a button: put
    interactive controls beside a trigger, not inside it.
-9. Preserve copy verbatim. Do not invent labels, headings, or
+8. Preserve copy verbatim. Do not invent labels, headings, or
     placeholder text that were not described; ask only when
     genuinely ambiguous.
 
 ### Tokens, scale, and class construction
 
-10. Build class lists with `cn(...)` in this order: base styles,
+9. Build class lists with `cn(...)` in this order: base styles,
     then variant styles, then conditional (state) styles, then
     the caller's `className` last so it can override.
-11. Never build class names from template literals
+10. Never build class names from template literals
     (`` `text-${tone}-600` ``, `` `bg-[${color}]` ``): Tailwind
     scans source as plain text, so a class that never appears
     whole is never generated. A prop with a fixed set of values
@@ -139,22 +134,22 @@ Breakpoints apply at that width **and up**: `sm` 640 · `md` 768 ·
 `lg` 1024 · `xl` 1280. Unprefixed = all sizes; `sm:` means "at
 the small breakpoint and up," never "on mobile."
 
-12. Design each form factor, do not scale one into another.
+11. Design each form factor, do not scale one into another.
     Author mobile first, then layer `sm:`/`md:`/`lg:`
     deliberately. Verify at **375, 768, 1024, and 1440** — 1024
     (`lg`) is where scaled-desktop layouts break.
-13. Use breakpoint variants only — no container queries. To style
+12. Use breakpoint variants only — no container queries. To style
     one range, stack with `max-*`: `md:max-lg:flex`.
-14. Fluid, not fixed: `grid-cols-1 md:grid-cols-2 lg:grid-cols-3`,
+13. Fluid, not fixed: `grid-cols-1 md:grid-cols-2 lg:grid-cols-3`,
     `flex-col md:flex-row`. No fixed widths that overflow a
     narrower form factor.
-15. Wide content (tables, code, diagrams) scrolls inside its own
+14. Wide content (tables, code, diagrams) scrolls inside its own
     `overflow-x-auto` container. The page never scrolls
     horizontally.
 
 ### Hooks discipline — the default is none
 
-16. `useEffect` runs only code that "should run *because* the
+15. `useEffect` runs only code that "should run *because* the
     component was displayed to the user", to synchronize with an
     external system (subscription, DOM API, analytics). Naming
     the server as the external system does not pass. Walk every
@@ -163,7 +158,7 @@ the small breakpoint and up," never "on mobile."
        record, an id, a session, a thread). React: frameworks
        "provide more efficient built-in data fetching mechanisms
        than writing Effects directly". Here that mechanism is
-       rules 25–27: the server produces the data before render
+       rules 24–26: the server produces the data before render
        and the client reads it with `useSuspenseQuery`. An
        effect never requests what the screen needs to start.
     b. It calls a callback prop with data or state ("Avoid:
@@ -171,29 +166,29 @@ the small breakpoint and up," never "on mobile."
        onChange handler runs too late"). The parent fetches and
        passes the data down, or the update runs in the event
        handler that caused it.
-17. A side effect triggered by a user action runs in that event
+16. A side effect triggered by a user action runs in that event
     handler — never modeled as state plus an effect that watches
     it.
-18. Effect dependencies are primitives (`[user.id]`), not objects
+17. Effect dependencies are primitives (`[user.id]`), not objects
     (`[user]`) — objects re-run the effect on every unrelated
     change.
-19. `useMemo`/`useCallback` are performance tools for measured,
+18. `useMemo`/`useCallback` are performance tools for measured,
     expensive work or referential stability a consumer requires.
     Wrapping a small object literal or a trivial computation is
     noise — the default is no memoization.
-20. No derived state in `useState`. State holds what the user
+19. No derived state in `useState`. State holds what the user
     did, not what can be computed from it.
 
 ### Accessibility — do not undo what the primitives give
 
-21. Use the right primitive (a `Dialog`, not a styled `div`);
+20. Use the right primitive (a `Dialog`, not a styled `div`);
     keep semantic elements; never strip `aria-*` or roles from
     shadcn parts.
-22. Inputs get `<label>`s, not placeholders-as-labels, also the
+21. Inputs get `<label>`s, not placeholders-as-labels, also the
     kit's `<Input />`.
-23. Do not convey meaning by color alone; keep the
+22. Do not convey meaning by color alone; keep the
     `:focus-visible` ring.
-24. Touch targets are at least 44×44px — pad small icon buttons
+23. Touch targets are at least 44×44px — pad small icon buttons
     rather than shrinking the hit area.
 
 ### Data — the golden path
@@ -216,31 +211,31 @@ export default async function Page() {
 }
 ```
 
-25. The page `prefetch`es every query its tree renders, wrapped
+24. The page `prefetch`es every query its tree renders, wrapped
     in `HydrateClient`.
-26. Server `prefetch` and client `useSuspenseQuery` call the
+25. Server `prefetch` and client `useSuspenseQuery` call the
     **identical** `trpc.x.queryOptions(input)`. A mismatched
     input is a cache miss and a refetch.
 
 ### Choosing the read primitive
 
-27. `useSuspenseQuery` for prefetched data. `useQuery` only for
+26. `useSuspenseQuery` for prefetched data. `useQuery` only for
     data fetched **after** mount (user-triggered, dependent on
     client state), with its own loading state — Next.js does not
     suspend for `useQuery`, so it renders `pending` and opts out
     of server-rendering.
-28. Several values that belong to one screen section (metrics,
+27. Several values that belong to one screen section (metrics,
     counts): one aggregating procedure, one `useSuspenseQuery`,
     one cache entry. Inside the procedure, prefer one SQL
     statement (`COUNT(*) FILTER (WHERE …)`); when one statement
     cannot produce them, run the queries in parallel server-side
     (`Promise.all` on the repo calls) and return one object. The
     fan-out lives next to the database, never across the network.
-29. Several genuinely independent sources in one component: one
+28. Several genuinely independent sources in one component: one
     `useSuspenseQueries` (or `useQueries` for a variable count).
     Never stack `useSuspenseQuery` calls — the first suspends
     before the second starts.
-30. Server Components are for prefetch only. Do not render query
+29. Server Components are for prefetch only. Do not render query
     data in a Server Component — that copy is detached from the
     query client and desyncs after the client revalidates. Never
     use a Server Action as a `queryFn` — Server Actions run
@@ -248,35 +243,33 @@ export default async function Page() {
 
 ### Parallelism and duplicate fetches
 
-31. Independent fetches start together. Fire all
+30. Independent fetches start together. Fire all
     prefetches/promises first; if you must await, `Promise.all` —
     never sequential awaits for independent data.
-32. Awaits that are not queries — `auth()`, `cookies()`, feature
+31. Awaits that are not queries — `auth()`, `cookies()`, feature
     flags — get their parallelism from composition: sibling async
     components await their own data. A layout that awaits
     `auth()` and then renders a page awaiting a flag check has
     serialized the two; give each its own component, or start
     both promises before awaiting. tRPC queries are not this
-    rule's business — rules 25 and 31 already run them in
+    rule's business — rules 24 and 30 already run them in
     parallel.
-33. No per-row queries. A list that runs one query per row is an
+32. No per-row queries. A list that runs one query per row is an
     N+1; return the rows with their joined data from one list
     procedure.
-34. Two components reading the same `queryOptions` is not a
+33. Two components reading the same `queryOptions` is not a
     duplicate fetch — the cache deduplicates by key. Do not lift
     query results into props or context to "save" a fetch.
-35. On the server, `getQueryClient` is wrapped in React
+34. On the server, `getQueryClient` is wrapped in React
     `cache()`, so all prefetches in one request share one client.
     Never construct a second QueryClient per request.
 
 ### Caching
 
-36. Set a non-zero `staleTime` (30–60s; higher for reference
+35. Set a non-zero `staleTime` (30–60s; higher for reference
     data). The default `0` refetches immediately after hydration,
     wasting the prefetch.
-37. Leave `gcTime` at its default (5m) unless a screen provably
-    needs longer retention.
-38. One freshness layer for the data; the router keeps the page.
+36. One freshness layer for the data; the router keeps the page.
     TanStack owns the data's freshness: never configure Next
     `fetch` caching or a route `revalidate` for these queries. The
     router's client cache is a different layer: it keeps a page
@@ -297,29 +290,29 @@ export default async function Page() {
 
 ### Streaming — and when not to
 
-39. Wrap independent sections in their own `<Suspense>` so fast
+37. Wrap independent sections in their own `<Suspense>` so fast
     sections paint while slow ones stream.
 
 ### Loading UI
 
-40. Derive the skeleton from the real component: copy its
+38. Derive the skeleton from the real component: copy its
     container, grid, and sizing classes; replace content with the
     `Skeleton` primitive. Same column count, same card sizes —
     zero layout shift on swap. A mismatched skeleton is worse
     than a spinner.
-41. One skeleton per boundary. A component under a Suspense
+39. One skeleton per boundary. A component under a Suspense
     boundary renders no spinner of its own.
-42. Keep runtime data out of `layout.tsx` (`cookies()`,
+40. Keep runtime data out of `layout.tsx` (`cookies()`,
     `headers()`, uncached fetches) — a layout that blocks defeats
     `loading.tsx`. Fetch in the page, or give the layout's
     dynamic part its own boundary.
 
 ### Error UI
 
-43. Isolate a failing section with an inner
+41. Isolate a failing section with an inner
     `react-error-boundary` around its `<Suspense>`, so one broken
     card does not take the page.
-44. A feature holds no failure code. A read failure renders in the
+42. A feature holds no failure code. A read failure renders in the
     boundary; a query that answers a returned failure draws its
     message, never `null`. A mutation that draws its failure itself
     draws `describeFailure(mutation.error)`. Never read a failure
@@ -328,11 +321,11 @@ export default async function Page() {
 
 ### Optimistic updates
 
-45. Use optimism for instant-feel mutations the user expects to
+43. Use optimism for instant-feel mutations the user expects to
     succeed (toggle, rename, reorder). Do not use it for
     destructive or irreversible actions — those wait for the
     server.
-46. Default: variables-only. Render the pending row from the
+44. Default: variables-only. Render the pending row from the
     mutation's `variables` + `isPending`; no cache writes; it
     reconciles itself on settle. A switch or checkbox is the
     exception: it follows every click at once, so it is never
@@ -340,7 +333,7 @@ export default async function Page() {
     It writes the cache, queues its saves in one `scope`, and
     refetches only after the last save — the
     `recipe-mutation-feedback` skill, step 8, has the pattern.
-47. Cache-write optimism only when other components must reflect
+45. Cache-write optimism only when other components must reflect
     the change immediately, and always in this order: cancel,
     snapshot, set, rollback on error, invalidate in `onSettled`.
     The worked pattern with the v5 signatures lives in
@@ -348,18 +341,18 @@ export default async function Page() {
 
 ### Secondary surfaces
 
-48. Modals, drawers, tabs, and detail panels get page treatment:
+46. Modals, drawers, tabs, and detail panels get page treatment:
     prefetch their data on the trigger's hover/focus
     (`queryClient.prefetchQuery(trpc.x.queryOptions(input))`) and
     open them against the same cache — never an ad-hoc fetch with
     a fresh spinner.
-49. Load heavy panel components with `next/dynamic` and prefetch
+47. Load heavy panel components with `next/dynamic` and prefetch
     their data on hover, so opening is instant despite the lazy
     code.
 
 ### Portals and dismissal
 
-50. An outside-click handler on a page component tests
+48. An outside-click handler on a page component tests
     structurally, never by enumerating overlay surfaces. A
     portaled layer (dialog, select, popover content) is a direct
     child of `<body>`; a pointer event belongs to the page only
@@ -367,25 +360,22 @@ export default async function Page() {
     An enumerated list of known overlays silently breaks with
     every new primitive — the same collapse bug ships again and
     again that way.
-51. Guard dismissal races by target identity: when a layer
+49. Guard dismissal races by target identity: when a layer
     dismisses on `pointerdown` (Radix does), a document `mousedown`
     handler runs after the closing layer has detached its node —
     check `!target.isConnected`. A boolean ref cannot bridge that
     event ordering.
 
-### Types
-
-
 ### State machines
 
-52. A view that depends on a stage reads the machine's snapshot
+50. A view that depends on a stage reads the machine's snapshot
     through `matches`, `hasTag` or `getMeta`, never a status string
     or a table keyed by it. The `state-machines` skill owns the
     machine, its restore with `snapshot`, and the selectors.
 
 ### The clock
 
-53. A component never reads the clock in a render or in a
+51. A component never reads the clock in a render or in a
     `useState` initializer (`Date.now()`, `new Date()`) for a text
     it draws ("12 min ago", "Active now"). The server draws the
     text from its clock and the browser from its own when it
@@ -416,7 +406,7 @@ Run before a commit, and show the output.
 
 ## Review
 
-Rules 1–53, plus the Verify list of every recipe skill, are this
+Rules 1–51, plus the Verify list of every recipe skill, are this
 skill's review checklist — run by the `review-frontend-feature`
 skill. The review decides from the diff which catalog rows
 apply; no recipe that applies is skipped.
