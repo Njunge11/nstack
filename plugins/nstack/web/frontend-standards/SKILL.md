@@ -196,14 +196,7 @@ function PresenceList({ roomId, people, onSelect }: Props) {
 
 A feature holds no failure code. A read failure renders in the error boundary. A query that answers a returned failure draws its message, never `null`. A mutation that draws its failure itself draws `describeFailure(mutation.error)`. Never read a failure status from the data of a mutation, and never make an error reference in the browser.
 
-### The router keeps a page
-
-A person who returns to a page sees it at once, with no `loading.tsx` skeleton.
-
-```ts
-// next.config.ts — Next keeps a dynamic page for 0 seconds by default
-experimental: { staleTimes: { dynamic: 300 } },
-```
+### Navigation links
 
 ```tsx
 // A link of the app's own navigation (the side menu, the header) gets the full route
@@ -215,9 +208,8 @@ experimental: { staleTimes: { dynamic: 300 } },
   onFocus={() => setIntent(true)}
 />
 // Never prefetch={true} from the start: a click before the route arrives leaves the old page on screen with no sign.
+// Never experimental.staleTimes in next.config.ts: Next.js does not recommend it for production.
 ```
-
-A kept page never overwrites newer data: TanStack's `hydrate` skips a query whose cache holds newer data.
 
 ### Outside clicks
 
