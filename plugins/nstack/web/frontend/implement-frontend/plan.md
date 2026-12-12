@@ -4,11 +4,11 @@ For the implementation planner: the skills to load, the template of the frontend
 
 ## Load before you write
 
-Invoke `e2e-tests` and `frontend-standards`, then the recipe skill of each catalog row that the slice matches. Write the tasks to agree with the recipes.
+Invoke `e2e-tests` and `frontend-standards`, then each skill of the `frontend-standards` catalog that the slice matches. Write the tasks to agree with them.
 
 ## A step checklist with `Domain: frontend`
 
-- The rules skills: `web-structure`, `frontend-standards`, and the recipe skill of each catalog row that the steps touch. Also `state-machines` when the steps touch `xstate` or a `machine/` folder.
+- The rules skills: `web-structure`, `frontend-standards`, and each skill of the `frontend-standards` catalog that the steps touch.
 - The review skill: `review-frontend-feature`, with the checklist path and the branch.
 - The standing checks: the `test` and `typecheck` scripts of the affected packages, and `APP=<app> pnpm flows`.
 - The branch rule: the branch that `## Scope` names, off `main`.
