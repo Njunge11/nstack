@@ -41,8 +41,9 @@ The server starts each query and does not wait. The client reads it with `useSus
 // app/orders/page.tsx
 // A Server Component prefetches. It draws no query data: a copy drawn here goes out of date when the client refetches.
 export default function OrdersPage() {
-  prefetch(trpc.orders.stats.queryOptions({ period: "30d" })); // each query that the tree renders
-  prefetch(trpc.orders.list.queryOptions({ page: 1 }));        // not awaited, so both start together
+  const queryClient = getQueryClient();
+  void queryClient.query(trpc.orders.stats.queryOptions({ period: "30d" })).catch(() => {});
+  void queryClient.query(trpc.orders.list.queryOptions({ page: 1 })).catch(() => {});
 
   return (
     <HydrateClient>
@@ -206,9 +207,9 @@ A tab, a link to a page that reads a query, and a button that opens a dialog or 
 start that query when the pointer or the focus reaches them. The data is ready on the click.
 
 ```tsx
-const prefetch = () => void queryClient.query(trpc.orders.byId.queryOptions({ id })).catch(noop);
+const loadOrder = () => void queryClient.query(trpc.orders.byId.queryOptions({ id })).catch(() => {});
 
-<Link href={`/orders/${id}`} onMouseEnter={prefetch} onFocus={prefetch}>{number}</Link>
+<Link href={`/orders/${id}`} onMouseEnter={loadOrder} onFocus={loadOrder}>{number}</Link>
 ```
 
 Do not use `experimental.staleTimes`: Next.js does not recommend it for production.
