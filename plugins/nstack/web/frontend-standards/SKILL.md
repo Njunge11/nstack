@@ -223,13 +223,10 @@ export default async function Page() {
 31. Two components reading the same `queryOptions` is not a
     duplicate fetch — the cache deduplicates by key. Do not lift
     query results into props or context to "save" a fetch.
-32. On the server, `getQueryClient` is wrapped in React
-    `cache()`, so all prefetches in one request share one client.
-    Never construct a second QueryClient per request.
 
 ### Caching
 
-33. One freshness layer for the data; the router keeps the page.
+32. One freshness layer for the data; the router keeps the page.
     The router's client cache is a different layer: it keeps a page
     the user has seen, so a return shows it at once, with no
     `loading.tsx` skeleton. Next keeps a dynamic page for 0
@@ -248,22 +245,22 @@ export default async function Page() {
 
 ### Streaming — and when not to
 
-34. Wrap independent sections in their own `<Suspense>` so fast
+33. Wrap independent sections in their own `<Suspense>` so fast
     sections paint while slow ones stream.
 
 ### Loading UI
 
-35. Derive the skeleton from the real component: copy its
+34. Derive the skeleton from the real component: copy its
     container, grid, and sizing classes; replace content with the
     `Skeleton` primitive. Same column count, same card sizes —
     zero layout shift on swap. A mismatched skeleton is worse
     than a spinner.
 ### Error UI
 
-36. Isolate a failing section with an inner
+35. Isolate a failing section with an inner
     `react-error-boundary` around its `<Suspense>`, so one broken
     card does not take the page.
-37. A feature holds no failure code. A read failure renders in the
+36. A feature holds no failure code. A read failure renders in the
     boundary; a query that answers a returned failure draws its
     message, never `null`. A mutation that draws its failure itself
     draws `describeFailure(mutation.error)`. Never read a failure
@@ -272,18 +269,18 @@ export default async function Page() {
 
 ### Optimistic updates
 
-38. Use optimism for instant-feel mutations the user expects to
+37. Use optimism for instant-feel mutations the user expects to
     succeed (toggle, rename, reorder). Do not use it for
     destructive or irreversible actions — those wait for the
     server.
-39. Default: variables-only. Render the pending row from the
+38. Default: variables-only. Render the pending row from the
     mutation's `variables` + `isPending`; no cache writes; it
     reconciles itself on settle. A switch or checkbox is the
     exception: it follows every click at once.
     It writes the cache, queues its saves in one `scope`, and
     refetches only after the last save — the
     `recipe-mutation-feedback` skill, step 8, has the pattern.
-40. Cache-write optimism only when other components must reflect
+39. Cache-write optimism only when other components must reflect
     the change immediately, and always in this order: cancel,
     snapshot, set, rollback on error, invalidate in `onSettled`.
     The worked pattern with the v5 signatures lives in
@@ -291,18 +288,18 @@ export default async function Page() {
 
 ### Secondary surfaces
 
-41. Modals, drawers, tabs, and detail panels get page treatment:
+40. Modals, drawers, tabs, and detail panels get page treatment:
     prefetch their data on the trigger's hover/focus
     (`queryClient.prefetchQuery(trpc.x.queryOptions(input))`) and
     open them against the same cache — never an ad-hoc fetch with
     a fresh spinner.
-42. Load heavy panel components with `next/dynamic` and prefetch
+41. Load heavy panel components with `next/dynamic` and prefetch
     their data on hover, so opening is instant despite the lazy
     code.
 
 ### Portals and dismissal
 
-43. An outside-click handler on a page component tests
+42. An outside-click handler on a page component tests
     structurally, never by enumerating overlay surfaces. A
     portaled layer (dialog, select, popover content) is a direct
     child of `<body>`; a pointer event belongs to the page only
@@ -310,7 +307,7 @@ export default async function Page() {
     An enumerated list of known overlays silently breaks with
     every new primitive — the same collapse bug ships again and
     again that way.
-44. Guard dismissal races by target identity: when a layer
+43. Guard dismissal races by target identity: when a layer
     dismisses on `pointerdown` (Radix does), a document `mousedown`
     handler runs after the closing layer has detached its node —
     check `!target.isConnected`. A boolean ref cannot bridge that
@@ -318,14 +315,14 @@ export default async function Page() {
 
 ### State machines
 
-45. A view that depends on a stage reads the machine's snapshot
+44. A view that depends on a stage reads the machine's snapshot
     through `matches`, `hasTag` or `getMeta`, never a status string
     or a table keyed by it. The `state-machines` skill owns the
     machine, its restore with `snapshot`, and the selectors.
 
 ### The clock
 
-46. A component never reads the clock in a render or in a
+45. A component never reads the clock in a render or in a
     `useState` initializer (`Date.now()`, `new Date()`) for a text
     it draws ("12 min ago", "Active now"). The server draws the
     text from its clock and the browser from its own when it
@@ -356,7 +353,7 @@ Run before a commit, and show the output.
 
 ## Review
 
-Rules 1–46, plus the Verify list of every recipe skill, are this
+Rules 1–45, plus the Verify list of every recipe skill, are this
 skill's review checklist — run by the `review-frontend-feature`
 skill. The review decides from the diff which catalog rows
 apply; no recipe that applies is skipped.

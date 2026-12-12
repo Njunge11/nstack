@@ -386,6 +386,13 @@ export function gates(trees, options = {}) {
       },
     },
 
+    // --- one QueryClient factory: makeQueryClient in the wiring ---
+    {
+      files: [...tsFiles, ...tsxFiles],
+      excludeFiles: [...testIgnores, "lib/trpc/query-client.ts"],
+      rules: { "nstack/one-query-client": "error" },
+    },
+
     // --- a layout reads no runtime data ---
     {
       files: glob("**/layout.tsx"),

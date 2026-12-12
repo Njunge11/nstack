@@ -10,6 +10,7 @@ import noNestedButton from "./rules/no-nested-button.mjs";
 import noPropsInState from "./rules/no-props-in-state.mjs";
 import noZoomLock from "./rules/no-zoom-lock.mjs";
 import oneFreshnessLayer from "./rules/one-freshness-layer.mjs";
+import oneQueryClient from "./rules/one-query-client.mjs";
 import optimisticToggle from "./rules/optimistic-toggle.mjs";
 import prefetchNotAwaited from "./rules/prefetch-not-awaited.mjs";
 import responsiveMdStep from "./rules/responsive-md-step.mjs";
@@ -39,6 +40,7 @@ export default {
     "no-props-in-state": noPropsInState,
     "no-zoom-lock": noZoomLock,
     "one-freshness-layer": oneFreshnessLayer,
+    "one-query-client": oneQueryClient,
     "optimistic-toggle": optimisticToggle,
     "prefetch-not-awaited": prefetchNotAwaited,
     "responsive-md-step": responsiveMdStep,
