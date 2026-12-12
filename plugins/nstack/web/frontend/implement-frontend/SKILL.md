@@ -13,7 +13,7 @@ Build the frontend part of one checklist.
 
 ## Load
 
-Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, `open-feature-pr`, and the recipe skill of each `frontend-standards` catalog row that the checklist matches. Also `frontend-wiring` when the work changes the tRPC wiring, `frontend-authoring-custom` for a custom compound component, `eve-agent` for a client that imports `eve/react`, and `state-machines` when a screen shows a machine's stage.
+Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, `open-feature-pr`, and each skill of the `frontend-standards` catalog that the checklist matches.
 
 ## Steps
 

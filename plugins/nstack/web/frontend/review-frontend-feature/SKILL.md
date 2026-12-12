@@ -14,7 +14,7 @@ Review the frontend diff of one checklist, and report each fault. The builder fi
 
 ## Load
 
-`frontend-standards`, `e2e-tests` and `web-structure` are preloaded. Invoke with the Skill tool the recipe skill of each `frontend-standards` catalog row that the diff matches: decide from the diff, not from the checklist. Also `frontend-wiring` when the diff changes the tRPC wiring, `frontend-authoring-custom` for a custom compound component, `eve-agent` for a client that imports `eve/react`, and `state-machines` for a file that imports `xstate` or `@xstate/react`.
+`frontend-standards`, `e2e-tests` and `web-structure` are preloaded. Invoke with the Skill tool each skill of the `frontend-standards` catalog that the diff matches: decide from the diff, not from the checklist.
 
 ## Steps
 

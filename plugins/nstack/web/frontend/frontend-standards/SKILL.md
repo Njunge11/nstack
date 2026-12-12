@@ -9,11 +9,11 @@ Stack: **Next.js App Router + tRPC + TanStack Query v5 + shadcn/ui (+ Base UI) +
 
 The `web-structure` skill places each file. `pnpm lint` checks many more rules than this skill holds: a rule that lint checks is not written here, and its lint message states it.
 
-## The catalog — building X → recipe
+## The catalog — building X → skill
 
-Invoke the recipe skill of each row that matches, before you write or review the code. When no row matches, build from the rules below and name the missing recipe in your last message.
+Invoke the skill of each row that matches, before you write or review the code. When no row matches, build from the rules below and name the missing recipe in your last message.
 
-| Building | Recipe skill |
+| Building | Skill |
 |---|---|
 | A page that reads and renders queries — dashboard, details, list | `recipe-page-with-data` |
 | Search, filters, or sort over a list (debounce, URL state) | `recipe-search-and-filters` |
@@ -26,8 +26,10 @@ Invoke the recipe skill of each row that matches, before you write or review the
 | A live preview of rendered output beside an editor | `recipe-page-preview` |
 | Rich text editing (Lexical) | `recipe-rich-text` |
 | A chat surface (AI SDK + AI Elements) | `recipe-chat` |
-
-Also: `frontend-authoring-custom` for a new compound component that no shadcn part covers, and `frontend-wiring` for the tRPC + TanStack wiring.
+| A custom compound component that no shadcn part covers | `frontend-authoring-custom` |
+| A change to the tRPC + TanStack wiring | `frontend-wiring` |
+| A client that imports `eve/react` | `eve-agent` |
+| A screen that shows a machine's stage, or a file that imports `xstate` | `state-machines` |
 
 ## Rules
 
@@ -107,6 +109,11 @@ export function OrderDetail({ orderId }: { orderId: string | null }) {
 ```
 
 ```tsx
+// A list with "Load more" starts its query with infiniteQuery.
+void queryClient
+  .infiniteQuery(trpc.orders.feed.infiniteQueryOptions({ limit: 20 }, { getNextPageParam: (last) => last.nextCursor }))
+  .catch(() => {});
+
 // Awaits that do not need each other start together: auth(), cookies(), a flag check.
 const [session, flags] = await Promise.all([auth(), getFlags()]);
 // A Server Action is never a queryFn: Server Actions run one at a time.
@@ -286,6 +293,3 @@ return useSyncExternalStore(
 
 The flow that tests it sets the clock of the browser ahead: `page.clock.setFixedTime(...)`.
 
-## Review
-
-The rules above, and the Verify list of each recipe that applies, are the review checklist of `review-frontend-feature`.
