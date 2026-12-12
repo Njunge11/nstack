@@ -1,11 +1,13 @@
 "use client";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { Button } from "{{SCOPE}}/ui";
-import { describeFailure } from "@/lib/trpc/failure";
+import { describeFailure, reportBrowserError } from "@/lib/trpc/failure";
 
 /** The one error page. Each `error.tsx` exports it, and `global-error.tsx` draws it. */
 export function RouteError({ error, retry }: { error: unknown; retry: () => void }) {
   const { message, reference } = describeFailure(error);
+  useEffect(() => reportBrowserError(error, "error page"), [error]);
   // A failed query fetches again only after this reset (TanStack Query, "Resetting Error Boundaries").
   const { reset } = useQueryErrorResetBoundary();
   function tryAgain() {

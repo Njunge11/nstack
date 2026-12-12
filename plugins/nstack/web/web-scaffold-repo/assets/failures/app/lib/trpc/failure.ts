@@ -2,6 +2,7 @@
 import type { Mutation } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
 import { toast } from "sonner";
+import { reportError } from "{{SCOPE}}/telemetry";
 import type { AppRouter } from "./routers/_app";
 
 declare module "@tanstack/react-query" {
@@ -32,6 +33,13 @@ export function describeFailure(error: unknown): { message: string; reference?: 
 /** True when the server sent the failure on purpose. The same request gets the same answer. */
 export function isExpectedFailure(error: unknown): boolean {
   return isTRPCClientError(error) && Boolean(error.data) && error.data?.code !== "INTERNAL_SERVER_ERROR";
+}
+
+/** Reports an error that started in the browser. The server reports each error that it answered or rendered. */
+export function reportBrowserError(error: unknown, source: string): void {
+  if (isTRPCClientError(error) && error.data) return; // the server answered, and its procedure reported the failure
+  if (typeof error === "object" && error !== null && "digest" in error) return; // a server render error: onRequestError reported it
+  reportError(error, { source });
 }
 
 /** The `onError` of the `MutationCache`: the toast of each failed mutation. */

@@ -48,15 +48,17 @@ export default function OrdersPage() {
   return (
     <HydrateClient>
       {/* One Suspense per independent section: a fast section shows while a slow one streams. */}
-      {/* react-error-boundary around a section: one broken section does not take the page. */}
-      <ErrorBoundary fallback={<SectionError />}>
+      {/* One SectionBoundary per section: one failed section does not take the page. */}
+      <SectionBoundary>
         <Suspense fallback={<OrderStatsSkeleton />}>
           <OrderStats />
         </Suspense>
-      </ErrorBoundary>
-      <Suspense fallback={<OrdersTableSkeleton />}>
-        <OrdersTable />
-      </Suspense>
+      </SectionBoundary>
+      <SectionBoundary>
+        <Suspense fallback={<OrdersTableSkeleton />}>
+          <OrdersTable />
+        </Suspense>
+      </SectionBoundary>
     </HydrateClient>
   );
 }
@@ -193,13 +195,49 @@ function PresenceList({ roomId, people, onSelect }: Props) {
 
 ### Failures
 
-Features write no error handling: the app handles each failure in one place.
+The server sends a safe message, never the details. `describeFailure` (`lib/trpc/failure.ts`) reads any error into what a person may see:
 
-- **A page that fails to load:** the error boundary shows it.
-- **A query that answers a failure** (for example "order not found"): show its message, never a blank space.
-- **A failed save:** the app shows the toast. When a form shows the error itself, next to a field, its text is `describeFailure(mutation.error)`.
-- **A mutation never returns a failure as data** (`{ ok: false }`): it throws. A returned failure answers HTTP 200, so TanStack Query treats it as a success.
-- **Never make an error reference in the browser:** the server makes it and writes it in its log.
+```ts
+const { message, reference, field } = describeFailure(error);
+// message: the server's sentence. reference: only for an unexpected error, to find it in the server log. field: the form field.
+```
+
+**A read fails.** The error shows where the data was, with "Try again".
+
+```tsx
+// A section: SectionBoundary ("A page with data"). A whole route: its error.tsx is the one error page.
+export { RouteError as default } from "@/components/ui/route-error";
+
+// A query that answers an expected failure draws its message in place.
+const { data } = useSuspenseQuery(trpc.orders.byId.queryOptions({ id }));
+if (data.status === "notFound") return <p>{data.message}</p>;
+```
+
+**A save fails.** The query client shows one toast for each failed mutation. The mutation only names the action:
+
+```tsx
+useMutation(trpc.orders.cancel.mutationOptions({ meta: { failureTitle: "Couldn't cancel the order" } }));
+```
+
+**A field fails.** The form shows the message at the field, in place of the toast:
+
+```tsx
+useMutation(trpc.orders.update.mutationOptions({
+  meta: { showsOwnFailure: true },
+  onError: (error) => {
+    const { field, message } = describeFailure(error);
+    form.setError(field ? (field as Path<Values>) : "root", { message });
+  },
+}));
+```
+
+**Each browser error is reported once.** `reportBrowserError` sends it to the `telemetry` package, the one place that knows the provider. The error pages call it, and `instrumentation-client.ts` catches what no boundary sees:
+
+```ts
+// instrumentation-client.ts: errors in event handlers and async code
+addEventListener("error", (event) => reportBrowserError(event.error, "window"));
+addEventListener("unhandledrejection", (event) => reportBrowserError(event.reason, "promise"));
+```
 
 ### Load on hover
 

@@ -41,7 +41,9 @@ export function makeQueryClient() {
 
 | File | Holds |
 | --- | --- |
-| `lib/trpc/failure.ts` | the type of `meta` (`Register.mutationMeta`: `{ failureTitle: string }` or `{ showsOwnFailure: true }`), `showMutationFailure` (the toast: the `failureTitle`, then the message of the server), `describeFailure` (the message, the reference and the field of a failure), `isExpectedFailure` |
+| `lib/trpc/failure.ts` | the type of `meta` (`Register.mutationMeta`: `{ failureTitle: string }` or `{ showsOwnFailure: true }`), `showMutationFailure` (the toast: the `failureTitle`, then the message of the server), `describeFailure` (the message, the reference and the field of a failure), `isExpectedFailure`, `reportBrowserError` (reports an error that the server did not see) |
+| `components/ui/section-boundary.tsx` | `SectionBoundary`, the error boundary of one section; "Try again" resets its failed queries |
+| `instrumentation-client.ts` | reports each browser error that no boundary catches |
 | `components/ui/route-error.tsx` | `RouteError`, the one error page; "Try again" resets the failed queries, then calls `retry()` |
 | `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx` | the app-wide error files (lint rule `nstack/error-file-is-shared-page`) |
 | `components/ui/offline-banner.tsx` | `OfflineBanner`, from `onlineManager` |
