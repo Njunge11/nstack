@@ -363,7 +363,7 @@ export function gates(trees, options = {}) {
     },
 
     // --- tokens and stock sizes, icon button names, no
-    // loading branch under Suspense, derived query keys, prefetches not
+    // loading branch under Suspense, derived query keys, server queries not
     // awaited. The shadcn kit is left as shadcn ships it. ---
     {
       files: [...tsFiles, ...tsxFiles],

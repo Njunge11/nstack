@@ -1,12 +1,12 @@
 ---
 name: frontend-wiring
-description: The one-time tRPC + TanStack Query v5 wiring for a Next.js App Router app — the query client, the server prefetch and hydration helpers, the browser provider. Use when you create or change the tRPC client or server wiring, or when you diagnose a hydration, prefetch, or shared-cache fault. Invoke it before you touch the wiring.
+description: The one-time tRPC + TanStack Query v5 wiring for a Next.js App Router app — the query client, the server query client and hydration helper, the browser provider. Use when you create or change the tRPC client or server wiring, or when you diagnose a hydration, prefetch, or shared-cache fault. Invoke it before you touch the wiring.
 user-invocable: false
 ---
 
 # tRPC + TanStack Query wiring (one-time setup)
 
-The modern integration: `@trpc/tanstack-react-query` (`createTRPCOptionsProxy` + `useTRPC`), **not** the legacy `createHydrationHelpers`. You wire this once per app; per-feature work just calls `prefetch` / `useSuspenseQuery` against it.
+The modern integration: `@trpc/tanstack-react-query` (`createTRPCOptionsProxy` + `useTRPC`), **not** the legacy `createHydrationHelpers`. You wire this once per app; per-feature work just calls `getQueryClient().query(...)` / `useSuspenseQuery` against it.
 
 **`lib/trpc/query-client.ts`** — one factory, used both sides. It holds the one handler of a failed mutation:
 
@@ -46,11 +46,10 @@ export function makeQueryClient() {
 | `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx` | the app-wide error files (lint rule `nstack/error-file-is-shared-page`) |
 | `components/ui/offline-banner.tsx` | `OfflineBanner`, from `onlineManager` |
 
-**`lib/trpc/server.tsx`** — server caller, `prefetch`, `HydrateClient`:
+**`lib/trpc/server.tsx`** — server caller, `getQueryClient`, `HydrateClient`:
 
 ```ts
 import "server-only";
-import type { TRPCQueryOptions } from "@trpc/tanstack-react-query";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { cache } from "react";
@@ -64,16 +63,16 @@ export const trpc = createTRPCOptionsProxy({ ctx: createTRPCContext, router: app
 export function HydrateClient({ children }: { children: React.ReactNode }) {
   return <HydrationBoundary state={dehydrate(getQueryClient())}>{children}</HydrationBoundary>;
 }
-// oxlint-disable-next-line typescript/no-explicit-any
-export function prefetch<T extends ReturnType<TRPCQueryOptions<any>>>(queryOptions: T) {
-  const qc = getQueryClient();
-  if (queryOptions.queryKey[1]?.type === "infinite") {
-    // oxlint-disable-next-line typescript/no-explicit-any
-    void qc.prefetchInfiniteQuery(queryOptions as any);
-  } else {
-    void qc.prefetchQuery(queryOptions);
-  }
-}
+```
+
+A page starts each query on the query client, with no helper:
+
+```tsx
+const queryClient = getQueryClient();
+void queryClient.query(trpc.orders.list.queryOptions({ page: 1 })).catch(() => {});
+void queryClient
+  .infiniteQuery(trpc.orders.feed.infiniteQueryOptions({ limit: 20 }, { getNextPageParam: (last) => last.nextCursor }))
+  .catch(() => {});
 ```
 
 **One context for each request.** `createTRPCContext` in `init.ts` is wrapped in React `cache()`, as the tRPC server components guide writes it:

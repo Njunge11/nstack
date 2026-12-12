@@ -40,8 +40,8 @@ type's specifics.
 3. **Shape the queries.** One query per section, not per value —
    a stats block gets one aggregating procedure.
 
-4. **Build the server page** on the golden path: `prefetch` every
-   query, no `await`, `HydrateClient`, one `Suspense` + skeleton
+4. **Build the server page** on the golden path: start every
+   query with `void queryClient.query(...).catch(() => {})`, no `await`, `HydrateClient`, one `Suspense` + skeleton
    per section. A public page that crawlers read is the awaited
    exception — say why in a comment.
 
@@ -83,7 +83,7 @@ type's specifics.
 - [ ] The anatomy was written first; each part has one
       responsibility; each piece of shared state has one named
       owner.
-- [ ] Every rendered query has a matching server `prefetch`;
+- [ ] Every rendered query has a matching server `queryClient.query(...)`;
       inputs identical on both sides.
 - [ ] No awaited prefetch without a stated initial-HTML reason.
 - [ ] A gate that redirects is above each `<Suspense>` and each

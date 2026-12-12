@@ -54,7 +54,8 @@ list-narrowing mechanics. Libraries: `nuqs` for URL state and
    ```tsx
    export default async function Page({ searchParams }: PageProps<"/products">) {
      const filters = await loadProductsListParams(searchParams);
-     prefetch(trpc.products.list.queryOptions(filters));
+     const queryClient = getQueryClient();
+     void queryClient.query(trpc.products.list.queryOptions(filters)).catch(() => {});
      return (
        <HydrateClient>
          <Suspense fallback={<ProductsTableSkeleton />}><ProductsList /></Suspense>

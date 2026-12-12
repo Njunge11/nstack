@@ -1,21 +1,11 @@
 // Every fetching
 // segment needs its own loading.tsx and error.tsx. A page fetches when it
-// calls `prefetch`, or holds an `await` whose argument is a call expression;
-// `await params` has an identifier argument and does not count.
+// starts a query on the query client (`queryClient.query(...)`), or holds an
+// `await` whose argument is a call expression; `await params` has an
+// identifier argument and does not count.
 import fs from "node:fs";
 import path from "node:path";
-
-function isPrefetchCall(node) {
-  const callee = node.callee;
-  if (callee.type === "Identifier") return callee.name === "prefetch";
-  if (callee.type === "MemberExpression" && !callee.computed) {
-    return (
-      callee.property.type === "Identifier" &&
-      callee.property.name === "prefetch"
-    );
-  }
-  return false;
-}
+import { startsQuery } from "./query-start.mjs";
 
 const segmentHasLoadingAndErrorRule = {
   meta: {
@@ -42,7 +32,7 @@ const segmentHasLoadingAndErrorRule = {
         }
       },
       CallExpression(node) {
-        if (isPrefetchCall(node)) {
+        if (startsQuery(node)) {
           fetches = true;
         }
       },

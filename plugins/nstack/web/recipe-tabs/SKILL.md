@@ -39,8 +39,9 @@ and `nuqs` — install either if missing.
    ```tsx
    export default async function Page({ searchParams }: PageProps<"/orders">) {
      const { tab } = await loadOrdersParams(searchParams);
-     prefetch(trpc.orders.counts.queryOptions());
-     prefetch(trpc.orders.list.queryOptions({ tab }));
+     const queryClient = getQueryClient();
+     void queryClient.query(trpc.orders.counts.queryOptions()).catch(() => {});
+     void queryClient.query(trpc.orders.list.queryOptions({ tab })).catch(() => {});
      return (
        <HydrateClient>
          <Suspense fallback={<OrdersTabsSkeleton />}>
