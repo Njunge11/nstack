@@ -112,30 +112,30 @@ const [session, flags] = await Promise.all([auth(), getFlags()]);
 ### A component
 
 ```tsx
-// Wrong: one component with config props, which also holds the data and the mutation of each part.
-<OrderCard order={order} compact hideActions withBadge badgeTone="warn" />
+// Wrong: config props, and one component that fetches and mutates for every part.
+<OrderCard order={order} compact hideActions withBadge />
 
-// Right: the call site composes parts. Each part owns one concern, with its own data and state.
-<OrderCard>                                          {/* the root holds only the state that its parts share */}
-  <OrderCardHeader>                                  {/* the part names of the kit: Trigger, Content, Header, Footer, Title, Description */}
+// Right: the call site composes parts, and each part owns one job.
+<OrderCard>
+  <OrderCardHeader>
     <OrderCardTitle>{order.number}</OrderCardTitle>
-    <Badge variant="outline">Shipped</Badge>         {/* the kit's own props (variant, size): never a remade style */}
+    <Badge variant="outline">Shipped</Badge>   {/* the kit's variant prop, not your own styles */}
   </OrderCardHeader>
   <OrderCardContent>
-    <OrderItems orderId={order.id} />                {/* reads its own query */}
+    <OrderItems orderId={order.id} />         {/* reads its own query */}
   </OrderCardContent>
   <OrderCardFooter>
-    <CancelOrderButton orderId={order.id} />         {/* owns its own mutation */}
-    <DialogTrigger render={<Button variant="outline" />}>Edit</DialogTrigger>   {/* a part renders as a second part through render (Radix: asChild) */}
-    <Link href="/orders" className={buttonVariants({ variant: "ghost" })}>Back</Link>   {/* a link that looks like a button */}
+    <CancelOrderButton orderId={order.id} />  {/* runs its own mutation */}
   </OrderCardFooter>
 </OrderCard>
 ```
 
-- The test for each component: list the concerns it owns (each data source, each mutation, each interaction). It keeps the one that its name says. Concerns in hooks and handlers count the same as concerns in props.
-- State lives in the closest common parent of the components that render it. State that one child renders stays in that child.
-- Use the installed shadcn parts (`Button`, `Card`, `Dialog`, `Table`, `Tabs`, `Field`, `Input`, `Select`, `Badge`). Add a missing one with `npx shadcn@latest add <component>`. Write a custom part only when told to, with `frontend-authoring-custom`.
-- Use the texts of the design or the spec word for word. Never invent a label, a heading or a placeholder.
+- A component does the one job that its name says. Each other data source, mutation or interaction gets its own component.
+- State lives in the closest parent of the components that use it.
+- Name parts as shadcn does: `Header`, `Title`, `Description`, `Content`, `Footer`, `Trigger`.
+- To render a part as another element, use `render` (Radix: `asChild`).
+- Use the installed shadcn parts. Add a missing one with `npx shadcn@latest add <component>`. Write a custom part only when told to, with `frontend-authoring-custom`.
+- Copy texts from the design or the spec word for word.
 
 ### Classes and widths
 
