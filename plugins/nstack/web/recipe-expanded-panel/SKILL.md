@@ -23,7 +23,7 @@ content.
 Why: an overlay re-renders the content in a different tree, so an
 editor loses its draft and a chat loses its scroll on every
 toggle; and a portaled takeover re-introduces the
-overlay-vs-page event problems that rules 42–43 exist for.
+overlay-vs-page event problems that rules 41–42 exist for.
 
 ## Build order
 

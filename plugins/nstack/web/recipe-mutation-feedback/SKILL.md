@@ -47,7 +47,7 @@ toggles, inline buttons). Library: `sonner` via the kit's toaster.
    object, past tense: `toast.success("Product archived")`. Failure
    is `meta: { failureTitle: "Couldn't archive the product" }` on
    the mutation: the query client's handler shows that toast
-   (`frontend-standards` 36).
+   (`frontend-standards` 35).
 
 4. **Settle: invalidate what the write changed**, in `onSettled`
    (not `onSuccess` — it must also run after an error rollback):

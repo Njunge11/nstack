@@ -1,4 +1,4 @@
-/** The words of a failure, and the one place that shows a failed mutation (frontend-standards 36). */
+/** The words of a failure, and the one place that shows a failed mutation (frontend-standards 35). */
 import type { Mutation } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
 import { toast } from "sonner";
