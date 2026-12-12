@@ -265,39 +265,9 @@ export default async function Page() {
     status from the data of a mutation, and never make an error
     reference in the browser.
 
-### Optimistic updates
-
-36. Use optimism for instant-feel mutations the user expects to
-    succeed (toggle, rename, reorder). Do not use it for
-    destructive or irreversible actions — those wait for the
-    server.
-37. Default: variables-only. Render the pending row from the
-    mutation's `variables` + `isPending`; no cache writes; it
-    reconciles itself on settle. A switch or checkbox is the
-    exception: it follows every click at once.
-    It writes the cache, queues its saves in one `scope`, and
-    refetches only after the last save — the
-    `recipe-mutation-feedback` skill, step 8, has the pattern.
-38. Cache-write optimism only when other components must reflect
-    the change immediately, and always in this order: cancel,
-    snapshot, set, rollback on error, invalidate in `onSettled`.
-    The worked pattern with the v5 signatures lives in
-    the `recipe-mutation-feedback` skill, step 6.
-
-### Secondary surfaces
-
-39. Modals, drawers, tabs, and detail panels get page treatment:
-    prefetch their data on the trigger's hover/focus
-    (`queryClient.prefetchQuery(trpc.x.queryOptions(input))`) and
-    open them against the same cache — never an ad-hoc fetch with
-    a fresh spinner.
-40. Load heavy panel components with `next/dynamic` and prefetch
-    their data on hover, so opening is instant despite the lazy
-    code.
-
 ### Portals and dismissal
 
-41. An outside-click handler on a page component tests
+36. An outside-click handler on a page component tests
     structurally, never by enumerating overlay surfaces. A
     portaled layer (dialog, select, popover content) is a direct
     child of `<body>`; a pointer event belongs to the page only
@@ -305,7 +275,7 @@ export default async function Page() {
     An enumerated list of known overlays silently breaks with
     every new primitive — the same collapse bug ships again and
     again that way.
-42. Guard dismissal races by target identity: when a layer
+37. Guard dismissal races by target identity: when a layer
     dismisses on `pointerdown` (Radix does), a document `mousedown`
     handler runs after the closing layer has detached its node —
     check `!target.isConnected`. A boolean ref cannot bridge that
@@ -313,14 +283,14 @@ export default async function Page() {
 
 ### State machines
 
-43. A view that depends on a stage reads the machine's snapshot
+38. A view that depends on a stage reads the machine's snapshot
     through `matches`, `hasTag` or `getMeta`, never a status string
     or a table keyed by it. The `state-machines` skill owns the
     machine, its restore with `snapshot`, and the selectors.
 
 ### The clock
 
-44. A component never reads the clock in a render or in a
+39. A component never reads the clock in a render or in a
     `useState` initializer (`Date.now()`, `new Date()`) for a text
     it draws ("12 min ago", "Active now"). The server draws the
     text from its clock and the browser from its own when it
@@ -351,7 +321,7 @@ Run before a commit, and show the output.
 
 ## Review
 
-Rules 1–44, plus the Verify list of every recipe skill, are this
+Rules 1–39, plus the Verify list of every recipe skill, are this
 skill's review checklist — run by the `review-frontend-feature`
 skill. The review decides from the diff which catalog rows
 apply; no recipe that applies is skipped.
