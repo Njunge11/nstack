@@ -177,7 +177,7 @@ The machine module holds the states and the transitions. Implementations are the
   - **A context field the change adds is absent from a stored row.** `resolveState` keeps the stored context as it is and does not fill in the machine's initial `context`. So a guard or action that reads the new field gets `undefined` on an old row: read the event through `params`, or give the field a default where it is read.
   - **The machine test lists every stage value the store has ever held.** For each one, it proves the value resolves in the new machine and moves forward on the event its screen sends, or that the value is final. A value leaves that list only when no row can hold it, proven by a query, and the commit that drops it says so.
 - **Use `getMicrosteps` when one event crosses several states.** It returns every intermediate `[snapshot, actions]`.
-- **Mock an effect at the implementation.** Give `setup({ actions })` a fake action, or override it with `machine.provide`, and use `fromPromise(mockFn)` for a promise actor. Assert the outcome through the fake's record, per `trpc-backend-tests`.
+- **Mock an effect at the implementation.** Give `setup({ actions })` a fake action, or override it with `machine.provide`, and use `fromPromise(mockFn)` for a promise actor. Assert the outcome through the fake's record.
 
   ```ts
   // One request moves one stored machine.
