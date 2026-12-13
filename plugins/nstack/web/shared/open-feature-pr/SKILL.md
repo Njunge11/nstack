@@ -19,14 +19,14 @@ The checklist's kind sets the entry conditions. Make sure they are true before y
 
 When the repo's `CLAUDE.md` says work goes straight to main, no PR opens, and this section replaces **Body** through **Open it**. The branch name and the language rules still apply to each commit message. The entry conditions above still hold, with "the push" in place of "the PR".
 
-The flow has three parts, and each runs once: the push with its hook, the CI run of the pushed commit, and the deploy. The push file says what the hook checks and what the CI run checks. A deploy is a separate manual run, when a whole feature is on main. A push never deploys.
+The flow has three parts, and each runs once: the push with its hook, the CI run of the pushed commit, and the deploy. The repo's `CLAUDE.md` says what the hook checks and what the CI run checks. A deploy is a separate manual run, when a whole feature is on main. A push never deploys.
 
 1. Rebase onto main: `git pull --rebase origin main`. When the rebase conflicts, follow the push file.
 2. Run the tests that the push file names for this step.
 3. Push, and send the output to a file: `git push origin HEAD:main > <scratch>/push.log 2>&1`. When the push is refused because main moved, go back to step 1.
 4. Show `git log --oneline -1 origin/main` in your output: that commit is the shipped work, and a transcript-only watcher (e.g. `/goal`) verifies it. A checklist's PR Done item is met by this commit.
 5. When the work holds a migration, run the staging migrate command that the repo's `CLAUDE.md` names, after the push succeeds and never before.
-6. Watch the CI run of that commit. Use the full 40-character sha: `gh run list --branch main --event push --commit $(git rev-parse HEAD) --json databaseId -q '.[0].databaseId'`, then `gh run watch <id> --exit-status`. A short sha matches no run. Touch only the run of your own commit: never run `gh run rerun` or `gh run cancel` on the run of another commit, because another builder waits for it. A run that shows `cancelled`, and a command that prints no run id: follow the push file. A failed run is this task's to fix at once, in a new commit and push: main stays green. This run is the proof of the checklist's CI Done item: paste its id and `success`.
+6. Watch the CI run of that commit. Use the full 40-character sha: `gh run list --branch main --event push --commit $(git rev-parse HEAD) --json databaseId -q '.[0].databaseId'`, then `gh run watch <id> --exit-status`. A short sha matches no run. Touch only the run of your own commit: never run `gh run rerun` or `gh run cancel` on the run of another commit, because another builder waits for it. A run that shows `cancelled`: follow `CLAUDE.md`. A failed run is this task's to fix at once, in a new commit and push: main stays green. This run is the proof of the checklist's CI Done item: paste its id and `success`.
 7. Deploy when the feature is whole. Read the tracker that lists this checklist. When every row's Status is `Done`, with this checklist's row ticked, run the deploy command the repo's `CLAUDE.md` names (for example `gh workflow run main.yml -f deploy=true`) as one command on its own, never chained with `&&` or `;` to another, and only after step 6 showed `success`: the deploy refuses a commit whose own run is not green. Then watch it the same way, with `--event workflow_dispatch`, and show its per-app lines: each app prints either that it is unchanged and gets no deployment, or the deployment it created. A tracker with an open row deploys nothing: a feature ships once, when its last checklist lands, never checklist by checklist. When `CLAUDE.md` names no deploy command, skip this step. **Gate:** the transcript shows the tracker's Status column and either the deploy run's per-app lines or the open row that stopped it.
 
 ## Branch and title
@@ -71,7 +71,7 @@ each call.
 
 ## Open it
 
-1. Push the branch, and send the output to a file: `git push -u origin HEAD > <scratch>/push.log 2>&1`. The push file says what the push hook runs, and which tests to run before the push when the hook does not run them.
+1. Push the branch, and send the output to a file: `git push -u origin HEAD > <scratch>/push.log 2>&1`. Before the push, run the tests that the push file names.
 2. Run `gh pr create` against the default branch, with the body read from a quoted heredoc. A body passed in `--body "…"` runs every backtick span in it as a shell command.
 
 ```bash
