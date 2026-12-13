@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: d07-implement-frontend-loads-standards
-context:
-  scaffold_script: fixture.sh

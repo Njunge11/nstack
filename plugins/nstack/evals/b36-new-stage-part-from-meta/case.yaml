@@ -1,5 +1,0 @@
-schema_version: "1.1"
-name: b36-new-stage-part-from-meta
-plugins: ["../..", "../../evals-harness"]
-context:
-  scaffold_script: fixture.sh
