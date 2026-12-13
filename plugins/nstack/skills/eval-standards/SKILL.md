@@ -30,7 +30,7 @@ A change to the plugin is done when its checks pass. A skill with no passed chec
 | A rule of a review skill | One planted fault for each rule in the diff of the fixture, and one `rule-` grader for each fault on the report. |
 | A rule about the order of the work (the test before the code, one commit per task) | A grader on the trace. `tool_order` passes when one tool call comes before a second one: the test file is written before the code file. `tool_used` with `min` and `max` counts a tool call: 3 tasks give 3 `git commit` calls. Each other rule is checked on the code that the agent wrote, never on the trace. |
 | A rule that only the repo's `CLAUDE.md` holds | In a real repo, Claude Code reads `CLAUDE.md` at the start of a session. A run reads no `CLAUDE.md`. So the case copies those lines of `CLAUDE.md` into the field `append_system_prompt` of its `prompt.md`: the agent of the run gets that text at its start. |
-| A rule that needs a built app, a browser, a database or the network (the flows, the design check, the push hook, CI) | No eval can run it. A real build of an app checks it. The report lists it as "not tested by an eval". |
+| A rule that only shows in a running app: a flow passes in a browser, a built screen looks like its design, the push hook runs the flows, CI is green | A run cannot check it. A run starts in an empty folder, its setup script has 120 seconds, and its commands have no network by default. So it has no installed app, no browser and no database. These rules are checked when a person builds a real app with the plugin. The report names each of them under "not tested by an eval", so nobody reads them as tested. |
 
 ## Steps
 
