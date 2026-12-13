@@ -31,7 +31,7 @@ input_match: "trpc-backend-standards"
 ---
 ```
 
-A skill must also stay loaded. Keep each `SKILL.md` below 500 lines and 15,000 characters: after a long session, Claude Code keeps only the first 5,000 tokens of a skill.
+A skill must also stay loaded. Keep each `SKILL.md` below 500 lines and 15,000 characters: when Claude Code compacts a long session, it keeps only the first 5,000 tokens of a skill.
 
 ## 2. Prove that agents load each skill that it refers to
 
@@ -57,11 +57,11 @@ The composition root binds `write` to db.transaction, one time.
 
 - **A rule that forbids a thing** ("the service never throws an expected failure"). Add the line `match: not_contains`: the check then passes when the pattern is not in the file.
 - **A rule that no text pattern can show** ("the email is sent after the transaction"). Use `type: llm` with `focus` in place of `target`. A model reads the file and answers the body of the check: one `PASS if …` sentence and one `FAIL if …` sentence.
-- **A review skill.** The agent writes a report, not code. Give it a diff with one planted fault for each rule. Each check looks in the report for one fault.
+- **A review skill.** The agent writes a report, not code. Give it a small repo that holds only the feature, with one planted fault for each rule. Each check looks in the report for one fault: the name of its file, and a word of the rule. Git does not work inside a task, so the reviewer reads the files.
 
-**A check can be wrong, so prove each check before you trust it.** Write the answer of the task yourself, two times: one correct version and one version that breaks each rule. Run the checks on the two versions. Each check must pass on the correct version and fail on the wrong version.
+**A check can be wrong, so prove each check before you trust it.** Write the answer of the task yourself, two times: one correct version and one version that breaks each rule. Run the checks on the two versions. Each check must pass on the correct version and fail on the wrong version. For a review skill the two versions are two reports: a correct report, and `No problems.`
 
-**Run the task with no plugin too.** This shows if a rule is needed. When the agent obeys a rule with no plugin, the skill does not need to say it.
+**Run the task with no plugin too.** This shows if a rule is needed. When the agent obeys a rule with no plugin, the skill does not need to say it. A slash command does not exist with no plugin, so a build skill, a review skill and the planner run with the plugin only.
 
 **What this method cannot prove.** A task runs in an empty folder with no installed app. So it cannot prove a rule that needs a real build: a flow in a browser, a screen against its design, the push hook, CI, "the test before its code", "one commit per task". Prove those in a real build of an app, and list them as `not tested` until then. A lint rule and a hook need no task: prove a lint rule with a bad sample and a good sample, and a hook with its test file.
 
@@ -79,8 +79,8 @@ not tested: <each rule that needs a real build>
 
 | The result | The cause | The fix |
 | --- | --- | --- |
-| `load` below 3/3 | The agent did not load the skill. | Name the skill in a clear instruction (`Invoke with the Skill tool: …`), in the Load step of the skill that refers to it, or in `CLAUDE.md`. |
-| A rule at `with` 1/3 or 2/3 | The agent does not always obey the rule. | Give the rule a comment of its own in the example, higher in the skill. When it fails again and code can check it, make it a lint rule or a hook. |
+| `load` below 3/3 | The agent did not load the skill. | Name the skill in a clear instruction (`Invoke with the Skill tool: …`), in the Load step of the skill that refers to it, or in `CLAUDE.md`. When no instruction names it, make its `description` say when to use it. |
+| A rule at `with` 1/3 or 2/3 | The agent does not always obey the rule. | Make the rule more prominent: a comment of its own in the example, and stronger words ("never", "always"). When it fails again and code can check it, make it a lint rule or a hook. |
 | A rule at `with` 0/3 | Most often the task does not say a thing that the check looks for, such as the path of a file. | Read what the agent did, then fix the task. |
 | A rule at `with` 3/3 and `without` 3/3 | The agent does this with no skill. | Remove the rule from the skill. Keep the check. |
 
@@ -126,7 +126,7 @@ Put the service in `features/orders/api/cancel-order.service.ts`. Write no test 
 
 - `append_system_prompt` holds the lines of the repo's `CLAUDE.md` that tell the agent to load the skills. A task does not read `CLAUDE.md`.
 - The task names each file that a check looks at.
-- The `prompt.md` of a `-ref-` folder has the tag `<skill>-ref`, `max_turns: 3` and the task `Reply with the one word: done.`
+- The `prompt.md` of a `-ref-` folder has the tag `<skill>-ref` and `max_turns: 3`. Its task is `Reply with the one word: done.`, or for a review skill `Reply with exactly these lines:` and the report.
 
 Run from the plugin directory, with the model that builds with the skill:
 
@@ -141,5 +141,5 @@ claude plugin eval . --tag <skill>-ref --ablation none --runs 1 --scaffold --tru
 claude plugin eval . --tag <skill> --scaffold --allow-tools Write Edit --model <model> --judge-model sonnet --trust-plugin --no-publish -j 6
 ```
 
-- Add `--allow-tools` for each other tool that a task needs, such as `"Bash(git *)"` for a review.
+- A build skill, a review skill and the planner: add `--ablation none`, which runs with the plugin only. A review skill needs no `--allow-tools`.
 - Add `--keep-temp` to keep the log of what the agent did (`out/trace.jsonl`).

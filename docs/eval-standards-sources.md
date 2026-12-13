@@ -24,6 +24,11 @@ Each rule of the skill `eval-standards` is from an Anthropic page, or from a pro
 | A run loads no `CLAUDE.md` | Eval page | "no `.claude/` directory, `CLAUDE.md`, or `.mcp.json` loads from above the workspace or inside it, even one a `scaffold_script` wrote" |
 | `append_system_prompt` | Eval page | "`append_system_prompt`: Text appended to the child session's system prompt" |
 | What no eval can run | Eval page | "Shell commands you grant run under the sandbox's network rules"; a fixture script has "a 120-second limit" |
+| A review skill: a small repo with one planted fault for each rule | Pilot | `evals/review-backend-feature/planted-faults`: the reviewer made no `Skill` call and named each of the 4 faults, which 3 preloaded skills describe, in 3 of 3 runs. |
+| Git does not work inside a task | Pilot | On macOS with Apple's git only: "xcode-select: Failed to locate 'git'" inside the sandbox of a run. The setup script runs outside the sandbox, and git works there. |
+| A hook of the plugin is active in a task | Eval page; pilot | "`claude plugin eval` loads the target plugin's skills, hooks, and agents". The read-only hook refused a command of the reviewer in a run. |
+| A slash command skill runs with the plugin only | Probe | With no plugin, the agent answered that the command "isn't installed in this session". |
+| A missed rule: make it more prominent | Skill guide | "reorganizing to make rules more prominent, using stronger language such as "MUST filter" instead of "always filter"" |
 | The two answer cases | Agent evals; probe | "it's useful to create a reference solution: a known working output that passes all graders. This proves that the task is solvable and verifies graders are correctly configured." A fixture wrote the solution, and a `{source: file}` grader read it. |
 | The `graders` of an answer case is a copy | Probe | The tool refused a link: ""graders" must be a real directory inside the case, not a symbolic link". |
 | The prompt is the real request | Eval page; Agent evals | "The prompt is something a person using your plugin might type"; "It's essential that the agent in the eval functions roughly the same as the agent used in production" |
@@ -33,7 +38,6 @@ Each rule of the skill `eval-standards` is from an Anthropic page, or from a pro
 | The model that builds with the skill | Skill guide | "Test your Skill with all the models you plan to use it with." |
 | A grader that fails in each run: suspect the task | Agent evals | "a 0% pass rate across many trials … is most often a signal of a broken task, not an incapable agent" |
 | Read the trace | Agent evals | "When a task fails, the transcript tells you whether the agent made a genuine mistake or whether your graders rejected a valid solution." |
-| A rule fails: a comment of its own, higher in the skill | Skills docs | "put the most important instructions near the top of `SKILL.md`" |
 | A rule that passes with no plugin leaves the skill | Skill guide | "Write minimal instructions: Create just enough content to address the gaps and pass evaluations." |
 
 ## The proof of the method
@@ -43,5 +47,9 @@ The case `evals/trpc-backend-standards/cancel-order` ran on 13 December 2026 wit
 - With the plugin: the skill loaded in 3 of 3 runs, and each of the 6 rule graders passed in 3 of 3 runs.
 - With no plugin: the score was 0.06.
 - The two answer cases: `-ref-good` 1.00, `-ref-bad` 0.00.
+
+The case `evals/review-backend-feature/planted-faults` ran on 14 December 2026 with Sonnet, with the plugin only: each of the 4 fault checks passed in 3 of 3 runs, and the reviewer changed no file.
+
+These rules of the skill are ours, with no Anthropic source: the measure of 15,000 characters, the wrong version of an answer, the stop after 3 rounds, and the format of the result. A task where a skill must not load, a build skill and the planner are not proven by a run yet.
 
 Sonnet is not the model of the builders. This run proves the method, not the score of the skill.
