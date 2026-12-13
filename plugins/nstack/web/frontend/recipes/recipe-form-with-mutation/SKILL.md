@@ -21,10 +21,9 @@ export const createProductSchema = z.object({
 
 // features/products/api/products.router.ts
 // A schema moved into the schema module changes the router too: write its .input import as code, never as a note.
+// A submit that no procedure takes is a backend gap (implement-frontend, team rule "Backend gap").
 create: protectedProcedure.input(createProductSchema).mutation(({ ctx, input }) => …),
 ```
-
-A submit that no procedure takes is a backend gap (`implement-frontend`, team rule "Backend gap").
 
 ## The form
 

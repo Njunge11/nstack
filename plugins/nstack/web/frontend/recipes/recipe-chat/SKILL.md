@@ -10,7 +10,19 @@ For a chat panel, an assistant surface, or any streamed AI output. Libraries: `a
 
 ## The components come from shadcn/ui
 
-AI Elements are patterns built from shadcn/ui components, which `npx shadcn@latest add` copies into the kit: Message Scroller, Message, Bubble, Input Group, and the patterns Reasoning, Tool, Sources and the others of the catalog. New code never installs from elements.ai-sdk.dev: that project is deprecated since the end of November 2026, and its docs say "New projects should install AI Elements from shadcn/ui instead". A repo that already has `components/ai-elements/` keeps it, or rebuilds each file with the migration prompt of its pattern page. Never hand-write the bubbles, the scroll, a loading state or a markdown renderer for a stream. Never fork a part to restyle it: pass `className` and compose the parts.
+AI Elements are patterns built from shadcn/ui components.
+
+```sh
+# The shadcn CLI copies each part into the kit: Message Scroller, Message, Bubble, Input Group, and the patterns
+# of the catalog (trace brings Reasoning, Tool and Sources; Tool also uses code-block).
+# Never hand-write the bubbles, the scroll, a loading state or a markdown renderer for a stream.
+# Never fork a part to restyle it: pass className and compose the parts.
+npx shadcn@latest add message-scroller message bubble input-group trace code-block
+
+# New code never installs from elements.ai-sdk.dev: deprecated since the end of November 2026, and its docs say
+# "New projects should install AI Elements from shadcn/ui instead".
+# A repo that already has components/ai-elements/ keeps it, or rebuilds each file with the migration prompt of its pattern page.
+```
 
 ## The chat
 
@@ -96,8 +108,33 @@ function MessagePart({ part }: { part: AppMessagePart }) {
 }
 ```
 
-- Each `data-*` part type is one folder, `ui/cards/<card>/` (`web-structure`). It holds all that the type needs: the component, which narrows its own part (`part.type === "data-order"`); an `apply(state, part)` when the part changes client state; and its click handlers. A new card is one folder and one map line, and no other file changes.
-- A card imports from the surface (its state type, its hooks). Nothing in the surface imports a card, except the map. The surface never gets a handler named after a card.
-- The handlers that a card needs from the surface (send, open a panel, a mutation) come through one typed context of that surface: not one prop for each card, and not one context for every chat surface of the app.
-- A form in a card follows `recipe-form-with-mutation`. Streamed markdown renders through Streamdown (`<Streamdown>{text}</Streamdown>`), as the Message pattern says, never a parser of the text so far.
-- A docked chat panel is an expanded panel (`recipe-expanded-panel`): the same mounted component in each mode, so the draft and the scroll survive a toggle.
+## One card is one folder
+
+```tsx
+// ui/cards/order/: each data-* part type is one folder (web-structure), and it holds all that the type needs.
+// A new card is one folder and one map line, and no other file changes.
+//   order-card.tsx   the component and its click handlers
+//   apply.ts         apply(state, part), only when the part changes client state
+
+// ui/cards/order/order-card.tsx
+// A card imports from the surface (its state type, its hooks). Nothing in the surface imports a card, except the map.
+import { useChatActions } from "../../chat-actions";
+
+function OrderCard({ part }: { part: AppMessagePart }) {
+  // The handlers that a card needs from the surface (send, open a panel, a mutation) come through one typed context
+  // of that surface: not one prop for each card, and not one context for every chat surface of the app.
+  // The surface never gets a handler named after a card.
+  const { openPanel } = useChatActions();
+  if (part.type !== "data-order") return null; // the component narrows its own part
+  return <Button onClick={() => openPanel({ orderId: part.data.id })}>Open order</Button>;
+}
+export const orderCard = { Component: OrderCard } satisfies Card;
+
+// ui/cards/text/text-card.tsx
+// Streamed markdown renders through Streamdown, as the Message pattern says: never a parser of the text so far.
+function TextCard({ part }: { part: AppMessagePart }) {
+  return part.type === "text" ? <Streamdown>{part.text}</Streamdown> : null;
+}
+```
+
+A form in a card follows `recipe-form-with-mutation`. A docked chat panel is an expanded panel (`recipe-expanded-panel`): the same mounted component in each mode, so the draft and the scroll survive a toggle.

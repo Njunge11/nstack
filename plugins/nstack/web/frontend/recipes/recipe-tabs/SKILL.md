@@ -10,7 +10,24 @@ For one route that shows alternate views the user switches between: tabs over a 
 
 ## The counts
 
-The badge counts come from one counts procedure, and it counts with the same predicates that the tab lists filter with: a count computed one way and a list filtered another way drift apart. A count that does not match its list is a backend gap (`implement-frontend`, team rule "Backend gap").
+```ts
+// features/orders/db/orders.repo.ts
+// The counts use the same predicates that the tab lists filter with: a count computed one way and a list
+// filtered another way drift apart.
+const TAB_WHERE = {
+  open: inArray(orders.status, ["placed", "paid"]),
+  shipped: eq(orders.status, "shipped"),
+  cancelled: eq(orders.status, "cancelled"),
+} satisfies Record<OrdersTab, SQL>;
+
+const list = (tab: OrdersTab) => db.select().from(orders).where(TAB_WHERE[tab]).limit(PAGE_SIZE);
+const count = (tab: OrdersTab) => db.$count(orders, TAB_WHERE[tab]);
+
+// features/orders/api/orders.router.ts
+// The badge counts come from one counts procedure: { open, shipped, cancelled }.
+// A count that does not match its list is a backend gap (implement-frontend, team rule "Backend gap").
+counts: protectedProcedure.query(({ ctx }) => makeOrderCountsService(deps(ctx)).counts()),
+```
 
 ## The server page
 

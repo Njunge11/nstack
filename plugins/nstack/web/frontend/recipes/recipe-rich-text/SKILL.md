@@ -6,13 +6,15 @@ user-invocable: false
 
 # Recipe: Rich text editing (Lexical)
 
-For each rich text surface: a description editor, an email composer, an editable document. Library: `lexical`, `@lexical/react` and the `@lexical/*` extension packages. Lexical prefers extensions over plugins ("You should prefer using extensions over plugins where available", lexical.dev/docs/react/plugins): build with `LexicalExtensionComposer`, never `LexicalComposer`. A plugin with no extension (`MarkdownShortcutPlugin`) renders as a child of the composer. Each comment in an example is a rule.
+For each rich text surface: a description editor, an email composer, an editable document. Library: `lexical`, `@lexical/react` and the `@lexical/*` extension packages. Each comment in an example is a rule.
 
 ## One editor, composed per surface
 
 ```tsx
 // components/ui/rich-text-editor.tsx: the app has one editor, a compound RichTextEditor of the kit.
 // Never a second editor for a second surface.
+// Build with LexicalExtensionComposer, never LexicalComposer: "You should prefer using extensions over plugins
+// where available" (lexical.dev/docs/react/plugins).
 import { LexicalExtensionComposer } from "@lexical/react/LexicalExtensionComposer";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { HistoryExtension } from "@lexical/history";
@@ -46,6 +48,7 @@ function RichTextEditor({ value, onValueChange, features, children }: RichTextEd
         <RichTextEditorToolbar>{features.map((feature) => <feature.ToolbarItem key={feature.name} />)}</RichTextEditorToolbar>
         <div className="min-h-0 flex-1 overflow-y-auto"><ContentEditable aria-label="Text" /></div>
       </div>
+      {/* A plugin with no extension (MarkdownShortcutPlugin) renders as a child of the composer. */}
       {children}
     </LexicalExtensionComposer>
   );
@@ -56,6 +59,10 @@ function RichTextEditor({ value, onValueChange, features, children }: RichTextEd
 // Each feature is a pair: its extension and its toolbar control. A control never renders without its extension,
 // and an extension with state that the user sees gets its control.
 export const LinkFeature = { name: "link", extension: LinkExtension, ToolbarItem: LinkToolbarItem };
+
+// features/jobs/ui/job-form.tsx, a surface
+// On a surface where the editor is not the main content, it loads with next/dynamic: its bundle is large.
+const RichTextEditor = dynamic(() => import("@/components/ui/rich-text-editor").then((mod) => mod.RichTextEditor));
 
 // The surface lists the features it offers: it decides by composing, never through a mode prop.
 <RichTextEditor value={stored} onValueChange={field.onChange} features={[BoldFeature, ItalicFeature, LinkFeature]} />
@@ -91,5 +98,3 @@ const ValueExtension = defineExtension({
 editor.update(() => $convertFromMarkdownString(fullText, TRANSFORMERS));
 editor.setEditable(true);
 ```
-
-The editor loads with `next/dynamic` on a surface where it is not the main content: its bundle is large.

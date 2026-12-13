@@ -55,6 +55,9 @@ function SortableHeader({ field, children }: { field: Sort; children: ReactNode 
 // in state.sorting and writes it back in onSortingChange. With rowPaginationFeature: manualPagination and rowCount.
 const table = useTable({ features, columns, data: rows });
 
+// With zero rows, the table shows one of the two empty states of recipe-search-and-filters, not an empty table.
+if (rows.length === 0) return isNarrowed ? <NoMatches onClear={() => setParams(null)} /> : <ProductsEmpty />;
+
 // The kit's Table parts and <table.FlexRender />: never hand-written <table> markup.
 <Table>
   <TableHeader>
@@ -78,8 +81,6 @@ const table = useTable({ features, columns, data: rows });
   </TableBody>
 </Table>
 ```
-
-With zero rows, the table shows one of the two empty states of `recipe-search-and-filters`, not an empty table.
 
 ## Pages
 

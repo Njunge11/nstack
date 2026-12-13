@@ -28,20 +28,23 @@ For a live preview of rendered output beside an editor: a product page, an email
 
 ## Device widths
 
-Media queries follow the real viewport: a 375 px box in a desktop page still gets the desktop styles. So a device toggle uses a resizable iframe of the same origin: a small preview route of the same app renders the same shared component, and the toggle sets the iframe's width. Storybook does the same: its viewport feature adjusts "the dimensions of the iframe your story is rendered in". The iframe scales to fit its slot with a CSS scale. Never start a second deployed app for this.
+Media queries follow the real viewport: a 375 px box in a desktop page still gets the desktop styles.
 
 ```tsx
+// So a device toggle uses a resizable iframe of the same origin, as Storybook's viewport feature adjusts
+// "the dimensions of the iframe your story is rendered in". Never start a second deployed app for this.
+// /preview/product is a small preview route of the same app: the same shared component and its theme scope only,
+// no app shell, no provider that it does not need. Its scripts are the same app's, already in the browser cache.
 // The one iframe mounts with the preview pane, not on the toggle: an iframe loads at once by default (MDN, loading),
 // so the route is loaded while the user still edits.
-// The toggle changes the CSS width only. Never change src, and never remount through a key: both reload the document.
+// The toggle sets the iframe's CSS width only. Never change src, and never remount through a key: both reload the document.
+// The iframe scales to fit its slot with a CSS scale.
 <iframe ref={iframeRef} src="/preview/product" title="Preview" className={widthClass[device]} />
 
 // The draft goes in through the window of the same origin, never by a reload:
 // the route registers a setter (window.__updatePreview = setProps), and the parent calls it.
 iframeRef.current?.contentWindow?.__updatePreview(draft);
 ```
-
-The preview route holds the shared component and its theme scope only: no app shell, no provider that it does not need. Its scripts are the same app's, already in the browser cache.
 
 ## Foreign HTML
 

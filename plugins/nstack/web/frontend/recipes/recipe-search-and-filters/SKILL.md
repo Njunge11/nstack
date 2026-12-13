@@ -10,7 +10,21 @@ For a list that the user narrows: a search box, filter selects, a sort control, 
 
 ## The server narrows the rows
 
-The list procedure takes each narrowing in its input (`q`, the filters, `sort`, `page`), narrows in SQL (`WHERE`, `ORDER BY`, `LIMIT`), and returns `{ rows, total }`. The client never searches, filters or sorts fetched rows, even a short list: a list that shows a cap (the newest 5, one page) holds only part of the rows, and a search must reach every row. A procedure that returns the whole list for the client to narrow is a backend gap (`implement-frontend`, team rule "Backend gap").
+```ts
+// features/products/api/products.schema.ts
+// The list procedure takes each narrowing in its input: q, the filters, sort, page.
+export const listProductsInput = z.object({
+  q: z.string(),
+  status: z.enum(["all", "open", "closed"]),
+  sort: z.enum(["newest", "title"]),
+  page: z.int().min(1),
+});
+
+// features/products/api/products.router.ts
+// The repo narrows in SQL (WHERE, ORDER BY, LIMIT), and the procedure returns { rows, total }.
+// A procedure that returns the whole list for the client to narrow is a backend gap (implement-frontend, team rule "Backend gap").
+list: protectedProcedure.input(listProductsInput).query(({ ctx, input }) => makeListProductsService(deps(ctx)).list(input)),
+```
 
 ## The URL owns the state
 
@@ -61,6 +75,8 @@ export function ProductsList() {
   // so the query suspends to the fallback. That option is for shallow: false server updates.
   const shown = useDeferredValue(filters);
   const isStale = shown !== filters; // useQueryStates returns the same object until a value changes
+  // The client never searches, filters or sorts the fetched rows, even a short list: a list that shows a cap
+  // (the newest 5, one page) holds only part of the rows, and a search must reach every row.
   const { data } = useSuspenseQuery(trpc.products.list.queryOptions(shown));
 
   // Two empty states. Filters that match nothing: say so, with "Clear filters" (setFilters(null) restores each default).
