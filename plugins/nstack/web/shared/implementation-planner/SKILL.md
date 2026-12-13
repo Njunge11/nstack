@@ -37,6 +37,17 @@ One question picks the kind of checklist: **does the work change what the softwa
 - **No, only the structure changes.** Write a step checklist, in the format below, with a `Domain` line.
 - **Both.** Split it into a TDD checklist and a step checklist. When the answer is unclear, ask the developer.
 
+The `## Done` of a TDD checklist holds the items of its plan files, then these items:
+
+```markdown
+- [ ] The pushed commit's CI run is `success`: it runs the full backend suite.
+- [ ] `git log` shows one commit per task.
+- [ ] <verification the spec states that a command can prove>
+- [ ] The one review of each domain ran (the review skill of its build skill), and its fix commit exists, or it found nothing.
+- [ ] Tracker Status is Done.
+- [ ] The PR is open, as `open-feature-pr` says, or the commit is on main.
+```
+
 Give each checklist its Conventional Commits type (`feat`, `fix`, `chore`, `refactor`, …): it names the branch and the PR title.
 
 Save each checklist in the folder of its feature, as `<target>/features/<feature>/checklists/NN-<slug>.md`: `<target>` is the app or package the checklist targets (`apps/admin`, `packages/services`). `NN` is the build order across the whole project. Save the tracker as `docs/<project>/tracker.md` from the template below.
