@@ -33,16 +33,5 @@ Invoke with the Skill tool: `e2e-tests`, `frontend-standards`, `web-structure`, 
 
 ## Team rules
 
-- **The task list does not change.** Tick items; never add, remove or reword them.
 - **Backend gap.** A value that no procedure returns goes into the checklist's `## Backend`. Build it with `implement-backend` in this session, then wire it.
 - **A recipe wins** over a checklist item that one of its rules forbids.
-- **Fix the code, not the test.**
-- **Never `--no-verify` or `LEFTHOOK=0`.**
-- **The spec wins.** When the checklist contradicts the spec, build what the spec says, and list it in your last message.
-- **Never ask questions.** When the spec leaves a choice open, take its plain reading.
-- **When you are stuck on how to build something,** look only in: this repo's code, the library's official docs, its source code, and its issue tracker. Never use a blog or a forum.
-- **Last message:** list each choice you made alone, one line each. Write nothing when there is none.
-
-## When something fails
-
-- **When something fails 3 times, stop and report it.** For example: the review does not start, or a tool crashes.

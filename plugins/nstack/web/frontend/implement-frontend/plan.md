@@ -61,10 +61,5 @@ Flow file: `packages/e2e/flows/<app>/<flow>.spec.ts`
 
 - [ ] Every task, width and E2E test is checked; each width with the path of its screenshot.
 - [ ] Each design has its design run, and each difference it printed is fixed or is on a stock shadcn part.
-- [ ] The full suite is green: the push's test summary, or the pushed commit's CI run is `success`.
-- [ ] `git log` shows one commit per task.
-- [ ] <verification the spec states that a command can prove>
-- [ ] The one `review-frontend-feature` review ran, and its fix commit exists, or it found nothing.
-- [ ] Tracker Status is Done.
-- [ ] The PR is open, as `open-feature-pr` says, or the commit is on main.
+<!-- The Done items that every TDD checklist has come from the implementation planner. -->
 ```
