@@ -5,7 +5,7 @@ description: The rules for an eve agent — the files under agent/ (instructions
 
 # eve agent
 
-This skill holds the rules for the agent as a whole. The body of one tool file is the eve entry of the `backend-entry-points` skill (its section "Entry — eve agent tool", Review items 6–7); this skill does not restate it.
+This skill holds the rules for the agent as a whole. The body of one tool file is the eve entry of the `backend-entry-points` skill (its section "eve agent tool"); this skill does not restate it.
 
 ## Before you change anything under `agent/`
 
@@ -24,7 +24,6 @@ Three steps, in order. They are the first three steps of your plan, before any o
 
 ### Tools
 
-- **The body shape is the eve entry of `trpc-backend-standards`.** One file per tool under `agent/tools/`, the file name is the tool name, `execute` is a named function at module scope, expected failures are return values.
 - **Declare `outputSchema` on a tool whose raw output a client, a hook or a mapping reads.** eve types the `execute` return from it, so the tool cannot return a shape the readers do not parse, and a mapping that narrows the result at runtime reads the same schema instead of a chain of `if` checks.
 - **Project the result for the model with `toModelOutput`.** A result that a client renders holds options, prefilled values or long text. The model needs the status, the ids and the field names. Return `{ type: "json", value }` with only those. Hooks and the client still receive the full result on `action.result`.
 
@@ -37,7 +36,6 @@ Three steps, in order. They are the first three steps of your plan, before any o
 - **Return JSON only.** Convert `Date`, `Map`, `Set` and cyclic objects before you return them.
 - **Gate an irreversible or external side effect with `approval`.** Import `always()` or `once()` from `eve/tools/approval`. An omitted `approval` is `never()`.
 - **Make every write safe to run twice.** An interrupted step re-runs, so a tool can execute again after its first request reached the service. Use an idempotency key, or a recorded operation the tool checks, or approval.
-- **A thrown error is a tool error the model reads.** eve does not retry a thrown tool. Throw only for a broken call.
 - **Pass `ctx.abortSignal` to work that can be cancelled.**
 
 ### Built-in tools
@@ -89,7 +87,7 @@ Three steps, in order. They are the first three steps of your plan, before any o
 
 - **Read the turn from its trace.** `pnpm exec eve traces` prints the span tree of the last turn: each model step with its tokens, each `execute_tool` span with its tool name and duration. Set `EVE_TRACES_CONTENT=on` in `.env.local` to capture prompts and tool payloads. The turn is the developer's: an agent never sends one, and the trace it reads is one the developer already captured.
 - **No test replays a turn in the client.** The standard has no component-test layer (`e2e-tests`, **The two layers**), so no stream fixture exists. An end-to-end test never sends a turn either: a turn calls a model. What the client draws from a stream is proved by the developer's own turn and its `eve traces`, a `## Manual verification` step. An end-to-end test covers what a stored conversation shows and what a person does on a card.
-- **The trace counts model steps and tool calls, not statements.** A tool's statements are its service's statement budget, asserted by the budget test `trpc-backend-standards` § "Queries & performance" demands. A lane is within budget when both hold: the trace's tool list and step count, and each tool's statement count.
+- **The trace counts model steps and tool calls, not statements.** A tool's statements are its statement budget, asserted by the budget test of `trpc-backend-tests`. A lane is within budget when both hold: the trace's tool list and step count, and each tool's statement count.
 
 ## Common failures
 
