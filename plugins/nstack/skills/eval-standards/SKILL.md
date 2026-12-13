@@ -7,6 +7,13 @@ description: Tests a skill of this plugin with `claude plugin eval`. The test pr
 
 A change to the plugin is done when its checks pass. A skill with no passed check is text that nobody proved.
 
+## Words
+
+- **Case**: one test. It is a folder with a task for the agent and its graders.
+- **Run**: one new agent that does the task of a case.
+- **Trace**: the log of a run: each tool call of the agent, in order.
+- **Grader**: one automatic check on a finished run. It is a small file. It looks at one thing (the trace, the last message of the agent, or a file that the agent wrote) and it passes or fails. Example: "the file `orders.router.ts` contains `orThrow(`".
+
 ## The check for each thing
 
 | The thing | Its check |
@@ -21,8 +28,8 @@ A change to the plugin is done when its checks pass. A skill with no passed chec
 | A skill in the `skills:` list of an agent file | No grader on the trace: the trace holds no call and no text of that skill. The proof is a result that needs a rule of that skill. |
 | A rule about the code | One `rule-` grader on the file that the agent wrote. |
 | A rule of a review skill | One planted fault for each rule in the diff of the fixture, and one `rule-` grader for each fault on the report. |
-| A rule about the order of the work (the test before the code, one commit per task) | `tool_order`, or `tool_used` with `min` and `max`. No other rule is graded on the steps. |
-| A rule that only the repo's `CLAUDE.md` holds | The case gives that section in `append_system_prompt`. A run loads no `CLAUDE.md`. |
+| A rule about the order of the work (the test before the code, one commit per task) | A grader on the trace. `tool_order` passes when one tool call comes before a second one: the test file is written before the code file. `tool_used` with `min` and `max` counts a tool call: 3 tasks give 3 `git commit` calls. Each other rule is checked on the code that the agent wrote, never on the trace. |
+| A rule that only the repo's `CLAUDE.md` holds | In a real repo, Claude Code reads `CLAUDE.md` at the start of a session. A run reads no `CLAUDE.md`. So the case copies those lines of `CLAUDE.md` into the field `append_system_prompt` of its `prompt.md`: the agent of the run gets that text at its start. |
 | A rule that needs a built app, a browser, a database or the network (the flows, the design check, the push hook, CI) | No eval can run it. A real build of an app checks it. The report lists it as "not tested by an eval". |
 
 ## Steps
