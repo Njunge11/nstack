@@ -60,9 +60,9 @@ The composition root binds `write` to db.transaction, one time.
 ```
 
 - One rule has one check. Its last line quotes the rule from the skill.
-- A rule that forbids a thing has `match: not_contains`.
+- For a rule that forbids a thing ("the service never throws an expected failure"), add the line `match: not_contains`. The check then passes when the pattern is not in the file.
 - The pattern accepts each correct way to write the rule, not only the way of the skill's example.
-- A check on a file is `regex`. An `llm` check reads only the last message of the agent.
+- Use `type: regex` when a text pattern can show the rule: it gives the same answer on each run. When no pattern can ("the email is sent after the transaction"), use `type: llm` with `focus` in place of `target`: a model reads the file, and the body of the check is one `PASS if …` sentence and one `FAIL if …` sentence.
 
 **3. Prove the checks.** Two more folders hold an answer in place of a real task. `-ref-good` holds a correct answer, and `-ref-bad` a wrong answer. Each `rule-` check must pass on the correct answer and fail on the wrong answer.
 
