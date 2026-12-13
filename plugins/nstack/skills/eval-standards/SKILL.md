@@ -7,18 +7,18 @@ description: Proves that a skill of this plugin works. For any skill, new, exist
 
 For any skill, new, existing or changed: prove that agents load it, that they load each skill it refers to, and that they do each thing it prescribes. Fix the skill when they do not.
 
-The method is the same for the three proofs. Give a new agent a task that needs the skill. Do this 3 times. Then look at what the agent did.
+The method: give a new agent a task that needs the skill, 3 times. Then look at what the agent did.
 
 The example below is the skill `trpc-backend-standards`, with the task "add a procedure that cancels an order".
 
 ## 1. Prove that agents load the skill
 
-First find how the skill is loaded in real use. There are three ways.
+Find how the skill is loaded in real use.
 
 | How the skill is loaded | How to prove it |
 | --- | --- |
 | The repo's `CLAUDE.md` tells the agent to load it (a standards skill, a recipe). | Give the task with no skill name in it. The agent must call the `Skill` tool for the skill. |
-| A slash command starts it (a build skill, a review skill, the planner). | Give the slash command as the task. There is nothing to prove: the command itself loads the skill. |
+| A slash command starts it (a build skill, a review skill, the planner). | Give the slash command as the task. No check: the command itself loads the skill. |
 | An agent file lists it under `skills:` (the two reviewers). | The agent makes no call that you can look for. Part 3 proves it: the reviewer finds a fault that only this skill describes. |
 
 The check that the agent called the `Skill` tool:
@@ -37,7 +37,7 @@ A skill must also stay loaded. Keep each `SKILL.md` below 500 lines and 15,000 c
 
 Read the skill, and list each skill that it tells the agent to load. Write one check for each name, the same check as in part 1.
 
-- **A skill that it loads only for some tasks** (`state-machines`, each recipe). Give two tasks: one that needs the skill, where it must load, and one that does not need it, where it must not load. The check of the second task has `min: 0`, `max: 0` and `arm: both`.
+- **A skill that it loads only for some tasks** (`state-machines`, each recipe). Give two tasks: one that needs the skill, where it must load, and one that does not need it, where it must not load. The check of the second task has `min: 0` and `max: 0` (no call), and `arm: both` (also in the runs with no plugin).
 - **A file that it must read** (`plan.md`, `push.md`). The check is that the agent read the file: `tool: Read` and `input_match: "plan\\.md"`.
 
 ## 3. Prove that agents do each thing that it prescribes
@@ -57,11 +57,11 @@ The composition root binds `write` to db.transaction, one time.
 
 - **A rule that forbids a thing** ("the service never throws an expected failure"). Add the line `match: not_contains`: the check then passes when the pattern is not in the file.
 - **A rule that no text pattern can show** ("the email is sent after the transaction"). Use `type: llm` with `focus` in place of `target`. A model reads the file and answers the body of the check: one `PASS if …` sentence and one `FAIL if …` sentence.
-- **A review skill.** The agent writes a report, not code. Give it a small repo that holds only the feature, with one planted fault for each rule. Each check looks in the report for one fault: the name of its file, and a word of the rule. Git does not work inside a task, so the reviewer reads the files.
+- **A review skill.** The agent writes a report, not code. Give it a small repo that holds only the feature, with one planted fault for each rule. Each check looks in the report for one fault: the name of its file, and a word of the rule. The repo holds only the feature because `git diff` can fail inside a task (it does with Apple's git), and the reviewer then reads each file.
 
 **A check can be wrong, so prove each check before you trust it.** Write the answer of the task yourself, two times: one correct version and one version that breaks each rule. Run the checks on the two versions. Each check must pass on the correct version and fail on the wrong version. For a review skill the two versions are two reports: a correct report, and `No problems.`
 
-**Run the task with no plugin too.** This shows if a rule is needed. When the agent obeys a rule with no plugin, the skill does not need to say it. A slash command does not exist with no plugin, so a build skill, a review skill and the planner run with the plugin only.
+**Run the task with no plugin too.** When the agent obeys a rule with no plugin, the skill does not need the rule. A slash command does not exist with no plugin, so a build skill, a review skill and the planner run with the plugin only.
 
 **What this method cannot prove.** A task runs in an empty folder with no installed app. So it cannot prove a rule that needs a real build: a flow in a browser, a screen against its design, the push hook, CI, "the test before its code", "one commit per task". Prove those in a real build of an app, and list them as `not tested` until then. A lint rule and a hook need no task: prove a lint rule with a bad sample and a good sample, and a hook with its test file.
 
