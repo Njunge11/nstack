@@ -13,14 +13,56 @@ Each example shows its rules as comments. A comment is a rule.
 
 ### The layer of a test
 
-Each layer has one test setup:
+Each layer has one test setup.
 
-- **A repo** runs on PGlite with the real schema.
-- **A service's behavior** is tested through the entry point that exposes it, on the real database. A service test on a fake exists only for a branch that no entry-point test reaches: a failure that the repo raises, a race that the fake stages, a service that no entry point exposes yet.
-- **An entry point** is driven through its real interface: a tRPC procedure through `createCaller`, an MCP tool through its registered handler, an eve tool through its body in `api/<name>.tool.ts` with the real service, a route handler through a real request, a workflow step as a plain function with its dependencies passed in, a workflow function through the `@workflow/vitest` plugin in a `*.integration.test.ts` file.
+```ts
+// features/orders/db/__tests__/orders.repo.test.ts
+// A repo runs on PGlite with the real schema.
+await inRollback(async (tx) => {
+  await tx.insert(orders).values(anOrder);
+  const [cancelled] = await makeOrdersRepo(tx).cancelOrder(anOrder.id, STORE_ID);
+  expect(cancelled.status).toBe("cancelled");
+});
+
+// features/orders/api/__tests__/orders.router.test.ts
+// A service's behavior is tested through the entry point that exposes it, on the real database.
+// An entry point is driven through its real interface. A tRPC procedure: through createCaller.
+const caller = createCaller(ctx);
+expect(await caller.orders.cancel({ orderId })).toEqual({ status: "cancelled" });
+
+// features/orders/mcp/__tests__/orders.tool.test.ts
+// An MCP tool: through its registered handler.
+expect(await cancelOrder({ order_id: orderId }, scope)).toMatchObject({ structuredContent: { cancelled: true } });
+
+// features/orders/api/__tests__/get-order.tool.test.ts
+// An eve tool: through its body in api/<name>.tool.ts, with the real service.
+expect(await getOrderBody({ order_id: orderId }, member, makeOrdersService({ repo: makeOrdersRepo(db) }))).toMatchObject({ id: orderId });
+
+// A route handler: through a real request.
+import { POST } from "@/app/api/webhooks/payments/route";
+const response = await POST(new Request("http://localhost/api/webhooks/payments", { method: "POST", body: JSON.stringify(event) }));
+expect(response.status).toBe(200);
+
+// features/orders/workflows/fulfil-order/__tests__/steps.test.ts
+// A workflow step: as a plain function, with its dependencies passed in.
+const deps = { orders: makeOrdersService({ repo: makeOrdersRepo(db) }), email: fakeEmail };
+expect(await sendReceipt(orderId, deps)).toEqual({ status: "sent" });
+
+// features/orders/workflows/fulfil-order/__tests__/fulfil-order.integration.test.ts
+// A workflow function: through the @workflow/vitest plugin, in a *.integration.test.ts file.
+import { resumeHook, start } from "workflow/api";
+import { waitForHook } from "@workflow/vitest";
+
+const run = await start(fulfilOrder, [orderId]);
+await waitForHook(run, { token: `approve:${orderId}` });
+await resumeHook(`approve:${orderId}`, { approved: false });
+expect(await run.returnValue).toEqual({ status: "refused" });
+```
 
 ```ts
 // features/products/api/__tests__/products.service.test.ts
+// A service test on a fake exists only for a branch that no entry-point test reaches: a failure that the repo
+// raises, a race that the fake stages, a service that no entry point exposes yet.
 // The service's own branch: it maps the repo's answer to the outcome. Use the smallest fake that the branch needs.
 const svc = makeProductsService({ repo: { ...reads, softDeleteProduct: async () => "p1" } });
 expect(await svc.deleteProduct("p1", STORE_ID)).toEqual({ status: "deleted" });

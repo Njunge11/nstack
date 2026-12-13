@@ -130,9 +130,16 @@ cancel: orgProcedure.input(cancelOrderInput).mutation(({ ctx, input }) =>
   }).cancelOrder(input.orderId, ctx.storeId)),
 ),
 
+// api/place-order.service.ts
 // A send that must not be lost after the commit writes an outbox row in the same transaction as the business
 // writes. The same change adds the workflow step that sends the row and marks it sent: a row with no sender sends
 // nothing.
+async function placeAndRecord(repo: OrdersRepo) {
+  const [order] = await repo.insertOrder(draft);
+  await repo.insertOutboxRow({ topic: "order-confirmation", orderId: order.id });
+  return order;
+}
+const order = await deps.write(placeAndRecord);
 ```
 
 ### Queries

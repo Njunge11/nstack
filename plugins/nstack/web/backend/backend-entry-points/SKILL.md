@@ -83,7 +83,30 @@ registerIdempotent("cancel_order", CANCEL_ORDER_CONFIG, cancelOrder);
 **Wire this once, not per feature,** with the primitives of the official SDK:
 
 - The one MCP endpoint (Streamable HTTP), its framework adapter, and its OAuth or bearer middleware. A tool handler never touches the transport or a token.
-- The idempotency wrapper. It derives the key on the server from `Mcp-Session-Id`, the tool name and the SHA-256 of the canonical arguments, so the server assigns a session ID. It reserves the key when the call starts, stores the first result (a success or a failure) and replays it on a repeat. A repeat that comes while the first call runs waits for that result. A call that never started stores nothing. An entry expires after about one hour, which limits the risk of an identical repeat that a person meant. A read-only tool skips the wrapper.
+- The idempotency wrapper:
+
+```ts
+// lib/mcp/register-idempotent.ts
+import { createHash } from "node:crypto";
+
+// A read-only tool skips the wrapper.
+export function registerIdempotent(name: string, config: ToolConfig, handler: ToolHandler) {
+  return register(name, config, async (args, scope) => {
+    // It derives the key on the server from Mcp-Session-Id, the tool name and the SHA-256 of the canonical
+    // arguments, so the server assigns a session ID.
+    const key = [scope.sessionId, name, createHash("sha256").update(canonicalJson(args)).digest("hex")].join(":");
+    // It reserves the key when the call starts. An entry expires after about one hour, which limits the risk of an
+    // identical repeat that a person meant.
+    const reserved = await idempotency.reserve(key, { expiresInSeconds: 60 * 60 });
+    // It replays the first result on a repeat. A repeat that comes while the first call runs waits for that result.
+    if (!reserved) return idempotency.firstResult(key);
+    // It stores the first result (a success or a failure). A call that never started stores nothing.
+    const result = await handler(args, scope);
+    await idempotency.store(key, result);
+    return result;
+  });
+}
+```
 
 ### eve agent tool
 

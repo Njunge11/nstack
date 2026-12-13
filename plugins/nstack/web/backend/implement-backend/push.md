@@ -9,7 +9,21 @@ For the `open-feature-pr` skill. It has the stack facts of a push in a repo of t
 
 ## A rebase that conflicts
 
-When the rebase conflicts on a drizzle `meta/_journal.json` or `meta/NNNN_snapshot.json`, another task took the same migration number. Keep main's journal and snapshot: during a rebase `--ours` is main, so run `git checkout --ours -- <journal> <snapshot>`. Delete the branch's own `.sql` file of that number with `git rm`, then `git rebase --continue`. When the rebase ends, run the repo's `drizzle-kit generate` and commit the new migration. Never merge two journals by hand: drizzle skips a migration whose `when` is older than one it already ran, with no error.
+When the rebase conflicts on a drizzle `meta/_journal.json` or `meta/NNNN_snapshot.json`, another task took the same migration number.
+
+```bash
+# Keep main's journal and snapshot: during a rebase --ours is main.
+git checkout --ours -- <journal> <snapshot>
+git add <journal> <snapshot>
+# Delete the branch's own .sql file of that number.
+git rm <the branch's NNNN_name.sql>
+git rebase --continue
+# When the rebase ends, run the repo's drizzle-kit generate and commit the new migration.
+# Never merge two journals by hand: drizzle skips a migration whose `when` is older than one it already ran, with no error.
+pnpm --filter <the package of the migration> db:generate
+git add <the drizzle folder>
+git commit -m "<type>(<scope>): <subject>"
+```
 
 ## The tests before the push
 
