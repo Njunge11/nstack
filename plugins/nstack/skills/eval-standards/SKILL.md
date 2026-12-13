@@ -1,6 +1,6 @@
 ---
 name: eval-standards
-description: How a skill of this plugin is proved to work with `claude plugin eval` — that it loads, that each skill it names is invoked, and that the agent does each of its rules. Gives the check for each kind of thing, the case and grader templates, the run commands, the fix for each kind of failure, and the report. Invoke it each time you add or change a skill, an agent file, a hook or a lint rule of the plugin, before the push, and before you write, run or report an eval.
+description: Tests a skill of this plugin with `claude plugin eval`. The test proves three things. The skill loads. Each skill that it names loads too. The agent obeys each rule of the skill. Use it after each change to a skill, an agent file, a hook or a lint rule, and before the push.
 ---
 
 # Eval standards
