@@ -84,6 +84,8 @@ evals/                       ← the developer's: no agent writes, runs or requi
 At the repo root, outside every app:
 
 ```
+packages/db/src/schema/
+  <domain>.ts                ← a table that more than one app uses; a table of one app stays in that app's db/schema/
 packages/e2e/                ← the end-to-end suite (e2e/ at the root of a repo with one app); the `e2e-tests` skill owns its files
   flows/<app>/<flow>.spec.ts ← one file per flow of an app: its steps, failure paths and edge cases
   screens/screens.spec.ts    ← compares each route of SCREENS with its design
