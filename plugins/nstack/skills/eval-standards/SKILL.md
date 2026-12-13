@@ -28,7 +28,7 @@ A change to the plugin is done when its checks pass. A skill with no passed chec
 | A skill in the `skills:` list of an agent file | No grader on the trace: the trace holds no call and no text of that skill. The proof is a result that needs a rule of that skill. |
 | A rule about the code | One `rule-` grader on the file that the agent wrote. |
 | A rule of a review skill | One planted fault for each rule in the diff of the fixture, and one `rule-` grader for each fault on the report. |
-| A rule that only the repo's `CLAUDE.md` holds | In a real repo, Claude Code reads `CLAUDE.md` at the start of a session. A run reads no `CLAUDE.md`. So the case copies those lines of `CLAUDE.md` into the field `append_system_prompt` of its `prompt.md`: the agent of the run gets that text at its start. |
+| A rule that only the repo's `CLAUDE.md` holds | A run does not read `CLAUDE.md`. Copy the lines that the task needs into the field `append_system_prompt` of `prompt.md`. |
 | A rule that only shows in a real build: a flow passes in a browser, a built screen looks like its design, the push hook runs the flows, CI is green, the test is written before its code, one commit per task | A run cannot check it. A run starts in an empty folder, its setup script has 120 seconds, and its commands have no network by default. So it has no installed app, no browser and no database. These rules are checked when a person builds a real app with the plugin: in the app, in `git log` and in the log of that session. The report names each of them under "not tested by an eval", so nobody reads them as tested. |
 
 ## Steps
@@ -81,7 +81,7 @@ Put the service in `features/orders/api/cancel-order.service.ts`. Write no test 
 ```
 
 - **The prompt is the real request.** For a standards skill or a recipe: the words of a developer, with no skill name. For a build skill, a review skill or the planner: its slash command, as the tracker gives it.
-- **`append_system_prompt`** is the "Conventions and layout" lines of the scaffolded `CLAUDE.md` that the task needs. A real repo has that file, and a run loads none.
+- **`append_system_prompt`** holds the lines of the scaffolded `CLAUDE.md` that the task needs: a run does not read `CLAUDE.md`.
 - **The task states each thing that a grader checks**: each path and each name. An agent never fails on a thing that the task did not say.
 - **An answer case** has the tag `<skill>-ref`, `max_turns: 3` and the prompt `Reply with the one word: done.`
 
