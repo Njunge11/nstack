@@ -74,7 +74,7 @@ export function HydrateClient({ children }: { children: React.ReactNode }) {
 export const createTRPCContext = cache(async () => makeContext(await headers()));
 ```
 
-A page prefetches several procedures. With `cache()` they get one context, and the context holds the session read (`trpc-backend-standards`, "A check of a base procedure runs one time for each request"). A `ctx` function with no `cache()` makes a new context for each prefetch, and each prefetch reads the session and the roles again. Proof: a router test calls two procedures on one context with `shared` and counts one session statement.
+A page prefetches several procedures. With `cache()` they get one context, and the context holds the session read (`trpc-backend-standards`, "Auth"). A `ctx` function with no `cache()` makes a new context for each prefetch, and each prefetch reads the session and the roles again. Proof: a router test calls two procedures on one context with `shared` and counts one session statement.
 
 **`lib/trpc/react.tsx`** — browser provider. The QueryClient is a **module-level singleton in the browser**, **new-per-request on the server** (never share one across requests). Exposes `useTRPC()`. This is the shape of the tRPC docs' `trpc/client.tsx` (trpc.io/docs/client/tanstack-react-query/server-components):
 
