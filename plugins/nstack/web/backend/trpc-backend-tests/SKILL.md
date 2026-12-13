@@ -27,8 +27,8 @@ expect(await svc.deleteProduct("p1", STORE_ID)).toEqual({ status: "deleted" });
 
 // Never assert behavior that lives in the fake: a fake that filters deleted rows itself stays green when the real
 // repo forgets its isNull(deletedAt) filter. The filter is a repo behavior, and the repo test proves it on PGlite.
-// A stateful fake exists only when two service tests share it. It lives in <source>.repo.fake.ts beside the real
-// repo, and a contract test runs the same assertions on the fake and on the real repo on PGlite.
+// A stateful fake exists only when two service tests share it. It lives in __fixtures__/ (web-structure), and a
+// contract test runs the same assertions on the fake and on the real repo on PGlite.
 ```
 
 ### The statement budget

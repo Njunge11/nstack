@@ -25,7 +25,7 @@ export async function fulfilOrder(orderId: string) {
   if (order.status === "outOfStock") return order;
   // A person approves through createHook(), and an authorized procedure resumes it with resumeHook(). Never
   // createWebhook() for an approval: the token in its public URL is the only authorization that it performs.
-  const approval = createHook<{ approved: boolean }>({ token: `approve:${orderId}` });
+  using approval = createHook<{ approved: boolean }>({ token: `approve:${orderId}` });
   const { approved } = await approval;
   if (!approved) return { status: "refused" as const };
   return chargeCustomer(orderId);

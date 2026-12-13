@@ -96,7 +96,7 @@ export const protectedProcedure = baseProcedure.use(requireSession);
 
 ```ts
 // api/cancel-order.service.ts
-/** Cancels an order and releases its stock, in one transaction. */
+/** Cancels an order, with its stock released, in one transaction. */
 // The service opens a transaction through a `write` dependency, and it imports no Drizzle type.
 // Its test passes `write: (run) => run(fakeRepo)`.
 export function makeCancelOrderService(deps: {
