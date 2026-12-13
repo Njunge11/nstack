@@ -57,7 +57,7 @@ The composition root binds `write` to db.transaction, one time.
 
 - **A rule that forbids a thing** ("the service never throws an expected failure"). Add the line `match: not_contains`: the check then passes when the pattern is not in the file.
 - **A rule that no text pattern can show** ("the email is sent after the transaction"). Use `type: llm` with `focus` in place of `target`. A model reads the file and answers the body of the check: one `PASS if …` sentence and one `FAIL if …` sentence.
-- **A review skill.** The agent writes a report, not code. Give it a small repo that holds only the feature, with one planted fault for each rule. Each check looks in the report for one fault: the name of its file, and a word of the rule. The repo holds only the feature because `git diff` can fail inside a task (it does with Apple's git), and the reviewer then reads each file.
+- **A review skill.** The agent writes a report, not code. Give it a small repo that holds only the feature, with one planted fault for each rule. Each check looks in the report for one fault: the name of its file, and a word of the rule. The repo holds only the feature: `git` fails inside a task with Apple's git, so the reviewer reads each file of the repo.
 
 **A check can be wrong, so prove each check before you trust it.** Write the answer of the task yourself, two times: one correct version and one version that breaks each rule. Run the checks on the two versions. Each check must pass on the correct version and fail on the wrong version. For a review skill the two versions are two reports: a correct report, and `No problems.`
 
