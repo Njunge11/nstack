@@ -7,8 +7,6 @@ description: Tests a skill of this plugin with `claude plugin eval`. The test pr
 
 A change to the plugin is done when its checks pass. A skill with no passed check is text that nobody proved.
 
-A finished example to copy is `evals/trpc-backend-standards/cancel-order/`. Beside it are its two answer cases: `cancel-order-ref-good/` holds a correct answer, and `cancel-order-ref-bad/` holds a wrong answer. They prove that each grader passes on correct code and fails on wrong code.
-
 ## The check for each thing
 
 | The thing | Its check |
