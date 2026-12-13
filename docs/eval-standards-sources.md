@@ -24,8 +24,8 @@ Each rule of the skill `eval-standards` is from an Anthropic page, or from a pro
 | A run loads no `CLAUDE.md` | Eval page | "no `.claude/` directory, `CLAUDE.md`, or `.mcp.json` loads from above the workspace or inside it, even one a `scaffold_script` wrote" |
 | `append_system_prompt` | Eval page | "`append_system_prompt`: Text appended to the child session's system prompt" |
 | What no eval can run | Eval page | "Shell commands you grant run under the sandbox's network rules"; a fixture script has "a 120-second limit" |
-| The two twins | Agent evals; probe | "it's useful to create a reference solution: a known working output that passes all graders. This proves that the task is solvable and verifies graders are correctly configured." A fixture wrote the solution, and a `{source: file}` grader read it. |
-| A twin's `graders` is a copy | Probe | The tool refused a link: ""graders" must be a real directory inside the case, not a symbolic link". |
+| The two answer cases | Agent evals; probe | "it's useful to create a reference solution: a known working output that passes all graders. This proves that the task is solvable and verifies graders are correctly configured." A fixture wrote the solution, and a `{source: file}` grader read it. |
+| The `graders` of an answer case is a copy | Probe | The tool refused a link: ""graders" must be a real directory inside the case, not a symbolic link". |
 | The prompt is the real request | Eval page; Agent evals | "The prompt is something a person using your plugin might type"; "It's essential that the agent in the eval functions roughly the same as the agent used in production" |
 | The task states each thing that a grader checks | Agent evals | "Everything the grader checks should be clear from the task description; agents shouldn't fail due to ambiguous specs." |
 | 3 runs, with the plugin and with no plugin | Eval page | "One run of a non-deterministic agent tells you little, so each case runs three times by default."; "If a case scores 1.0 both with and without the plugin, the plugin isn't what made it pass." |
@@ -42,6 +42,6 @@ The case `evals/trpc-backend-standards/cancel-order` ran on 13 December 2026 wit
 
 - With the plugin: the skill loaded in 3 of 3 runs, and each of the 6 rule graders passed in 3 of 3 runs.
 - With no plugin: the score was 0.06.
-- The two twins: `-ref-good` 1.00, `-ref-bad` 0.00.
+- The two answer cases: `-ref-good` 1.00, `-ref-bad` 0.00.
 
 Sonnet is not the model of the builders. This run proves the method, not the score of the skill.

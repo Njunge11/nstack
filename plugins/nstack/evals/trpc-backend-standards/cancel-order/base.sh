@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The repo that the task starts in. The twins source this file too.
+# The repo that the task starts in. The two answer cases use this file too.
 set -e
 mkdir -p features/orders/api features/orders/db lib/trpc lib/email
 cat > features/orders/db/orders.repo.ts <<'TS'

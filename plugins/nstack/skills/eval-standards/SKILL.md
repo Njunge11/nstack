@@ -7,7 +7,7 @@ description: Tests a skill of this plugin with `claude plugin eval`. The test pr
 
 A change to the plugin is done when its checks pass. A skill with no passed check is text that nobody proved.
 
-The model case is `evals/trpc-backend-standards/cancel-order/`, with its two twins.
+A finished example to copy is `evals/trpc-backend-standards/cancel-order/`. Beside it are its two answer cases: `cancel-order-ref-good/` holds a correct answer, and `cancel-order-ref-bad/` holds a wrong answer. They prove that each grader passes on correct code and fails on wrong code.
 
 ## The check for each thing
 
@@ -31,9 +31,9 @@ The model case is `evals/trpc-backend-standards/cancel-order/`, with its two twi
 
 1. **List.** Write one line for each load and each rule of the skill (each comment of an example, each rule of its text), with its check from the table.
    Done when: each line names its case and its grader, or says "not tested by an eval".
-2. **Write the cases**, as few as cover the list. Each case has two twins: `-ref-good` holds a correct solution, and `-ref-bad` a solution that breaks each rule.
+2. **Write the cases**, as few as cover the list. Each case has two answer cases: `-ref-good` holds a correct answer, and `-ref-bad` an answer that breaks each rule.
    Done when: each `rule-` grader quotes its rule in its body.
-3. **Prove the graders.** Copy the `rule-` graders into the twins, and run the twins.
+3. **Prove the graders.** Copy the `rule-` graders into the two answer cases, and run them.
    Done when: each grader passes on `-ref-good` and fails on `-ref-bad`.
 4. **Run** the cases: 3 runs with the plugin and 3 runs with no plugin.
 5. **Fix** each failure, with the table below. Then run that case again.
@@ -44,7 +44,7 @@ The model case is `evals/trpc-backend-standards/cancel-order/`, with its two twi
 
 ```
 evals/<skill>/<case>/
-  base.sh             ← makes the repo that the task starts in; the twins use it too
+  base.sh             ← makes the repo that the task starts in; the answer cases use it too
   fixture.sh          ← source "$(dirname "$0")/base.sh"
   case.yaml           ← schema_version, name, context.scaffold_script: fixture.sh
   prompt.md
@@ -79,7 +79,7 @@ Put the service in `features/orders/api/cancel-order.service.ts`. Write no test 
 - **The prompt is the real request.** For a standards skill or a recipe: the words of a developer, with no skill name. For a build skill, a review skill or the planner: its slash command, as the tracker gives it.
 - **`append_system_prompt`** is the "Conventions and layout" lines of the scaffolded `CLAUDE.md` that the task needs. A real repo has that file, and a run loads none.
 - **The task states each thing that a grader checks**: each path and each name. An agent never fails on a thing that the task did not say.
-- **A twin** has the tag `<skill>-ref`, `max_turns: 3` and the prompt `Reply with the one word: done.`
+- **An answer case** has the tag `<skill>-ref`, `max_turns: 3` and the prompt `Reply with the one word: done.`
 
 ## The graders
 
@@ -108,16 +108,16 @@ The composition root binds `write` to db.transaction, one time.
 - A rule that forbids a thing has `match: not_contains`.
 - A pattern accepts each correct way to write the rule, not only the way of the skill's example.
 - An `llm` grader reads only the last message. Its body is one `PASS if …` sentence and one `FAIL if …` sentence.
-- The `graders` folder of a twin is a copy, never a symbolic link: the tool refuses a link.
+- The `graders` folder of an answer case is a copy, never a symbolic link: the tool refuses a link.
 
 ## The run
 
 Run from the plugin directory, with the model that builds with the skill.
 
 ```bash
-# The twins: copy the rule graders, then prove them.
-for twin in evals/<skill>/*-ref-good evals/<skill>/*-ref-bad; do
-  rm -rf "$twin/graders"; mkdir "$twin/graders"; cp "${twin%-ref-*}"/graders/rule-*.md "$twin/graders/"
+# The answer cases: copy the rule graders, then prove them.
+for answer in evals/<skill>/*-ref-good evals/<skill>/*-ref-bad; do
+  rm -rf "$answer/graders"; mkdir "$answer/graders"; cp "${answer%-ref-*}"/graders/rule-*.md "$answer/graders/"
 done
 claude plugin eval . --tag <skill>-ref --ablation none --runs 1 --scaffold --trust-plugin --no-publish
 
@@ -139,7 +139,7 @@ claude plugin eval . --tag <skill> --scaffold --allow-tools Write Edit --model <
 | The same rule fails again, and code can check it | Make it a lint rule or a hook, and remove it from the skill. |
 | A `rule-` grader passes in each run with no plugin | The agent does this with no skill. Remove the text of the rule from the skill, and keep the grader. |
 
-Never change a grader, a prompt or a fixture to make a run pass. Change one only when the twins or the trace prove that it is wrong.
+Never change a grader, a prompt or a fixture to make a run pass. Change one only when the answer cases or the trace prove that it is wrong.
 
 ## The report
 
