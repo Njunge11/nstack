@@ -1,0 +1,3 @@
+plugins/nstack/evals/results/
+# The graders of a twin are a copy that the run command makes.
+plugins/nstack/evals/**/*-ref-*/graders/

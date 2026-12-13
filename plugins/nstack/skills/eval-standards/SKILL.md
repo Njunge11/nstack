@@ -1,116 +1,154 @@
 ---
 name: eval-standards
-description: How the evals of a plugin skill are written, run and reported. The only way. Each rule is from the two Anthropic pages "Skill authoring best practices" and "Test plugins with evals". It gives the order of the work, the rules for a prompt and for a grader, the run command, how to read the result, and the checklist that a suite must pass before a score is reported. Invoke it before you write, change, run or review an eval case, an eval suite or a grader for `claude plugin eval`, and before you report an eval score.
+description: How a skill of this plugin is proved to work with `claude plugin eval` — that it loads, that each skill it names is invoked, and that the agent does each of its rules. Gives the check for each kind of thing, the case and grader templates, the run commands, the fix for each kind of failure, and the report. Invoke it each time you add or change a skill, an agent file, a hook or a lint rule of the plugin, before the push, and before you write, run or report an eval.
 ---
 
 # Eval standards
 
-This is how the evals of a skill are written, run and reported. There is no other way. Walk the checklist at the end before you report a score.
+A change to the plugin is done when its checks pass. A skill with no passed check is text that nobody proved.
 
-## Words
+The model case is `evals/trpc-backend-standards/cancel-order/`, with its two twins.
 
-- **Case**: one directory with `prompt.md`, `case.yaml` and `graders/`.
-- **Grader**: one file in `graders/`. It is one pass or fail check on a run.
-- **With-arm**: the runs with the plugin. **Without-arm**: the same runs with no plugin.
-- **Δ**: the with-arm score minus the without-arm score.
-- **Gap**: a case that the agent fails with no plugin. Its without-arm score is below 1.00.
+## The check for each thing
 
-## The order of the work
+| The thing | Its check |
+| --- | --- |
+| A `SKILL.md` | Fewer than 500 lines and fewer than 15,000 characters. After a compaction, Claude Code keeps only the first 5,000 tokens of a skill. |
+| A lint rule | A bad sample and a good sample with oxlint. No eval case. |
+| A hook | Its own test file (`node --test`). No eval case. |
+| A skill that a slash command starts | No grader. The harness loads it, and the trace has no `Skill` call for it. |
+| A skill that a request, `CLAUDE.md` or a second skill names | A `load-` grader (`tool_used: Skill`). It also counts a call inside a subagent. |
+| A skill invoked with an argument (`plan`, `push`) | A `load-` grader with `tool_used: Read` on the file of the argument. |
+| A load with a condition | Two cases: one where it must load, and one where it must not (`min: 0`, `max: 0`, `arm: both`). |
+| A skill in the `skills:` list of an agent file | No grader on the trace: the trace holds no call and no text of that skill. The proof is a result that needs a rule of that skill. |
+| A rule about the code | One `rule-` grader on the file that the agent wrote. |
+| A rule of a review skill | One planted fault for each rule in the diff of the fixture, and one `rule-` grader for each fault on the report. |
+| A rule about the order of the work (the test before the code, one commit per task) | `tool_order`, or `tool_used` with `min` and `max`. No other rule is graded on the steps. |
+| A rule that only the repo's `CLAUDE.md` holds | The case gives that section in `append_system_prompt`. A run loads no `CLAUDE.md`. |
+| A rule that needs a built app, a browser, a database or the network (the flows, the design check, the push hook, CI) | No eval can run it. A real build of an app checks it. The report lists it as "not tested by an eval". |
 
-1. Write the cases before you write or change the skill text.
-2. Write three cases or more for one skill. Each case is a task from real use of the skill.
-3. Run the suite. Read the without-arm score of each case.
-4. A case with a without-arm score of 1.00 is not a gap. The plugin did not make it pass. It does not count as one of the three. Keep it only to find a regression.
-5. Write in the skill only the text that the gaps need.
-6. After each change of the skill, run the suite again and compare Δ with the last run.
+## Steps
 
-## The prompt
+1. **List.** Write one line for each load and each rule of the skill (each comment of an example, each rule of its text), with its check from the table.
+   Done when: each line names its case and its grader, or says "not tested by an eval".
+2. **Write the cases**, as few as cover the list. Each case has two twins: `-ref-good` holds a correct solution, and `-ref-bad` a solution that breaks each rule.
+   Done when: each `rule-` grader quotes its rule in its body.
+3. **Prove the graders.** Copy the `rule-` graders into the twins, and run the twins.
+   Done when: each grader passes on `-ref-good` and fails on `-ref-bad`.
+4. **Run** the cases: 3 runs with the plugin and 3 runs with no plugin.
+5. **Fix** each failure, with the table below. Then run that case again.
+   Done when: each grader passes in 3 of 3 runs with the plugin. After 3 rounds on one grader, go on and report it as open.
+6. **Report**, in the format below.
 
-- The prompt is a request that a user types. It never names the skill and never tells the agent to use a skill.
-- The prompt and the workspace of the case have all that the task needs. A run starts in an empty directory.
-- One case of the suite is a request that the skill must not handle.
+## A case
+
+```
+evals/<skill>/<case>/
+  base.sh             ← makes the repo that the task starts in; the twins use it too
+  fixture.sh          ← source "$(dirname "$0")/base.sh"
+  case.yaml           ← schema_version, name, context.scaffold_script: fixture.sh
+  prompt.md
+  graders/
+    load-<skill>.md   ← one for each load
+    rule-<rule>.md    ← one for each rule
+evals/<skill>/<case>-ref-good/   ← fixture.sh sources ../<case>/base.sh, then writes the correct files
+evals/<skill>/<case>-ref-bad/    ← the same, with files that break each rule
+```
+
+`prompt.md` of a case:
 
 ```markdown
-<!-- WRONG: names the skill -->
-Use the mobile-backend skill to add `GET /todos/:id`.
+---
+tags: [trpc-backend-standards]
+allowed_tools: [Read, Glob, Grep, Skill]
+max_turns: 40
+timeout_seconds: 900
+append_system_prompt: |
+  The nstack plugin skills are the standard. Invoke them with the Skill tool
+  before the work, and every change must follow their rules:
 
-<!-- RIGHT -->
-Add `GET /todos/:id`. It returns the todo, or a 404 when it does not exist.
+  - backend work: `nstack:trpc-backend-standards`, `nstack:trpc-backend-tests`
+---
+Add the procedure `orders.cancel` to `features/orders/api/orders.router.ts`. Its input is `{ orderId: string }`.
+
+It cancels an order of the store and releases the stock of the order. An order that is not in the store is refused.
+
+Put the service in `features/orders/api/cancel-order.service.ts`. Write no test and run no command.
 ```
+
+- **The prompt is the real request.** For a standards skill or a recipe: the words of a developer, with no skill name. For a build skill, a review skill or the planner: its slash command, as the tracker gives it.
+- **`append_system_prompt`** is the "Conventions and layout" lines of the scaffolded `CLAUDE.md` that the task needs. A real repo has that file, and a run loads none.
+- **The task states each thing that a grader checks**: each path and each name. An agent never fails on a thing that the task did not say.
+- **A twin** has the tag `<skill>-ref`, `max_turns: 3` and the prompt `Reply with the one word: done.`
 
 ## The graders
 
-- Each case has the grader `skill-fired.md`:
+`graders/load-trpc-backend-standards.md`:
 
 ```markdown
 ---
 type: tool_used
 tool: Skill
-input_match: "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?<skill-name>\""
+input_match: "trpc-backend-standards"
 ---
 ```
 
-- The case that the skill must not handle has that grader with `min: 0`, `max: 0` and `arm: both`.
-- Each case has one grader or more on the result (the last message or a file), and one grader on the steps (`tool_used` or `tool_order`).
-- A file that the agent wrote is graded with `regex` graders on its contents. Never an `llm` grader on a file.
-- An `llm` grader reads only the last message. Its body is one `PASS if ...` sentence and one `FAIL if ...` sentence with concrete conditions.
-- The target of a file is `{source: file, path: <path>}`. Never `files`: that is the list of paths, not the contents.
-- For a build, a test or a check: the prompt tells the agent to run the command, the command writes its outcome to a file, a `regex` grader reads that file, and a `tool_used` grader with `input_match` proves that the command ran.
-- A regex is JavaScript. The default target is `last_message`. Case-insensitive is `flags: i`.
+`graders/rule-router-binds-write.md`:
 
 ```markdown
-<!-- WRONG: a model judges a long file -->
----
-type: llm
-focus: {source: file, path: .eval/src.txt}
----
-PASS if the two writes run in one transaction.
-
-<!-- RIGHT: a pattern on the file -->
 ---
 type: regex
-target: {source: file, path: .eval/src.txt}
-pattern: "repo\\.atomic\\("
+target: {source: file, path: features/orders/api/orders.router.ts}
+pattern: "write\\s*:[\\s\\S]{0,120}\\.transaction\\("
 ---
+The composition root binds `write` to db.transaction, one time.
 ```
+
+- One rule has one grader, on the file. Never an `llm` grader on a file.
+- A rule that forbids a thing has `match: not_contains`.
+- A pattern accepts each correct way to write the rule, not only the way of the skill's example.
+- An `llm` grader reads only the last message. Its body is one `PASS if …` sentence and one `FAIL if …` sentence.
+- The `graders` folder of a twin is a copy, never a symbolic link: the tool refuses a link.
 
 ## The run
 
-Run this from the plugin directory, with the model that uses the skill. When more than one model uses the skill, run it one time for each of those models:
+Run from the plugin directory, with the model that builds with the skill.
 
 ```bash
-claude plugin eval . --model <model> --judge-model sonnet --trust-plugin --no-publish -j 6
+# The twins: copy the rule graders, then prove them.
+for twin in evals/<skill>/*-ref-good evals/<skill>/*-ref-bad; do
+  rm -rf "$twin/graders"; mkdir "$twin/graders"; cp "${twin%-ref-*}"/graders/rule-*.md "$twin/graders/"
+done
+claude plugin eval . --tag <skill>-ref --ablation none --runs 1 --scaffold --trust-plugin --no-publish
+
+# The cases: 3 runs for each arm.
+claude plugin eval . --tag <skill> --scaffold --allow-tools Write Edit --model <model> --judge-model sonnet --trust-plugin --no-publish -j 6
 ```
 
-- Add `--scaffold` when a case has a `scaffold_script`.
-- Add `--allow-tools <tools>` for each tool of a case that is not read-only.
-- A score that you report comes from 3 runs for each arm, with the two arms. Never report a score of `--runs 1` or `--ablation none`.
-- While you write a grader, run `--case <name> --runs 1 --ablation none`. Do not report that score.
+- Add `--allow-tools` for each other tool that a case needs, such as `"Bash(git *)"` for a review.
+- Add `--keep-temp` to read the trace of a run (`out/trace.jsonl`).
 
-## Read the result
+## A failure and its fix
 
-- For each grader that failed, read its explanation in `report.html`. For an `llm` grader, read the votes and the evidence.
-- With-arm 1.00 and without-arm 1.00: the plugin did not make the case pass. The case is not a gap.
-- Δ near 0 and `skill-fired` fails: the description of the skill does not trigger on the prompt. Change the description, not the prompt.
-- `skill-fired` passes and Δ is negative: the judge is wrong before the plugin is wrong. Make the rubric tighter.
+| The failure | The fix |
+| --- | --- |
+| A grader fails on `-ref-good`, or passes on `-ref-bad` | The grader is wrong. Fix the grader. |
+| A grader fails in each run with the plugin | Read the trace first. Most often the task does not say a thing that the grader checks: fix the task. |
+| A `load-` grader fails | Write the load as an instruction that names the skill (`Invoke with the Skill tool: …`), in the Load step or in `CLAUDE.md`. For a skill that a plain request must start, change its `description`. |
+| A `rule-` grader fails and its skill was loaded | Give the rule a comment of its own, at the line of the example where the code is, and move it up in the skill. |
+| The same rule fails again, and code can check it | Make it a lint rule or a hook, and remove it from the skill. |
+| A `rule-` grader passes in each run with no plugin | The agent does this with no skill. Remove the text of the rule from the skill, and keep the grader. |
+
+Never change a grader, a prompt or a fixture to make a run pass. Change one only when the twins or the trace prove that it is wrong.
 
 ## The report
 
-- The first line gives the number of gap cases of the skill.
-- For each case and each model: the with-arm score, the without-arm score, Δ, and the number of runs where `skill-fired` passed.
-- Never write "the skill works" from the with-arm score alone.
+```
+<skill>, model <model>, <date>
+load  trpc-backend-standards            with 3/3
+rule  router-binds-write                with 3/3   without 0/3
+rule  expected-failure-is-returned      with 2/3   without 0/3   open: <the cause from the trace>
+not tested by an eval: <each rule that needs a real build>
+```
 
-## Checklist
-
-1. The skill has three cases or more that are gaps (without-arm score below 1.00).
-2. No prompt names the skill or tells the agent to use a skill.
-3. One case is a request that the skill must not handle, with `min: 0`, `max: 0`, `arm: both`.
-4. Each other case has `skill-fired.md`, and it passed in each with-arm run.
-5. Each case has one grader on the result and one grader on the steps.
-6. No `llm` grader reads a file. No grader has the target `files`.
-7. Each `llm` grader has one `PASS if` and one `FAIL if` with concrete conditions.
-8. Each build, test or check outcome is a file that a `regex` grader reads, with a `tool_used` grader for the command.
-9. The scores are from 3 runs for each arm, with the two arms.
-10. The suite ran with each model that uses the skill, and with no other model.
-11. Each failed grader was read in the report, and its failure is a fault of the code, not of the grader.
-12. The report gives the with-arm score, the without-arm score and Δ for each case and each model.
+Never write "the skill works" when a line is open or a rule has no line.

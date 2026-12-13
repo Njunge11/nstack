@@ -1,35 +1,47 @@
 # The sources of `eval-standards`
 
-Each rule of the skill `eval-standards` is from one of two Anthropic pages. The words below are exact quotes, read on 2026-11-30.
+Each rule of the skill `eval-standards` is from an Anthropic page, or from a probe run with `claude plugin eval` (Claude Code 2.1.346, 13 December 2026). The words in quotes are exact, read on 13 December 2026.
 
-- **Skill guide**: "Skill authoring best practices", https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 - **Eval page**: "Test plugins with evals", https://code.claude.com/docs/en/plugin-evals
+- **Skill guide**: "Skill authoring best practices", https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
+- **Agent evals**: "Demystifying evals for AI agents", https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
+- **Skills docs**: "Extend Claude with skills", https://code.claude.com/docs/en/skills
+- **Subagents docs**: https://code.claude.com/docs/en/sub-agents
 
-| Rule of the skill | Page | Exact words |
+| Rule of the skill | Source | Exact words, or what the probe showed |
 | --- | --- | --- |
-| Cases before the skill text | Skill guide | "Create evaluations BEFORE writing extensive documentation." |
-| Find the gaps with no skill | Skill guide | "Identify gaps: Run Claude on representative tasks without a Skill. Document specific failures or missing context." |
-| Three cases or more | Skill guide | "Create evaluations: Build three scenarios that test these gaps." Checklist: "At least three evaluations created" |
-| The without-arm score | Skill guide | "Establish baseline: Measure Claude's performance without the Skill." |
-| Only the text that the gaps need | Skill guide | "Write minimal instructions: Create just enough content to address the gaps and pass evaluations." |
-| Run again after each change | Skill guide | "Iterate: Run evaluations, compare against baseline, and refine." |
-| Tasks from real use | Skill guide | Checklist: "Tested with real usage scenarios" |
-| Each model that uses the skill | Skill guide | "Test your Skill with all the models you plan to use it with." |
-| With 1.00 and without 1.00 is not a gap | Eval page | "If a case scores 1.0 both with and without the plugin, the plugin isn't what made it pass." |
-| The prompt does not name the skill | Eval page | "a request one of your skills should handle, phrased the way a user would type it rather than naming the skill" |
-| The workspace has all that the task needs | Eval page | "Each run starts in an empty working directory, so put whatever the task needs in the prompt itself" |
-| A request that the skill must not handle | Eval page | "proposes prompts that should and shouldn't trigger the plugin"; "set `arm: both` on a grader to score it in both arms"; "check with `min: 0` and `max: 0`" |
-| `skill-fired.md` | Eval page | "Then add a second grader that checks whether your skill is what produced the answer." |
-| One grader on the result, one on the steps | Eval page | "Give each case one grader on the result, such as the final message or a produced file, and one on the steps Claude took to produce it, such as `tool_used` or `tool_order`." |
-| `regex` on a file, `llm` on short output | Eval page | "For long output such as a generated file, grade it with a `regex` grader over the file's contents, which checks the whole file the same way every time. Keep `llm` graders for short outputs, with rubrics written as concrete PASS and FAIL conditions." |
-| Never the target `files` | Eval page | "Your graders target `files`, the list of created paths, when you meant the file's contents. Use `{ source: file, path: <path> }` as the `target` or `focus`." |
-| A build, a test or a check | Eval page | "To check that a build or test passed inside the run, have the prompt ask Claude to run it and write the outcome to a file, grade that file, and assert the command ran with a `tool_used` grader whose `input_match` names the command." |
-| The regex rules | Eval page | "the default `target` is `last_message`, not the trace"; "regexes use JavaScript syntax, so put `i` in `flags` rather than writing `(?i)`" |
-| 3 runs for each arm | Eval page | "One run of a non-deterministic agent tells you little, so each case runs three times by default."; "A single run is noisy, so confirm any change at the default three runs before you trust it." |
-| `--runs 1 --ablation none` while you write a grader | Eval page | "`--ablation none`: every case runs one arm, which halves the cost when you don't need the comparison, such as while iterating on graders." |
-| `--judge-model sonnet` | Eval page | "A small judge model can mark a correct answer wrong because it's formatted differently from what the rubric describes. Re-run with `--judge-model sonnet`, and tighten the rubric so formatting doesn't decide the verdict." |
-| Read each failed grader | Eval page | "A failed grader is already expanded with its explanation, and an `llm` grader also shows the judge's votes and the evidence it was shown, which is where you find out why a run scored low." |
-| Δ near 0 and `skill-fired` fails | Eval page | "a `Δ` near zero with the case's `tool_used: Skill` grader failing, which means Claude isn't choosing your skill on natural phrasing." |
-| `skill-fired` passes and Δ is negative | Eval page | "If a case's `tool_used: Skill` grader passes but `Δ` is negative, suspect the judge before the plugin." |
+| A `SKILL.md` has fewer than 500 lines | Skill guide | "Keep the `SKILL.md` body under 500 lines for optimal performance." |
+| A `SKILL.md` has fewer than 15,000 characters | Skills docs | "Claude Code re-attaches the most recent invocation of each skill after the summary, keeping the first 5,000 tokens of each." The docs give no way to count tokens. 15,000 characters is our measure: 3 characters for each token, which leaves a margin for code. |
+| A hook for a rule that must hold each time | Skills docs | "Claude skipped a rule that must hold every time: move the rule into a hook" |
+| A skill that a slash command starts has no `Skill` call | Probe | The prompt `/probe:gamma plan` loaded the skill and the trace had 0 `Skill` calls. |
+| `tool_used: Skill` counts a call inside a subagent | Probe | A forked skill's subagent called `Skill`; the grader counted 1 call. |
+| An argument: `tool_used: Read` on its file | Probe | The run of `/probe:gamma plan` had one `Read` of `skills/gamma/plan.md`. |
+| Two cases for a load with a condition | Agent evals; Eval page | "Test both the cases where a behavior should occur and where it shouldn't."; "set `arm: both` on a grader to score it in both arms, which is what you want for a "must not invoke the skill" check with `min: 0` and `max: 0`" |
+| A preloaded skill has no call and no text in the trace | Subagents docs; probe | "The full skill content is injected, not only the description." A `regex` on the trace did not find a marker that only the preloaded skill holds, and the subagent gave the skill's fact with no tool call. |
+| One grader for each rule | Agent evals | "create clear, structured rubrics to grade each dimension of a task, and then grade each dimension with an isolated LLM-as-judge rather than using one to grade all dimensions" |
+| A `regex` grader on a file, never an `llm` grader | Eval page; Agent evals | "For long output such as a generated file, grade it with a `regex` grader over the file's contents, which checks the whole file the same way every time."; "We recommend choosing deterministic graders where possible" |
+| The steps are graded only for a load and for a rule about the order | Agent evals | "it's often better to grade what the agent produced, not the path it took" |
+| A run loads no `CLAUDE.md` | Eval page | "no `.claude/` directory, `CLAUDE.md`, or `.mcp.json` loads from above the workspace or inside it, even one a `scaffold_script` wrote" |
+| `append_system_prompt` | Eval page | "`append_system_prompt`: Text appended to the child session's system prompt" |
+| What no eval can run | Eval page | "Shell commands you grant run under the sandbox's network rules"; a fixture script has "a 120-second limit" |
+| The two twins | Agent evals; probe | "it's useful to create a reference solution: a known working output that passes all graders. This proves that the task is solvable and verifies graders are correctly configured." A fixture wrote the solution, and a `{source: file}` grader read it. |
+| A twin's `graders` is a copy | Probe | The tool refused a link: ""graders" must be a real directory inside the case, not a symbolic link". |
+| The prompt is the real request | Eval page; Agent evals | "The prompt is something a person using your plugin might type"; "It's essential that the agent in the eval functions roughly the same as the agent used in production" |
+| The task states each thing that a grader checks | Agent evals | "Everything the grader checks should be clear from the task description; agents shouldn't fail due to ambiguous specs." |
+| 3 runs, with the plugin and with no plugin | Eval page | "One run of a non-deterministic agent tells you little, so each case runs three times by default."; "If a case scores 1.0 both with and without the plugin, the plugin isn't what made it pass." |
+| A `load-` grader is not part of the score | Eval page | "Claude Code excludes such graders from the score in both arms and reports them in the with-arm as pass/fail indicators only." |
+| The model that builds with the skill | Skill guide | "Test your Skill with all the models you plan to use it with." |
+| A grader that fails in each run: suspect the task | Agent evals | "a 0% pass rate across many trials … is most often a signal of a broken task, not an incapable agent" |
+| Read the trace | Agent evals | "When a task fails, the transcript tells you whether the agent made a genuine mistake or whether your graders rejected a valid solution." |
+| A rule fails: a comment of its own, higher in the skill | Skills docs; this repo | "put the most important instructions near the top of `SKILL.md`". On 19 September 2026 two rules failed because one "sat deep in a format section" and one "sat inside another bullet" (`docs/evals/report-2026-09-19.md`). |
+| A rule that passes with no plugin leaves the skill | Skill guide | "Write minimal instructions: Create just enough content to address the gaps and pass evaluations." |
 
-One rule is stricter than the page. The page says "long output such as a generated file" and "short outputs", with no number. The skill makes that exact: a file gets `regex` graders, and an `llm` grader reads only the last message.
+## The proof of the method
+
+The case `evals/trpc-backend-standards/cancel-order` ran on 13 December 2026 with Sonnet, 3 runs for each arm:
+
+- With the plugin: the skill loaded in 3 of 3 runs, and each of the 6 rule graders passed in 3 of 3 runs.
+- With no plugin: the score was 0.06.
+- The two twins: `-ref-good` 1.00, `-ref-bad` 0.00.
+
+Sonnet is not the model of the builders. This run proves the method, not the score of the skill.
