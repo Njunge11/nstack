@@ -4,7 +4,8 @@
  *
  * `gates(trees)` scopes every entry to the given top-level folders, so an app
  * passes its feature trees and a package passes `["src"]`. A later entry
- * replaces the options of a rule that an earlier entry set for the same file.
+ * replaces the options of a rule that an earlier entry set for the same file,
+ * so each `no-restricted-imports` entry repeats the paths of the first one.
  */
 
 const testIgnores = [
@@ -18,31 +19,31 @@ const factoryReturnsFunctionSelector = {
   selector:
     "ReturnStatement > :matches(ArrowFunctionExpression, FunctionExpression)",
   message:
-    "trpc-backend-standards 23: function returns a function to bind a dependency.",
+    "Only a service or a repo is a factory: a function never returns a function to bind an argument. Pass the dependency as a parameter.",
 };
 const factoryMethodBodySelector = {
   selector:
     'ReturnStatement > ObjectExpression > Property > :matches(ArrowFunctionExpression, FunctionExpression)[body.type="BlockStatement"]',
   message:
-    "trpc-backend-standards 24: factory writes a method body inside the returned object.",
+    "A factory defines each method as a named function in its body and returns the names ({ place, cancel }): the return statement is the whole surface, on one screen.",
 };
 const inlineMultilineCallbackSelector = {
   selector:
     'CallExpression[callee.name!=/^(it|test|describe|beforeEach|afterEach|beforeAll|afterAll)$/] > ArrowFunctionExpression[body.type="BlockStatement"][body.body.length>1]',
   message:
-    "trpc-backend-standards 25: multi-line inline function as a call argument.",
+    "Pass a name, never a body: declare a function of more than one line above the call, with a name.",
 };
 const forcedAssertionSelectors = [
   {
     selector: 'TSAsExpression[typeAnnotation.type="TSNeverKeyword"]',
     message:
-      "trpc-backend-standards 31: `as never` forces a type; type the value at its source.",
+      "Never force a type: `as never` hides a type that does not fit. Type the value at its source.",
   },
   {
     selector:
       'TSAsExpression[expression.type="TSAsExpression"][expression.typeAnnotation.type=/^TS(Any|Unknown)Keyword$/]',
     message:
-      "trpc-backend-standards 31: double assertion (`as unknown as T`) forces a type; type the value at its source.",
+      "Never force a type: a double assertion (`as unknown as T`) hides a type that does not fit. Type the value at its source.",
   },
 ];
 const backendGlobSyntaxSelectors = [
@@ -60,34 +61,79 @@ const trpcReactQueryPath = {
 const dbClientPath = {
   name: "{{SCOPE}}/db/client",
   message:
-    "trpc-backend-standards 2: a lower layer must not import the db client directly.",
+    "Only an entry point imports the db client, so a test can hand a layer PGlite or a fake.",
 };
+
+/** The observability provider is named in the telemetry package and instrumentation.ts only. */
+const providerPatterns = [
+  {
+    group: [
+      "@sentry/**",
+      "@vercel/otel",
+      "@opentelemetry/sdk-*",
+      "@opentelemetry/exporter-*",
+      "@opentelemetry/instrumentation*",
+      "dd-trace",
+      "@datadog/**",
+      "newrelic",
+      "@honeycombio/**",
+      "@bugsnag/**",
+      "rollbar",
+    ],
+    message:
+      "Only the telemetry package and instrumentation.ts name the observability provider: report an error through reportError, so a change of provider touches those two places.",
+  },
+  {
+    group: ["@opentelemetry/api"],
+    allowTypeImports: true,
+    message:
+      "Start a span through withSpan of the telemetry package, never through @opentelemetry/api.",
+  },
+];
 
 const mocksOwnModuleSelector = {
   selector:
     'CallExpression[callee.object.name="vi"][callee.property.name="mock"][arguments.0.value=/^([.@]|{{SCOPE}})/]',
-  message: "trpc-backend-tests 6: mocks our own repo or service.",
+  message:
+    "A test mocks only a system outside ours (payments, email, OAuth), never our own repo or service: the test then proves the mock.",
 };
 
 const layerSyntaxSelectors = [
   {
     selector: "ClassDeclaration",
     message:
-      "trpc-backend-standards 2: service or repo must not be a class or a singleton.",
+      "A service or a repo is a factory function, never a class.",
   },
   {
     selector: 'CallExpression[callee.property.name="transaction"]',
     message:
-      "trpc-backend-standards 11: repo holds business logic, validation, or starts a transaction.",
+      "A service or a repo never calls .transaction() itself (trpc-backend-standards, \"Transactions\").",
   },
   {
     selector:
       'CallExpression[callee.property.name="select"][arguments.length=0]',
     message:
-      "trpc-backend-standards 16: SELECT * — pass explicit columns to .select().",
+      "Name the columns: .select({ … }), never SELECT *.",
   },
   ...backendGlobSyntaxSelectors,
 ];
+
+const repoSyntaxSelectors = [
+  ...layerSyntaxSelectors,
+  {
+    selector:
+      'CallExpression[callee.property.name="execute"][arguments.0.type="TaggedTemplateExpression"]',
+    message:
+      "A repo builds each statement with the Drizzle query builder: .execute(sql`…`) sends raw SQL. Where Drizzle has no builder for the statement, disable this line and name the statement.",
+  },
+];
+
+/** eve hoists `execute` out of the function that holds it, so `defineTool` runs at module scope. */
+const eveToolSelector = {
+  selector: ':function CallExpression[callee.name="defineTool"]',
+  message:
+    "Call defineTool at module scope and pass a module-scope execute: eve hoists execute out of an enclosing function, and the compiled tool throws ReferenceError on its first call.",
+};
 
 /** The one primitive library of a repo: Base UI, or Radix until a repo migrates. */
 const PRIMITIVES = {
@@ -139,38 +185,43 @@ const loadsAppRouterSelector = {
   selector:
     'ImportDeclaration[importKind!="type"][source.value=/(^|\\/)_app$/]',
   message:
-    "trpc-backend-tests 17: a test makes its caller from the routers that it calls (callerFactoryOf, test/caller.ts), not from the app router. A test that loads the app router runs on each change of each router.",
+    "A test makes its caller from the routers that it calls (callerFactoryOf, test/caller.ts), not from the app router: a test that loads the app router runs on each change of each router.",
 };
 
 const backendTestSelectors = [
   loadsAppRouterSelector,
   {
     selector: "CallExpression[callee.property.name=/^toHaveBeenCalled/]",
-    message: "trpc-backend-tests 1: asserts an internal call, toHaveBeenCalled.",
+    message:
+      "Assert the outcome (the response, the rows, the fake's record), never that an internal function was called.",
   },
   {
     selector:
       'NewExpression[callee.name="Date"][arguments.length=0], CallExpression[callee.object.name="Math"][callee.property.name="random"]',
-    message: "trpc-backend-tests 5: reads the clock or randomness.",
+    message:
+      "A test never reads the clock or randomness: inject now() and uuid().",
   },
   mocksOwnModuleSelector,
   {
     selector:
       'CallExpression[callee.name="it"] BlockStatement > :matches(ForStatement, ForOfStatement, ForInStatement, WhileStatement, IfStatement)',
-    message: "trpc-backend-tests 9: poor name; logic in the body.",
+    message: "A test body has no loop and no condition: one test, one path.",
   },
 ];
 
 /**
  * @param {string[]} trees The top-level folders the gates apply to.
- * @param {{ pages?: string[], primitives?: "base-ui" | "radix" }} [options]
+ * @param {{ pages?: string[], primitives?: "base-ui" | "radix", providerHome?: boolean }} [options]
  *   `pages`: globs of the route files that need loading.tsx and error.tsx
  *   beside them. With `pages`, the error files of `app/` are checked too.
  *   `primitives`: the one primitive library, `base-ui` unless the repo is
  *   still on Radix.
+ *   `providerHome`: true for the telemetry package, the one package that
+ *   names the observability provider.
  */
 export function gates(trees, options = {}) {
   const primitives = PRIMITIVES[options.primitives ?? "base-ui"];
+  const patterns = options.providerHome ? [] : providerPatterns;
   const tsxSyntaxSelectors = [primitives.linkInButton, ...classNameSelectors];
   const glob = (suffix) => trees.map((tree) => `${tree}/${suffix}`);
   const tsFiles = glob("**/*.ts");
@@ -185,11 +236,14 @@ export function gates(trees, options = {}) {
         "react/exhaustive-deps": "error",
         "jsx-a11y/control-has-associated-label": "error",
         "jsx-a11y/label-has-associated-control": "error",
-        "no-restricted-imports": ["error", { paths: [trpcReactQueryPath] }],
+        "no-restricted-imports": [
+          "error",
+          { paths: [trpcReactQueryPath], patterns },
+        ],
       },
     },
 
-    // --- trpc-backend-standards 31: no forced types (.ts, tests ignored) ---
+    // --- no forced types (.ts, tests ignored) ---
     {
       files: tsFiles,
       excludeFiles: testIgnores,
@@ -198,7 +252,7 @@ export function gates(trees, options = {}) {
       },
     },
 
-    // --- trpc-backend-standards 19, 23, 24, 25: every backend .ts file ---
+    // --- factories, names not bodies, no empty catch: every backend .ts file ---
     {
       files: tsFiles,
       excludeFiles: [...testIgnores, "**/ui/**", "components/ui/**", "app/**"],
@@ -208,7 +262,7 @@ export function gates(trees, options = {}) {
       },
     },
 
-    // --- trpc-backend-standards 2, 10, 11, 14, 16: service.ts ---
+    // --- a service: no class, no transaction, no query, no tRPC ---
     {
       files: glob("**/*.service.ts"),
       excludeFiles: testIgnores,
@@ -221,37 +275,46 @@ export function gates(trees, options = {}) {
             paths: [
               {
                 name: "drizzle-orm",
-                message: "trpc-backend-standards 10: service holds SQL concerns.",
+                message:
+                  "A service holds no SQL or ORM: the repo owns each query.",
               },
               {
                 name: "@trpc/server",
-                message: "trpc-backend-standards 10: service holds tRPC concerns.",
+                message:
+                  "A service holds no tRPC: it returns a failure, and the entry point hands it to the client.",
               },
               dbClientPath,
               trpcReactQueryPath,
             ],
+            patterns,
           },
         ],
       },
     },
 
-    // --- trpc-backend-standards 2, 11, 14, 16: repo.ts ---
+    // --- a repo: no class, no transaction, no raw SQL ---
     {
       files: glob("**/*.repo.ts"),
       excludeFiles: testIgnores,
       rules: {
-        "nstack/restricted-syntax": ["error", ...layerSyntaxSelectors],
+        "nstack/restricted-syntax": ["error", ...repoSyntaxSelectors],
         "no-await-in-loop": "error",
         "no-restricted-imports": [
           "error",
-          { paths: [dbClientPath, trpcReactQueryPath] },
+          { paths: [dbClientPath, trpcReactQueryPath], patterns },
         ],
       },
     },
 
-    // --- trpc-backend-standards 3: router.ts is an entry point ---
+    // --- an entry point never queries: router, MCP tool, workflow, eve tool body ---
     {
-      files: glob("**/*.router.ts"),
+      files: [
+        ...glob("**/*.router.ts"),
+        ...glob("**/mcp/**/*.ts"),
+        ...glob("**/workflows/**/*.ts"),
+        ...glob("**/*.tool.ts"),
+      ],
+      excludeFiles: testIgnores,
       rules: {
         "no-restricted-imports": [
           "error",
@@ -260,10 +323,49 @@ export function gates(trees, options = {}) {
               {
                 name: "drizzle-orm",
                 message:
-                  "trpc-backend-standards 3: entry point must not query the DB directly; hand db to a repo factory.",
+                  "An entry point never queries the database: it hands db to a repo factory.",
               },
               trpcReactQueryPath,
             ],
+            patterns,
+          },
+        ],
+      },
+    },
+
+    // --- the first doc comment of a backend file states its one concern ---
+    {
+      files: [
+        ...glob("**/api/**/*.ts"),
+        ...glob("**/db/**/*.ts"),
+        ...glob("**/mcp/**/*.ts"),
+        ...glob("**/workflows/**/*.ts"),
+      ],
+      excludeFiles: testIgnores,
+      rules: { "nstack/one-concern-sentence": "error" },
+    },
+
+    // --- an eve tool file: defineTool at module scope, no query ---
+    {
+      files: ["agent/tools/*.ts"],
+      rules: {
+        "nstack/restricted-syntax": [
+          "error",
+          eveToolSelector,
+          ...backendGlobSyntaxSelectors,
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            paths: [
+              {
+                name: "drizzle-orm",
+                message:
+                  "An entry point never queries the database: it hands db to a repo factory.",
+              },
+              trpcReactQueryPath,
+            ],
+            patterns,
           },
         ],
       },
@@ -278,7 +380,7 @@ export function gates(trees, options = {}) {
         "no-restricted-imports": [
           "error",
           {
-            patterns: primitives.banned.patterns,
+            patterns: [...primitives.banned.patterns, ...patterns],
             paths: [
               ...primitives.banned.paths,
               trpcReactQueryPath,
@@ -299,7 +401,7 @@ export function gates(trees, options = {}) {
       },
     },
 
-    // --- trpc-backend-tests 1, 3, 5, 6, 9, 14: *.test.ts ---
+    // --- backend tests: assert outcomes, exact values, no clock ---
     {
       files: glob("**/*.test.ts"),
       rules: {
@@ -309,18 +411,18 @@ export function gates(trees, options = {}) {
           {
             selector: 'CallExpression[callee.property.name="toBeDefined"]',
             message:
-              "trpc-backend-tests 3: no setup, invocation, or specific assertion; toBeDefined.",
+              "Assert the exact value: toBeDefined passes for any value.",
           },
           {
             selector: "CallExpression[callee.property.name=/^toBeLessThan/]",
             message:
-              "trpc-backend-tests 14: budget test on a fake; toBeLessThan; count read off the implementation.",
+              "Assert the exact value, never a bound: a bound hides a change. A statement budget asserts its exact count.",
           },
         ],
       },
     },
 
-    // --- trpc-backend-tests 1, 5, 6, 9: *.test.tsx ---
+    // --- the same test rules for a *.test.tsx file ---
     {
       files: glob("**/*.test.tsx"),
       rules: {
@@ -353,7 +455,7 @@ export function gates(trees, options = {}) {
       rules: { "nstack/restricted-syntax": ["error", loadsAppRouterSelector] },
     },
 
-    // --- trpc-backend-tests 10: a test file is named after its source ---
+    // --- a test file is named after its source ---
     {
       files: [
         ...glob("**/__tests__/*.test.ts"),

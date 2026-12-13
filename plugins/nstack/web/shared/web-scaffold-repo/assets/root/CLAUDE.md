@@ -28,13 +28,7 @@ parallel turbo run: the tasks of the `ci` workflow.
   `next.config.ts`): `pnpm typecheck` is the one type check.
 - `pnpm test` runs the backend tests on PGlite. They need no database.
 - `pnpm test:changed` runs the backend tests that the changes since
-  `origin/main` reach (Vitest `--changed`): a test runs when it imports a
-  changed file. A changed `package.json` or Vitest config runs each test.
-  It is the check of a builder before a push. `ci` runs each test.
-- A router test makes its caller from the routers that it calls:
-  `callerFactoryOf({ orders: ordersRouter })` (`test/caller.ts` of an app).
-  No test and no fixture imports the app router: such a test runs on each
-  change of each router. `pnpm lint` refuses the import.
+  `origin/main` reach (Vitest `--changed`). `ci` runs each test.
 - `pnpm flows` and `pnpm screens` run the end-to-end tests and the design
   check on the built app and a database of their own (see "Screens and
   flows").
@@ -50,7 +44,7 @@ parallel turbo run: the tasks of the `ci` workflow.
 ## Conventions and layout
 
 The nstack plugin skills are the standard. Invoke them with the Skill tool
-before the work, and every change must pass their Review checklists:
+before the work, and every change must follow their rules:
 
 - every file: `nstack:web-structure` places it
 - backend work: `nstack:trpc-backend-standards`, `nstack:trpc-backend-tests`
@@ -82,16 +76,38 @@ before the work, and every change must pass their Review checklists:
   (`The job has exceeded the maximum execution time`). The fix is more
   shards in the workflow's `test` matrix, never a re-run and never a higher
   limit.
-- The hooks are Lefthook (`lefthook.yml`). A commit runs oxlint with
-  `--fix` and `bun fmt` on the staged files, then `pnpm typecheck`, then
-  commitlint. A subject starts in lower case and carries no attribution
-  trailer.
+- The hooks are Lefthook (`lefthook.yml`). A commit runs `bun fmt` on the
+  staged files, then lint and typecheck (one turbo run), then commitlint. A
+  push runs the flows only. A subject starts in lower case and carries no
+  attribution trailer. Never pass `--no-verify` and never set `LEFTHOOK=0`,
+  on a commit or a push.
 - Migrations stay in order: a second task that adds a migration deletes its
   own and runs `pnpm --filter {{SCOPE}}/db db:generate` again on top of main,
   never edits `drizzle/meta/_journal.json` by hand.
 - Never start `next dev` or `next start`, and never use a dev port (3000
   and up): the developer runs the app there. Verify with `pnpm build`, the
   tests, `pnpm flows` and `pnpm screens`.
+
+## A builder
+
+- The task list of a checklist does not change: tick items, and never add,
+  remove or reword one.
+- Fix the code, not the test. The one exception is a test that contradicts
+  the spec.
+- The spec wins. When the checklist contradicts the spec, build what the
+  spec says, and list it in the last message.
+- Never ask questions. When the spec leaves a choice open, take its plain
+  reading.
+- When you are stuck on how to build something, look only in this repo's
+  code, the library's official docs, its source code and its issue tracker.
+  Never use a blog or a forum.
+- A test that fails on and off: run its file a maximum of 3 times, and never
+  loop a run. Then report the test's name, the failure text and how many of
+  the 3 runs failed. Find the cause by reading.
+- When a step fails 3 times (the review does not start, a tool crashes), go
+  on with the next step, and report the failure in the last message.
+- The last message lists each choice made alone, one line each, and each
+  failure that the work went on past.
 
 ## Screens and flows
 
@@ -138,7 +154,6 @@ already answers on its port.
   flow files runs only those files. A push of documents or unit tests has
   no run. `pnpm flows:all` runs each suite outside a push. A new app gets
   its task, and a new folder that the flows test goes into the `inputs`.
-  Never push with `--no-verify` or `LEFTHOOK=0`.
 - Each test makes its own data and takes it away at its end. Data that it
   cannot take away carries one fixed marked name.
 - Built screens that keep their look: none yet. When the developer changes

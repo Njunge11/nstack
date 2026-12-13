@@ -9,6 +9,7 @@ import noComponentTest from "./rules/no-component-test.mjs";
 import noNestedButton from "./rules/no-nested-button.mjs";
 import noPropsInState from "./rules/no-props-in-state.mjs";
 import noZoomLock from "./rules/no-zoom-lock.mjs";
+import oneConcernSentence from "./rules/one-concern-sentence.mjs";
 import oneFreshnessLayer from "./rules/one-freshness-layer.mjs";
 import oneQueryClient from "./rules/one-query-client.mjs";
 import optimisticToggle from "./rules/optimistic-toggle.mjs";
@@ -39,6 +40,7 @@ export default {
     "no-nested-button": noNestedButton,
     "no-props-in-state": noPropsInState,
     "no-zoom-lock": noZoomLock,
+    "one-concern-sentence": oneConcernSentence,
     "one-freshness-layer": oneFreshnessLayer,
     "one-query-client": oneQueryClient,
     "optimistic-toggle": optimisticToggle,
