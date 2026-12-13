@@ -29,7 +29,7 @@ Run before a commit, and show the output.
 1. `pnpm lint` and `pnpm typecheck` exit `0` in the e2e package.
 2. `pnpm flows` exits `0`. Paste its last line (`N passed`) and the path of the report.
 3. `SCREENS="<Design>=<path> …" pnpm screens` exits `0` for each design that a route shows, or each difference that it prints is on a stock shadcn part and has that verdict (**The proof**). Paste its last line. A design that a flow step opens (`expectDesign`, `shot`) is proved by gate 2.
-4. The pre-push hook runs the full flow suite of each app that the push changes, and refuses the push on a failure. Commit the work, run the tests, then push one time. Never pass `--no-verify`, and never set `LEFTHOOK=0`.
+4. The pre-push hook runs the full flow suite of each app that the push changes, and refuses the push on a failure. Commit the work, run the tests, then push one time.
 
 ## The list first, the test code after the build
 
@@ -77,7 +77,7 @@ Reject the test if any item is true. Each item names its source.
 2. **The fault is in the app: fix the app.** This is the usual case. When the rule had no backend test, add one.
 3. **The fault is in the test** only when an item of the Review checklist is true for it, or the test contradicts the spec. Fix the test so that it says what the spec says.
 4. Never weaken an assertion, never change an expected value to the value the app shows, and never delete a test.
-5. **A test that fails on and off:** run the file a maximum of 3 times. Never loop a run. The cause is an item of the Review checklist (most often 3, 4, 5 or 6) or a real race in the app. Read the requests and their order in the trace. A real race in the app is a finding: fix the app in the same change. Two tests at the same moment are two people at the same moment, so a failure that shows only when the tests run in parallel is most often such a race: read the server log of the run (`.output/server-<app>.log`) for the failed statement before you change a test or the number of workers.
+5. **A test that fails on and off** (`CLAUDE.md` caps its runs): the cause is an item of the Review checklist (most often 3, 4, 5 or 6) or a real race in the app. Read the requests and their order in the trace. A real race in the app is a finding: fix the app in the same change. Two tests at the same moment are two people at the same moment, so a failure that shows only when the tests run in parallel is most often such a race: read the server log of the run (`.output/server-<app>.log`) for the failed statement before you change a test or the number of workers.
 6. **A fault that you find, you fix in the same change**: in the app, in the test or in the setup of the run. A fault that the report names and the change leaves is a second fault.
 7. **When a fix needs what you do not have** (a setting of a service, an access): look for a second fix first. It fits the resources and the stack of the repo, and it changes no infrastructure. Take it from the official docs of the product, the repo of the product or a web standard (MDN, an RFC). A blog or a forum answer with no such source proves nothing: test the claim. Stop only when no such fix exists, and do not push. The last message names the test, the cause, the sources that you read and the report file. This is the one case that reaches the developer.
 
