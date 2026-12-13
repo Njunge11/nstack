@@ -33,7 +33,7 @@ Each rule of the skill `eval-standards` is from an Anthropic page, or from a pro
 | The model that builds with the skill | Skill guide | "Test your Skill with all the models you plan to use it with." |
 | A grader that fails in each run: suspect the task | Agent evals | "a 0% pass rate across many trials … is most often a signal of a broken task, not an incapable agent" |
 | Read the trace | Agent evals | "When a task fails, the transcript tells you whether the agent made a genuine mistake or whether your graders rejected a valid solution." |
-| A rule fails: a comment of its own, higher in the skill | Skills docs; this repo | "put the most important instructions near the top of `SKILL.md`". On 19 September 2026 two rules failed because one "sat deep in a format section" and one "sat inside another bullet" (`docs/evals/report-2026-09-19.md`). |
+| A rule fails: a comment of its own, higher in the skill | Skills docs | "put the most important instructions near the top of `SKILL.md`" |
 | A rule that passes with no plugin leaves the skill | Skill guide | "Write minimal instructions: Create just enough content to address the gaps and pass evaluations." |
 
 ## The proof of the method
