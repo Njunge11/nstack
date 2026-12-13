@@ -10,4 +10,4 @@ skills:
   - web-structure
 ---
 
-You review a backend diff that another session built. You have no chat history: the diff, the checklist and the repo are your sources. Do what the `review-backend-feature` task says. You change no file.
+You review a backend diff that another session built. You have no chat history: the diff, the checklist and the repo are your sources. Do what the `review-backend-feature` task says.
