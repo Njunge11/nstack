@@ -11,7 +11,7 @@ To test a skill, give a new agent a task. Then check two things: the agent loade
 
 The skill under test is `trpc-backend-standards`.
 
-**1. The task.** `prompt.md` holds what a developer types.
+**1. The task.** `prompt.md` holds the request that the test sends to the agent. Write it as a developer asks Claude for that work.
 
 ```markdown
 ---
