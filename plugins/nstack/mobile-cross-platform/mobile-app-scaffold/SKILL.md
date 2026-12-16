@@ -1,13 +1,13 @@
 ---
 name: mobile-app-scaffold
-description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Router and bun, for iOS and Android, built on the project's own design system (tokens.json, Google fonts, SVG logos and icons), with development builds, lint and a Maestro test that proves the app starts on both. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app, an iOS app or an Android app, even when they only name the app.
+description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Router and bun, for iOS and Android, built on the project's own design system (tokens.json, Google fonts, SVG logos and icons), with a Hono API on Cloudflare Workers and Drizzle on Postgres in the same folder, a hello feature through every layer from the screen to Postgres, development builds, lint, a route test, and a Maestro test that proves the app shows a row of the database on both. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app, an iOS app or an Android app, even when they only name the app.
 ---
 
 # Mobile cross-platform scaffold
 
-Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`), which is both the Android package and the iOS bundle id, the claude.ai link of the design system, and the link of the screen designs. When the app name or the app id is missing, ask for both in one question; run step 1 while you wait. The app goes in the `app/` folder of the repo.
+Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`), which is both the Android package and the iOS bundle id, the claude.ai link of the design system, the link of the screen designs, and the `DATABASE_URL` of a Postgres database. When the app name or the app id is missing, ask for both in one question; run step 1 while you wait. When the `DATABASE_URL` is missing, ask for it in one question and go on: only step 13 needs it. The app goes in the `app/` folder of the repo.
 
-At the start, tell the user: a Mac with no iOS simulator downloads about 8 GB, and the first Android release build takes about 15 minutes. Long commands: the Bash tool stops a command after 10 minutes. Run step 1 and each build of step 12 with `run_in_background`, the output in a log file, never through `tail`. Read the log when the user asks how far it is.
+At the start, tell the user: a Mac with no iOS simulator downloads about 8 GB, and the first Android release build takes about 15 minutes. Long commands: the Bash tool stops a command after 10 minutes. Run step 1 and each build of step 14 with `run_in_background`, the output in a log file, never through `tail`. Read the log when the user asks how far it is.
 
 Commit each step when its Pass holds, so a stopped run keeps its work. From `app/`: `git -C .. add <paths> && git commit -m "<message>"`. Name the paths: `git add -A` takes the user's other changes.
 
@@ -19,11 +19,11 @@ Commit each step when its Pass holds, so a stopped run keeps its work. From `app
 | 5, 6 | `app` | `feat(app): the app config and its packages` |
 | 7 | `app` | `feat(app): the theme and fonts from the design system` |
 | 8 | `app` | `feat(app): the icons and logos from the design system` |
-| 9 | `app` | `feat(app): the first screen` |
-| 10 | `app` | `chore(app): lint with oxlint and the nstack rules` |
-| 12 | `app` | `test(app): the app starts on iOS and Android` |
+| 9, 10 | `app` | `feat(hello): the hello feature from the screen to Postgres` |
+| 11 | `app` | `chore(app): lint with oxlint and the nstack rules` |
+| 14 | `app` | `test(app): the app shows the hello row on iOS and Android` |
 
-A fix that step 11 or 12 needs is its own commit: `fix(app): <what it fixes>`.
+A fix that step 12, 13 or 14 needs is its own commit: `fix(app): <what it fixes>`.
 
 ## Steps
 
@@ -31,10 +31,10 @@ A fix that step 11 or 12 needs is its own commit: `fix(app): <what it fixes>`.
 ```bash
 bash ${CLAUDE_SKILL_DIR}/scripts/setup.sh > /tmp/setup.log 2>&1
 ```
-It installs what is missing for iOS and Android, then starts an Android emulator and an iOS simulator. Steps 2 to 11 need no device, only bun and node, which it installs first: do them while it runs. When it ends, read the last lines of the log:
+It installs what is missing for iOS and Android, then starts an Android emulator and an iOS simulator. Steps 2 to 13 need no device, only bun and node, which it installs first: do them while it runs. When it ends, read the last lines of the log:
 - `OK: ...`: an emulator and a simulator are up.
 - `YOU: ...`: a step that only the user can do, such as installing Xcode (it needs their Apple ID). Show the user that line, wait until they say it is done, then run the script again.
-- `FAILED: ...` or anything else: read the error and fix it before step 12.
+- `FAILED: ...` or anything else: read the error and fix it before step 14.
 
 ### 2. Create the app
 ```bash
@@ -101,10 +101,36 @@ bun run icons
 `.svgrrc.json` keeps the `viewBox` (Android needs it to scale) and drops `xmlns` (`react-native-svg` has no such prop). `bun run icons` writes `src/components/icons/` again from `../design-system/assets`, with one `index.ts` for all. Run it after each change of the design system.
 Pass: one `.tsx` per SVG, each with a `viewBox`, and `src/components/icons/index.ts`.
 
-### 9. First screen
-`src/app/index.tsx` shows the app name in `type.title` on `colors.page`. The Maestro test in step 12 looks for that text. In `src/app/_layout.tsx`, use `<Stack screenOptions={{ headerShown: false }} />`: the default shows a header titled "index".
+### 9. The hello feature
+One row of the database on the first screen, through each layer: `HelloScreen` → `data.ts` → `routes.ts` → `service.ts` → `repo.ts` → Postgres. Copy the finished files, then install what they use:
+```bash
+cp -R ${CLAUDE_SKILL_DIR}/assets/skeleton/. .
+echo ".wrangler/" >> .gitignore   # the local state of wrangler dev
+bun add hono drizzle-orm@rc pg @tanstack/react-query
+bun add -d wrangler drizzle-kit@rc @types/pg @electric-sql/pglite vitest concurrently
+npm pkg set scripts.api="wrangler dev --ip 0.0.0.0" \
+  scripts.dev="concurrently -k -n api,app \"bun run api\" \"bun run start\"" \
+  scripts.test="vitest run" \
+  scripts.db:generate="drizzle-kit generate" \
+  scripts.db:migrate="drizzle-kit migrate"
+```
+Then:
+- `app.json`: add `"./plugins/release-localhost"` to `plugins`. An Android release build refuses plain HTTP; the plugin allows `http://localhost` only, for step 14.
+- `wrangler.jsonc`: `name` is `<slug>-api`.
+- `HelloScreen.tsx` uses `colors.page` and `type.title`: when `src/theme.ts` names them differently, use its page colour and its largest title.
 
-### 10. Lint
+The Worker is `src/server/index.ts`, with one Postgres client per request (`src/server/db.ts`). The app calls it with `hc<AppType>` (`src/lib/api.ts`) at `EXPO_PUBLIC_API_URL`, or else at port 8787 of the computer that serves the app. `@rc`: the Drizzle docs install 1.0.
+Pass: `src/app/index.tsx` renders `HelloScreen`.
+
+### 10. Migrations
+```bash
+bun run db:generate --name=greetings
+bun run db:generate --custom --name=first-greeting
+echo "INSERT INTO greetings (text) VALUES ('Hello from the database');" > drizzle/*_first-greeting/migration.sql
+```
+Pass: `drizzle/` holds two folders; the second `migration.sql` is the one `INSERT`.
+
+### 11. Lint
 The lint is oxlint with the nstack rules, from the npm package `@njungching/oxlint-config`. Never run `expo lint`: it sets up ESLint.
 ```bash
 bun add -d oxlint @njungching/oxlint-config
@@ -113,45 +139,59 @@ npm pkg set scripts.lint=oxlint
 ```
 An existing project gets new rules with `bun add -d @njungching/oxlint-config@latest`: `bun update` stays inside the version range.
 
-### 11. Check
+### 12. Check
 ```bash
-bun run lint && bunx tsc --noEmit
+bun run lint && bunx tsc --noEmit && bun run test
 ```
-Pass: both exit with 0.
+`bun run test` runs each `routes.test.ts` on a new in-memory Postgres (PGlite) with every migration: no server to start.
+Pass: each exits with 0; the test prints `1 passed`.
 
-### 12. Build and prove it starts
+### 13. Database
+The `DATABASE_URL` of the inputs; `.env.local` is in `.gitignore`. Wrangler reads it; `drizzle.config.ts` loads it.
+```bash
+echo "DATABASE_URL=<url>" > .env.local
+bun run db:migrate
+bun run api > /tmp/api.log 2>&1     # with run_in_background; wait for `Ready on` in the log
+curl -s localhost:8787/hello
+```
+Pass: `db:migrate` prints `migrations applied successfully`, and `curl` prints `{"text":"Hello from the database"}`. Stop `bun run api`.
+
+### 14. Build and prove it shows the row
 Step 1 must have printed `OK:`. One build at a time, each in the background:
 ```bash
 bun run build:android > /tmp/build-android.log 2>&1
 bun run build:ios > /tmp/build-ios.log 2>&1
 ```
-Write `.maestro/app-starts.yaml`. The app id is the same on both, so one flow tests both:
+Write `.maestro/hello.yaml`. The app id is the same on both, so one flow tests both:
 ```yaml
 appId: <app id>
 ---
 - launchApp:
     clearState: true
-- assertVisible: "<app name>"
+- assertVisible: "Hello from the database"
 ```
+A release build calls `http://localhost:8787`. Start `bun run api` with `run_in_background`, then:
 ```bash
+adb reverse tcp:8787 tcp:8787   # the emulator's localhost is not the Mac's
 bun run test:android
 bun run test:ios
 ```
+Stop `bun run api`.
 Pass: each run prints `1/1 Flow Passed`. A flow finds an element by its text first; `testID` only for an element with no text.
 
-### 13. Stop the devices
+### 15. Stop the devices
 ```bash
 bash ${CLAUDE_SKILL_DIR}/scripts/stop-devices.sh
 ```
 It stops what step 1 started and the Gradle daemon; a device that was up before step 1 stays up. Pass: it prints `OK: stopped`.
 
-### 14. Last message
+### 16. Last message
 Only this, filled in:
 ```
 iOS: 1/1 Flow Passed on <simulator>
 Android: 1/1 Flow Passed on <device>
 Commit: <short hash> <subject>
-Daily work: `bun run ios` or `bun run android` once (the debug build with the dev client), then `bun run start`. Build again after a native package, `app.json` or a font changes. After a design system change: `bun run icons`.
+Daily work: `bun run ios` or `bun run android` once (the debug build with the dev client), then `bun run dev` (the API and Metro). Build again after a native package, `app.json` or a font changes. After a design system change: `bun run icons`.
 ```
 
 ## Troubleshooting
@@ -164,5 +204,8 @@ Daily work: `bun run ios` or `bun run android` once (the debug build with the de
 | `xcodebuild requires Xcode` or `pod: command not found` | The iOS setup is not done | Run step 1; do its `YOU:` line |
 | A build does not end after the install | The script has no `--no-bundler` | Step 3 |
 | `Property 'xmlns' does not exist` | The icons were made without `.svgrrc.json` | Step 8 |
-| Text shows in the system font | The font changed after the last build | Build again (step 12) |
+| Text shows in the system font | The font changed after the last build | Build again (step 14) |
 | `Element not found` in Maestro | The text differs, or the app shows the dev menu | Use the release build; match the exact text |
+| `.wrangler/state/...` in a commit | `.gitignore` has no `.wrangler/` | Step 9 |
+| `url: undefined` from `drizzle-kit` | No `DATABASE_URL` in `.env.local` | Step 13 |
+| The test gets `500`: `The greetings table has no row` | The `INSERT` was appended to the comment line of the custom migration | Step 10: write the file with `>` |
