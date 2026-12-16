@@ -1,6 +1,6 @@
 ---
 name: mobile-cross-platform-scaffold
-description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Router and bun, Android first, built on the project's own design system (tokens.json, Google fonts, SVG logos and icons), with a development build, lint and a Maestro test that proves the app starts. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app or an Android app, even when they only name the app.
+description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Router and bun, Android first, built on the project's own design system (tokens.json, Google fonts, SVG logos and icons), with a development build, lint and a Maestro test that proves the app starts. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app, an iOS app or an Android app, even when they only name the app.
 ---
 
 # Mobile cross-platform scaffold
@@ -29,7 +29,7 @@ The template has Expo Router, TypeScript, `expo-font` and `@expo/ui`. `reset-pro
 Pass: `src/app/` holds those two files only.
 
 ### 3. Set the app config
-In `app.json`: `name` is the app name, `slug` and `scheme` are the app name in kebab-case, and `android.package` is the package id. Remove the `web` block and the `ios.icon` line: the app is Android first.
+In `app.json`: `name` is the app name, `slug` and `scheme` are the app name in kebab-case, and `android.package` is the package id. Remove the `web` block: the app is for phones.
 
 ### 4. Install
 ```bash
