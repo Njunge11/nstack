@@ -14,6 +14,14 @@ const forbid = (...patterns) => [
 const database = ["^(drizzle-orm(/|$)|@/server/db$)", "Only a repo uses the database."]
 
 export default defineConfig({
+  // oxlint's own plugins: naming them replaces the default list, so the defaults are listed too.
+  plugins: ["typescript", "unicorn", "oxc", "react"],
+  // A bug that oxlint is sure of fails the lint; a warning would let the work go on.
+  categories: { correctness: "error" },
+  rules: {
+    // A hook inside a condition, a loop or a callback: not in the correctness group, so it is named.
+    "react/rules-of-hooks": "error",
+  },
   overrides: [
     {
       // The app code: it runs on the phone, so it takes only types from the server code.
