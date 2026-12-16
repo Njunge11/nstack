@@ -37,3 +37,24 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run db:migrate
       - run: bunx wrangler deploy
+
+  update:
+    needs: deploy
+    runs-on: ubuntu-latest
+    # Not the production group: a waiting update there would cancel a newer waiting deploy.
+    concurrency:
+      group: update
+      cancel-in-progress: false
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: latest
+          packager: bun
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: bun install --frozen-lockfile
+      - run: test -n "$EXPO_PUBLIC_API_URL"
+      - run: eas update --channel production --environment production --message "$(git log -1 --format=%s)" --non-interactive

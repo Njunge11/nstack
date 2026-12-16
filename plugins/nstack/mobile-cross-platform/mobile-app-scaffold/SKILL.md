@@ -73,13 +73,20 @@ In `app.json`: `name` is the app name, `slug` and `scheme` are the app name in k
 ```bash
 npm pkg delete scripts.web scripts.reset-project
 ```
+For EAS Update, add to `expo`:
+```json
+"runtimeVersion": { "policy": "fingerprint" },
+"updates": { "requestHeaders": { "expo-channel-name": "production" } }
+```
+An update reaches only a build with the same fingerprint of its native code. A build made on the Mac, not by EAS Build, takes its channel from this header.
 
 ### 6. Install
 ```bash
-bunx expo install expo-dev-client react-native-svg
+bunx expo install expo-dev-client react-native-svg expo-updates
 bunx expo install @expo-google-fonts/<family>   # one per family in tokens.json type.families, e.g. bricolage-grotesque
 ```
 `bunx expo install` picks the version that fits SDK 58. Never `bun add` an Expo package.
+Pass: `bunx expo config --type public` shows `policy: 'fingerprint'` and `'expo-channel-name': 'production'`.
 
 ### 7. Theme and fonts from the design system
 ```bash
@@ -149,7 +156,7 @@ mkdir -p ../.github/workflows && cp ${CLAUDE_SKILL_DIR}/assets/github/ci.yml ../
 ```
 `bunfig.toml` keeps `bun fmt` off the generated files: `drizzle/`, the icons and `src/theme.ts`.
 `lefthook.yml` is at the repo root and runs in `app/`. A commit lints, formats and type checks the staged files of `app/`, and checks the message; a push runs `bun run test`. A commit with no file of `app/` skips them.
-`ci.yml` runs on each push to `main`: the `check` job (lint, `bun check`, `bun fmt --check`, the tests), then the `deploy` job (`db:migrate`, `wrangler deploy`). Only `deploy` has a concurrency group: one deploy at a time, never cancelled; a waiting deploy gives way to a newer one, which holds its commits.
+`ci.yml` runs on each push to `main`: the `check` job (lint, `bun check`, `bun fmt --check`, the tests), then the `deploy` job (`db:migrate`, `wrangler deploy`), then the `update` job (`eas update` to the `production` channel, after the API it calls). `deploy` and `update` each have a concurrency group: one at a time, never cancelled; a waiting one gives way to a newer one, which holds its commits.
 Pass: `bun fmt --check` prints `All ... files are formatted`, and `bunx lefthook install` prints `sync hooks: pre-push · pre-commit · commit-msg`.
 An existing project gets new rules with `bun add -d @njungching/oxlint-config@latest`: `bun update` stays inside the version range.
 
@@ -206,10 +213,12 @@ Only this, filled in:
 iOS: 1/1 Flow Passed on <simulator>
 Android: 1/1 Flow Passed on <device>
 Commit: <short hash> <subject>
-Daily work: `bun run ios` or `bun run android` once (the debug build with the dev client), then `bun run dev` (the API and Metro). Build again after a native package, `app.json` or a font changes. After a design system change: `bun run icons`.
+Daily work: `bun run ios` or `bun run android` once (the debug build with the dev client), then `bun run dev` (the API and Metro). Build again after a native package, `app.json` or a font changes. After a design system change: `bun run icons`. A push to `main` sends the JavaScript to the release build on your phone; it shows on the second start.
 Before the first push, you set (never in the chat):
-- GitHub, Settings → Secrets and variables → Actions: `DATABASE_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+- Expo, from `app/`: `bunx eas-cli@latest login`, then `bunx eas-cli@latest update:configure`; commit `app.json`. Make a token at expo.dev/settings/access-tokens.
+- GitHub, Settings → Secrets and variables → Actions: the secrets `DATABASE_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`, and the variable `EXPO_PUBLIC_API_URL`, the Worker URL that `wrangler deploy` prints
 - the Worker, after its first deploy, from `app/`: `bunx wrangler secret put DATABASE_URL`
+- the phone build, after `update:configure`, from `app/`: `bunx expo prebuild --clean`, then `EXPO_PUBLIC_API_URL=<Worker URL> bun run build:android` or `build:ios`
 ```
 
 ## Troubleshooting
