@@ -4,4 +4,9 @@
   "main": "src/server/index.ts",
   "compatibility_date": "2026-12-16",
   "compatibility_flags": ["nodejs_compat"],
+  // Logs: console output and errors, 7 days. Traces: every request (one user).
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true, "head_sampling_rate": 1 },
+  },
 }

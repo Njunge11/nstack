@@ -10,3 +10,12 @@ export const apiUrl =
   process.env.EXPO_PUBLIC_API_URL ?? `http://${devHost ?? "localhost"}:8787`;
 
 export const api = hc<AppType>(apiUrl);
+
+// Each error of the API is an RFC 9457 problem: its title is the text the app shows.
+export async function problemError(res: {
+  status: number;
+  json(): Promise<unknown>;
+}) {
+  const problem = (await res.json().catch(() => ({}))) as { title?: string };
+  return new Error(problem.title ?? `Request failed (${res.status})`);
+}

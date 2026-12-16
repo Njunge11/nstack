@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { api } from "@/lib/api";
+import { api, problemError } from "@/lib/api";
 
 export function useGreeting() {
   return useQuery({
     queryKey: ["hello"],
     queryFn: async () => {
       const res = await api.hello.$get();
-      if (!res.ok) throw new Error(`GET /hello failed: ${res.status}`);
+      if (!res.ok) throw await problemError(res);
       return res.json();
     },
   });
