@@ -14,8 +14,9 @@ Inputs, from the user's message or the repo: the app name, the Android package i
 ```bash
 bash ${CLAUDE_SKILL_DIR}/scripts/setup-android.sh
 ```
-It installs what is missing (bun, JDK 17, the Android command-line tools, platform, emulator image, a virtual device, Maestro) and starts the emulator. It needs macOS and Homebrew. The first run downloads several GB.
-Pass: the last line starts with `OK`.
+It installs what is missing (bun, JDK 17, the Android tools, an emulator, Maestro) and starts the emulator. It needs macOS and Homebrew.
+Give the command a 30-minute timeout: on a new machine it downloads the emulator, about 2 GB.
+The step worked when the last line starts with `OK:`, for example `OK: bun 1.4.5, JDK 17.0.10, … maestro 2.1.0`.
 
 Each shell starts without the Android paths, so each Android or Maestro command below starts with `. ${CLAUDE_SKILL_DIR}/scripts/android-env.sh &&`.
 
