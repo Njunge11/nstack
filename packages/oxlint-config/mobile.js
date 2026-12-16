@@ -53,6 +53,16 @@ export default defineConfig({
       },
     },
     {
+      // One source of truth: data types come from schema.ts and input.ts, and are derived here.
+      files: [
+        "src/features/*/routes.ts",
+        "src/features/*/service.ts",
+        "src/features/*/repo.ts",
+        "src/features/*/data.ts",
+      ],
+      rules: { "nstack/derived-types": "error" },
+    },
+    {
       // Each service and repo function is a span: its time, input, output and error.
       files: ["src/features/*/service.ts", "src/features/*/repo.ts"],
       rules: { "nstack/traced-exports": "error" },

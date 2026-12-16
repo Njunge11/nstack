@@ -28,3 +28,24 @@ new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } }).run("trac
     { code: "export const { a } = wrap({ a: () => 1 })", errors: [{ messageId: "untraced" }] },
   ],
 })
+
+new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } }).run(
+  "derived-types",
+  plugin.rules["derived-types"],
+  {
+    valid: [
+      "type Greeting = typeof greetings.$inferSelect",
+      "type NewGreeting = z.infer<typeof newGreeting>",
+      'type Text = Pick<Greeting, "text">',
+      "async function rename(db: Db, input: NewGreeting) { return { ok: true } }",
+      "const app = new Hono<Env>()",
+    ],
+    invalid: [
+      { code: "interface Greeting { text: string }", errors: [{ messageId: "handWritten" }] },
+      { code: "type Greeting = { text: string }", errors: [{ messageId: "handWritten" }] },
+      { code: "type G = Greeting & { extra: number }", errors: [{ messageId: "handWritten" }] },
+      { code: "async function rename(db: Db, input: { text: string }) {}", errors: [{ messageId: "handWritten" }] },
+      { code: "const rows: { id: number }[] = []", errors: [{ messageId: "handWritten" }] },
+    ],
+  },
+)

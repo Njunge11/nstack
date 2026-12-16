@@ -21,7 +21,8 @@ export default defineConfig({ extends: [mobile] })
 | Rule | What it refuses |
 |---|---|
 | `nstack/traced-exports` | A function of `src/features/*/service.ts` or `repo.ts` exported other than from `traced(...)` |
+| `nstack/derived-types` | An `interface` or a `{ … }` type in `src/features/*/routes.ts`, `service.ts`, `repo.ts` or `data.ts`: data types derive from `schema.ts` and `input.ts` |
 
-`nstack/traced-exports` is a JS plugin (`plugin.js`), an alpha feature of oxlint, so `peerDependencies` pins one oxlint version and `bun run test` proves the rule on it.
+The `nstack/` rules are a JS plugin (`plugin.js`), an alpha feature of oxlint, so `peerDependencies` pins one oxlint version and `bun run test` proves the rule on it.
 
 A rule changes here first. Each project then runs `bun add -d --exact @njungching/oxlint-config@latest oxlint@<the version in its peerDependencies>`.
