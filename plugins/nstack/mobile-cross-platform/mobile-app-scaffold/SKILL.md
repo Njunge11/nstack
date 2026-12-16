@@ -22,6 +22,7 @@ Commit each step when its Pass holds, so a stopped run keeps its work. From `app
 | 9, 10 | `app` | `feat(hello): the hello feature from the screen to Postgres` |
 | 11 | `app lefthook.yml .github` | `chore(app): lint, format, git hooks and ci` |
 | 14 | `app` | `test(app): the app shows the hello row on iOS and Android` |
+| 16 | `app` | `feat(app): the job that keeps the phones on the newest build` |
 
 A fix that step 12, 13 or 14 needs is its own commit: `fix(app): <what it fixes>`.
 
@@ -207,7 +208,17 @@ bash ${CLAUDE_SKILL_DIR}/scripts/stop-devices.sh
 ```
 It stops what step 1 started and the Gradle daemon; a device that was up before step 1 stays up. Pass: it prints `OK: stopped`.
 
-### 16. Last message
+### 16. The job that keeps your phones on the newest build
+```bash
+cp ${CLAUDE_SKILL_DIR}/scripts/phone-sync.sh ${CLAUDE_SKILL_DIR}/assets/phone-sync.plist scripts/
+echo "phone-sync.env" >> .gitignore
+printf 'IOS_DEVICES=""\nAPPLE_TEAM_ID=""\nANDROID_DEVICES=""\nEXPO_PUBLIC_API_URL=""\n' > phone-sync.env
+git check-ignore -q phone-sync.env && echo ignored
+```
+Each hour, launchd runs `scripts/phone-sync.sh` from this checkout. It fetches `origin/main` into its own worktree (`~/Library/Caches/phone-sync/<repo>/main`), never yours. A phone gets a new release build, made after `expo prebuild --clean` with `EXPO_PUBLIC_API_URL` of `phone-sync.env`, only when the runtime version of `main` differs from the installed one, or, on an iPhone, when its free signing (7 days) ends within 2 days. A JavaScript change comes by `eas update`, not by this job. A phone off the Wi-Fi, or a busy Mac, waits for the next hour. Each decision is one line of `~/Library/Logs/local.phone-sync.<repo>.log`.
+Pass of the last line: it prints `ignored`. The setup of each phone needs the user and the Worker URL: it goes in the last message.
+
+### 17. Last message
 Only this, filled in:
 ```
 iOS: 1/1 Flow Passed on <simulator>
@@ -218,7 +229,12 @@ Before the first push, you set (never in the chat):
 - Expo, from `app/`: `bunx eas-cli@latest login`, then `bunx eas-cli@latest update:configure`; commit `app.json`. Make a token at expo.dev/settings/access-tokens.
 - GitHub, Settings → Secrets and variables → Actions: the secrets `DATABASE_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`, and the variable `EXPO_PUBLIC_API_URL`, the Worker URL that `wrangler deploy` prints
 - the Worker, after its first deploy, from `app/`: `bunx wrangler secret put DATABASE_URL`
-- the phone build, after `update:configure`, from `app/`: `bunx expo prebuild --clean`, then `EXPO_PUBLIC_API_URL=<Worker URL> bun run build:android` or `build:ios`
+Your phones, once, after the first deploy:
+- iPhone: plug it in by cable, tap Trust, turn on Settings → Privacy & Security → Developer Mode. In Xcode → Settings → Apple Accounts, add your Apple ID, then Manage Certificates → + → Apple Development. Unplug it: it stays reachable on the same Wi-Fi. Its UDID: `xcrun devicectl list devices`. Your team id: `security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject` (the `OU=`).
+- Android: Settings → Developer options → Wireless debugging → on, with "always allow on this network". Pair using pairing code, then `adb pair <ip>:<port>` and the code. Its serial: `adb devices -l`.
+- In `app/phone-sync.env`: `IOS_DEVICES`, `APPLE_TEAM_ID`, `ANDROID_DEVICES` (space-separated) and `EXPO_PUBLIC_API_URL`, the Worker URL.
+- From `app/`: `bash scripts/phone-sync.sh`. Pass: a line `installed runtime ...` for each phone. On the iPhone, the first install needs Settings → General → VPN & Device Management → your Apple ID → Trust.
+- From `app/`: `bash scripts/phone-sync.sh install`. Pass: `OK: local.phone-sync.<repo> runs each hour`. Its log: `tail ~/Library/Logs/local.phone-sync.<repo>.log`. `bash scripts/phone-sync.sh uninstall` removes it.
 ```
 
 ## Troubleshooting
