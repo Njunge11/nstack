@@ -20,7 +20,7 @@ Commit each step when its Pass holds, so a stopped run keeps its work. From `app
 | 7 | `app` | `feat(app): the theme and fonts from the design system` |
 | 8 | `app` | `feat(app): the icons and logos from the design system` |
 | 9, 10 | `app` | `feat(hello): the hello feature from the screen to Postgres` |
-| 11 | `app lefthook.yml` | `chore(app): lint, format and git hooks` |
+| 11 | `app lefthook.yml .github` | `chore(app): lint, format, git hooks and ci` |
 | 14 | `app` | `test(app): the app shows the hello row on iOS and Android` |
 
 A fix that step 12, 13 or 14 needs is its own commit: `fix(app): <what it fixes>`.
@@ -134,7 +134,7 @@ echo "INSERT INTO greetings (text) VALUES ('Hello from the database');" > drizzl
 ```
 Pass: `drizzle/` holds two folders; the second `migration.sql` is the one `INSERT`.
 
-### 11. Lint, format and git hooks
+### 11. Lint, format, git hooks and CI
 The lint is oxlint with the nstack rules, from the npm package `@njungching/oxlint-config`. Never run `expo lint`: it sets up ESLint. The formatter is `bun fmt`, the type check `bun check`.
 ```bash
 bun add -d oxlint @njungching/oxlint-config
@@ -145,9 +145,11 @@ bun add -d lefthook @commitlint/cli @commitlint/config-conventional
 cp ${CLAUDE_SKILL_DIR}/assets/commitlint.config.mjs .
 cp ${CLAUDE_SKILL_DIR}/assets/lefthook.yml ..
 bunx lefthook install
+mkdir -p ../.github/workflows && cp ${CLAUDE_SKILL_DIR}/assets/github/ci.yml ../.github/workflows/ci.yml
 ```
 `bunfig.toml` keeps `bun fmt` off the generated files: `drizzle/`, the icons and `src/theme.ts`.
 `lefthook.yml` is at the repo root and runs in `app/`. A commit lints, formats and type checks the staged files of `app/`, and checks the message; a push runs `bun run test`. A commit with no file of `app/` skips them.
+`ci.yml` runs on each push to `main`: the `check` job (lint, `bun check`, `bun fmt --check`, the tests), then the `deploy` job (`db:migrate`, `wrangler deploy`). Only `deploy` has a concurrency group: one deploy at a time, never cancelled; a waiting deploy gives way to a newer one, which holds its commits.
 Pass: `bun fmt --check` prints `All ... files are formatted`, and `bunx lefthook install` prints `sync hooks: pre-push · pre-commit · commit-msg`.
 An existing project gets new rules with `bun add -d @njungching/oxlint-config@latest`: `bun update` stays inside the version range.
 
@@ -205,6 +207,9 @@ iOS: 1/1 Flow Passed on <simulator>
 Android: 1/1 Flow Passed on <device>
 Commit: <short hash> <subject>
 Daily work: `bun run ios` or `bun run android` once (the debug build with the dev client), then `bun run dev` (the API and Metro). Build again after a native package, `app.json` or a font changes. After a design system change: `bun run icons`.
+Before the first push, you set (never in the chat):
+- GitHub, Settings → Secrets and variables → Actions: `DATABASE_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+- the Worker, after its first deploy, from `app/`: `bunx wrangler secret put DATABASE_URL`
 ```
 
 ## Troubleshooting
