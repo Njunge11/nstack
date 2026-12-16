@@ -131,7 +131,7 @@ Then:
 - `wrangler.jsonc`: `name` is `<slug>-api`.
 - `HelloScreen.tsx` uses `colors.page` and `type.title`: when `src/theme.ts` names them differently, use its page colour and its largest title.
 
-The Worker is `src/server/index.ts`, with one Postgres client per request (`src/server/db.ts`). Every error leaves it as an RFC 9457 problem (`src/server/errors.ts`): a service throws `AppError`; any other error is a 500 with no detail, logged with the request id. Workers Logs and traces are on in `wrangler.jsonc`; each query is a span. The app calls it with `hc<AppType>` (`src/lib/api.ts`) at `EXPO_PUBLIC_API_URL`, or else at port 8787 of the computer that serves the app. `@rc`: the Drizzle docs install 1.0.
+The Worker is `src/server/index.ts`, with one Postgres client per request (`src/server/db.ts`). Every error leaves it as an RFC 9457 problem (`src/server/errors.ts`): a service throws `AppError`; any other error is a 500 with no detail, logged with the request id. Workers Logs and traces are on in `wrangler.jsonc`; the connection and each query are spans. The app calls it with `hc<AppType>` (`src/lib/api.ts`) at `EXPO_PUBLIC_API_URL`, or else at port 8787 of the computer that serves the app. `@rc`: the Drizzle docs install 1.0.
 Pass: `src/app/index.tsx` renders `HelloScreen`.
 
 ### 10. Migrations

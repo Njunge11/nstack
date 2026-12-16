@@ -15,8 +15,11 @@ export type Env = {
 // A Worker cannot keep a socket between requests: one client per request, closed after the response.
 export const withDb = createMiddleware<Env>(async (c, next) => {
   const client = new Client({ connectionString: c.env.DATABASE_URL });
-  traceQueries(client, (c.executionCtx as { tracing?: Tracing }).tracing);
-  await client.connect();
+  const tracing = (c.executionCtx as { tracing?: Tracing }).tracing;
+  traceQueries(client, tracing);
+  await (tracing
+    ? tracing.enterSpan("pg.connect", () => client.connect())
+    : client.connect());
   c.set("db", drizzle({ client }));
   try {
     await next();
@@ -25,7 +28,8 @@ export const withDb = createMiddleware<Env>(async (c, next) => {
   }
 });
 
-// Workers tracing (ctx.tracing) records fetch calls, not TCP sockets: give each query a span.
+// Workers tracing (ctx.tracing) records fetch calls, not TCP sockets: the connection and each
+// query get a span, named as @opentelemetry/instrumentation-pg names them.
 type Tracing = {
   enterSpan<T>(
     name: string,
@@ -37,7 +41,7 @@ function traceQueries(client: Client, tracing: Tracing | undefined) {
   if (!tracing) return;
   const query = client.query.bind(client) as (...args: unknown[]) => unknown;
   client.query = ((...args: unknown[]) =>
-    tracing.enterSpan("db.query", (span) => {
+    tracing.enterSpan("pg.query", (span) => {
       span.setAttribute("db.system.name", "postgresql");
       const [first] = args;
       const text =
