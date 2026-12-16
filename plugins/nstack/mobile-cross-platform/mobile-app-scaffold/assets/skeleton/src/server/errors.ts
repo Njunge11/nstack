@@ -19,6 +19,14 @@ export class AppError extends Error {
 export const notFound = (title: string, detail?: string) =>
   new AppError(404, "not-found", title, detail);
 
+// Input that breaks its Zod rules. RFC 9457's own example lists each field in `errors`,
+// with a `detail` and a JSON `pointer`.
+export class InvalidInput extends Error {
+  constructor(readonly issues: { path: PropertyKey[]; message: string }[]) {
+    super("Check the highlighted fields");
+  }
+}
+
 // Exception translation: every error leaves the API as one RFC 9457 problem.
 export function onError(err: Error, c: Context<Env>) {
   if (err instanceof AppError) {
@@ -26,6 +34,16 @@ export function onError(err: Error, c: Context<Env>) {
       type: `/problems/${err.type}`,
       title: err.message,
       detail: err.detail,
+    });
+  }
+  if (err instanceof InvalidInput) {
+    return problem(c, 422, {
+      type: "/problems/invalid-input",
+      title: err.message,
+      errors: err.issues.map((issue) => ({
+        detail: issue.message,
+        pointer: `#/${issue.path.map(String).join("/")}`,
+      })),
     });
   }
   if (err instanceof HTTPException) {
@@ -43,7 +61,12 @@ export function onError(err: Error, c: Context<Env>) {
 function problem(
   c: Context<Env>,
   status: ContentfulStatusCode,
-  body: { type?: string; title: string; detail?: string },
+  body: {
+    type?: string;
+    title: string;
+    detail?: string;
+    errors?: { detail: string; pointer: string }[];
+  },
 ) {
   return c.body(
     JSON.stringify({

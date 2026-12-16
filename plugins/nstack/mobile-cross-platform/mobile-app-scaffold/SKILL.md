@@ -114,7 +114,7 @@ One row of the database on the first screen, through each layer: `HelloScreen` â
 ```bash
 cp -R ${CLAUDE_SKILL_DIR}/assets/skeleton/. .
 echo ".wrangler/" >> .gitignore   # the local state of wrangler dev
-bun add hono drizzle-orm@rc pg @tanstack/react-query
+bun add hono drizzle-orm@rc pg @tanstack/react-query zod @hono/zod-validator
 bun add -d wrangler drizzle-kit@rc @types/pg @electric-sql/pglite vitest concurrently
 npm pkg set scripts.api="wrangler dev --ip 0.0.0.0" \
   scripts.dev="concurrently -k -n api,app \"bun run api\" \"bun run start\"" \
@@ -131,7 +131,7 @@ Then:
 - `wrangler.jsonc`: `name` is `<slug>-api`.
 - `HelloScreen.tsx` uses `colors.page` and `type.title`: when `src/theme.ts` names them differently, use its page colour and its largest title.
 
-The Worker is `src/server/index.ts`, with one Postgres client per request (`src/server/db.ts`). Every error leaves it as an RFC 9457 problem (`src/server/errors.ts`): a service throws `AppError`; any other error is a 500 with no detail, logged with the request id. Workers Logs and traces are on in `wrangler.jsonc`. Each service and repo function is wrapped in `traced("<feature>.<layer>", { ... })` (`src/server/tracing.ts`): a span with its input, output and error, secrets redacted, nested under its caller; the connection and each query are spans too. The app calls it with `hc<AppType>` (`src/lib/api.ts`) at `EXPO_PUBLIC_API_URL`, or else at port 8787 of the computer that serves the app. `@rc`: the Drizzle docs install 1.0.
+The Worker is `src/server/index.ts`, with one Postgres client per request (`src/server/db.ts`). The input rules of a feature are one Zod file, `input.ts`, tied to its table with `satisfies`: the phone checks them before it sends, and the route checks them again with `validate("json", schema)` (`src/server/validate.ts`), which answers a 422 problem listing each field. Every error leaves the Worker as an RFC 9457 problem (`src/server/errors.ts`): a service throws `AppError`; any other error is a 500 with no detail, logged with the request id. Workers Logs and traces are on in `wrangler.jsonc`. Each service and repo function is wrapped in `traced("<feature>.<layer>", { ... })` (`src/server/tracing.ts`): a span with its input, output and error, secrets redacted, nested under its caller; the connection and each query are spans too. The app calls it with `hc<AppType>` (`src/lib/api.ts`) at `EXPO_PUBLIC_API_URL`, or else at port 8787 of the computer that serves the app. `@rc`: the Drizzle docs install 1.0.
 Pass: `src/app/index.tsx` renders `HelloScreen`.
 
 ### 10. Migrations
@@ -166,7 +166,7 @@ oxlint is pinned: the config's own rule (`nstack/traced-exports`) uses oxlint's 
 bun run lint && bun check && bun fmt --check && bun run test
 ```
 `bun run test` runs every migration on an in-memory Postgres (PGlite) once per run (`src/server/test-db-setup.ts`), and `testApp()` gives each test a new copy of it: no server to start, and no test sees the rows of another.
-Pass: each exits with 0; the tests print `5 passed`.
+Pass: each exits with 0; the tests print `8 passed`.
 
 ### 13. Database
 Never read, print or `source` `.env.local`. Wrangler reads it; `drizzle.config.ts` loads it.

@@ -34,6 +34,7 @@ export default defineConfig({
         "src/features/*/screens/**",
         "src/features/*/components/**",
         "src/features/*/data.ts",
+        "src/features/*/input.ts",
       ],
       rules: {
         "no-restricted-imports": forbid([
