@@ -1,5 +1,5 @@
-# Source this before each Android or Maestro command: each shell starts without these.
-#   . android-env.sh && bunx expo run:android
+# Source this before each build or Maestro command: each shell starts without these paths.
+#   . env.sh && bunx expo run:android
 export JAVA_HOME="${JAVA_HOME_17:-$(/usr/libexec/java_home -v 17 2>/dev/null)}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 CMDLINE="$(brew --prefix 2>/dev/null)/share/android-commandlinetools/cmdline-tools/latest/bin"
