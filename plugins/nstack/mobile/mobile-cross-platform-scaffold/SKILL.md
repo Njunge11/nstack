@@ -10,11 +10,14 @@ Inputs, from the user's message or the repo: the app name, the Android package i
 
 ## Steps
 
-### 1. Check the machine
+### 1. Set up the machine
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/check-android.sh
+bash ${CLAUDE_SKILL_DIR}/scripts/setup-android.sh
 ```
-Pass: the last line starts with `OK`. On a `FAIL` line, run its fix, then run the check again.
+It installs what is missing (bun, JDK 17, the Android command-line tools, platform, emulator image, a virtual device, Maestro) and starts the emulator. It needs macOS and Homebrew. The first run downloads several GB.
+Pass: the last line starts with `OK`.
+
+Each shell starts without the Android paths, so each Android or Maestro command below starts with `. ${CLAUDE_SKILL_DIR}/scripts/android-env.sh &&`.
 
 ### 2. Create the app
 ```bash
@@ -65,7 +68,7 @@ Pass: both exit with 0.
 
 ### 9. Build and prove it starts
 ```bash
-bunx expo run:android --variant release
+. ${CLAUDE_SKILL_DIR}/scripts/android-env.sh && bunx expo run:android --variant release
 ```
 Write `.maestro/app-starts.yaml`:
 ```yaml
@@ -76,7 +79,7 @@ appId: <android package id>
 - assertVisible: "<app name>"
 ```
 ```bash
-maestro test .maestro/
+. ${CLAUDE_SKILL_DIR}/scripts/android-env.sh && maestro test .maestro/
 ```
 Pass: Maestro prints `1/1 Flow Passed`. A flow finds an element by its text first; `testID` only for an element with no text.
 
@@ -91,8 +94,8 @@ git add -A && git commit -m "feat(app): scaffold the Expo app"
 
 | Error | Cause | Fix |
 |---|---|---|
-| `SDK location not found` | `ANDROID_HOME` is not set | Step 1 fix, then build again |
-| `Unsupported class file major version` | Java is not 17 or later | Step 1 fix for JDK |
-| `No connected devices` | No emulator runs | `emulator -avd $(emulator -list-avds \| head -1) -no-window &` |
+| `SDK location not found` | The command ran without `android-env.sh` | Start the command with `. ${CLAUDE_SKILL_DIR}/scripts/android-env.sh &&` |
+| `Unsupported class file major version` | The build used a JDK other than 17 | Same: `android-env.sh` sets `JAVA_HOME` to JDK 17 |
+| `No connected devices` | The emulator stopped | Run step 1 again |
 | Text shows in the system font | The font changed after the last build | Build again (step 9) |
 | `Element not found` in Maestro | The text differs, or the app shows the dev menu | Use the release build; match the exact text |
