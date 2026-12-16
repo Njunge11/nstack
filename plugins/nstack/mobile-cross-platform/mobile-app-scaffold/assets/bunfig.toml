@@ -1,0 +1,3 @@
+# Generated files: their tools write them again, so bun fmt leaves them as made.
+[fmt]
+ignorePatterns = ["**/drizzle/**", "src/components/icons/**", "src/theme.ts"]

@@ -20,7 +20,7 @@ Commit each step when its Pass holds, so a stopped run keeps its work. From `app
 | 7 | `app` | `feat(app): the theme and fonts from the design system` |
 | 8 | `app` | `feat(app): the icons and logos from the design system` |
 | 9, 10 | `app` | `feat(hello): the hello feature from the screen to Postgres` |
-| 11 | `app` | `chore(app): lint with oxlint and the nstack rules` |
+| 11 | `app` | `chore(app): lint with oxlint and format with bun fmt` |
 | 14 | `app` | `test(app): the app shows the hello row on iOS and Android` |
 
 A fix that step 12, 13 or 14 needs is its own commit: `fix(app): <what it fixes>`.
@@ -134,18 +134,21 @@ echo "INSERT INTO greetings (text) VALUES ('Hello from the database');" > drizzl
 ```
 Pass: `drizzle/` holds two folders; the second `migration.sql` is the one `INSERT`.
 
-### 11. Lint
-The lint is oxlint with the nstack rules, from the npm package `@njungching/oxlint-config`. Never run `expo lint`: it sets up ESLint.
+### 11. Lint and format
+The lint is oxlint with the nstack rules, from the npm package `@njungching/oxlint-config`. Never run `expo lint`: it sets up ESLint. The formatter is `bun fmt`, the type check `bun check`.
 ```bash
 bun add -d oxlint @njungching/oxlint-config
-cp ${CLAUDE_SKILL_DIR}/assets/oxlint.config.mts .
-npm pkg set scripts.lint=oxlint
+cp ${CLAUDE_SKILL_DIR}/assets/oxlint.config.mts ${CLAUDE_SKILL_DIR}/assets/bunfig.toml .
+npm pkg set scripts.lint=oxlint scripts.format="bun fmt" scripts.typecheck="bun check"
+bun fmt
 ```
+`bunfig.toml` keeps `bun fmt` off the generated files: `drizzle/`, the icons and `src/theme.ts`.
+Pass: `bun fmt --check` prints `All ... files are formatted`.
 An existing project gets new rules with `bun add -d @njungching/oxlint-config@latest`: `bun update` stays inside the version range.
 
 ### 12. Check
 ```bash
-bun run lint && bunx tsc --noEmit && bun run test
+bun run lint && bun check && bun fmt --check && bun run test
 ```
 `bun run test` runs each `routes.test.ts` on a new in-memory Postgres (PGlite) with every migration: no server to start.
 Pass: each exits with 0; the test prints `1 passed`.

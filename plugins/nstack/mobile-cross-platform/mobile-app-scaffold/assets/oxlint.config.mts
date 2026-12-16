@@ -1,5 +1,5 @@
-import { defineConfig } from "oxlint"
+import { defineConfig } from "oxlint";
 
-import mobile from "@njungching/oxlint-config/mobile"
+import mobile from "@njungching/oxlint-config/mobile";
 
-export default defineConfig({ extends: [mobile] })
+export default defineConfig({ extends: [mobile] });
