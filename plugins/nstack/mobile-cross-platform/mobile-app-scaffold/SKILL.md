@@ -62,9 +62,9 @@ From here on, build and test only with `bun run <script>`, so the user and the a
 ### 4. Download the design system and the designs
 With the claude.ai artifact tools, on the design system link:
 - `read_file` with `paths` `project/tokens.json` and `project/design-system.json`: it saves them to disk. Copy `tokens.json` to `design-system/tokens.json` at the repo root.
-- `assetGroups.<Group>.files` in `design-system.json` is an object keyed by file name. For each file, `read_asset` its `blob` id: it returns the SVG as text and saves nothing. Write it as `design-system/assets/<Group>/<name>`, then compare `shasum -a 256` with its `sha256` in `list_assets`.
+- `assetGroups.<Group>.files` in `design-system.json` is an object keyed by file name. For each file, `read_asset` its `blob` id: it returns the SVG as text and saves nothing. Write it as `design-system/assets/<Group>/<name>`, then compare `shasum -a 256` with the `sha256` that `read_asset` returns.
 
-On the designs link: `list_files`, then `read_file` with `paths` `project/canvas.json` and each `project/*.dc.html`, at most 32 paths in a call. Copy the saved files to `designs/`.
+On the designs link: `list_files`, then `read_file` with `paths` `project/canvas.json` and each `project/*.dc.html`, at most 32 paths in a call. Copy to `designs/` only `canvas.json` and the board files that its `boards` names: the save folder can hold old files.
 
 Pass: `design-system/tokens.json`, one file per asset record with the same `sha256`, and one `designs/*.dc.html` per board of `canvas.json`.
 
