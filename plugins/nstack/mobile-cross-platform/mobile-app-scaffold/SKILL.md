@@ -150,7 +150,7 @@ An existing project gets new rules with `bun add -d @njungching/oxlint-config@la
 ```bash
 bun run lint && bun check && bun fmt --check && bun run test
 ```
-`bun run test` runs each `routes.test.ts` on a new in-memory Postgres (PGlite) with every migration: no server to start.
+`bun run test` runs every migration on an in-memory Postgres (PGlite) once per run (`src/server/test-db-setup.ts`), and `testApp()` gives each test a new copy of it: no server to start, and no test sees the rows of another.
 Pass: each exits with 0; the test prints `1 passed`.
 
 ### 13. Database
