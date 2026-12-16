@@ -1,11 +1,11 @@
 ---
 name: mobile-cross-platform-scaffold
-description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Router and bun, Android first, built on the project's own design system (tokens.json, Google fonts, SVG logos and icons), with a development build, lint and a Maestro test that proves the app starts. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app, an iOS app or an Android app, even when they only name the app.
+description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Router and bun, for iOS and Android, built on the project's own design system (tokens.json, Google fonts, SVG logos and icons), with development builds, lint and a Maestro test that proves the app starts on both. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app, an iOS app or an Android app, even when they only name the app.
 ---
 
 # Mobile cross-platform scaffold
 
-Inputs, from the user's message: the app name, the Android package id (`com.<owner>.<app>`), the claude.ai link of the design system, and the link of the screen designs. The app goes in the `app/` folder of the repo.
+Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`), which is both the Android package and the iOS bundle id, the claude.ai link of the design system, and the link of the screen designs. The app goes in the `app/` folder of the repo.
 
 
 ## Steps
@@ -13,10 +13,11 @@ Inputs, from the user's message: the app name, the Android package id (`com.<own
 ### 1. Set up the machine
 ```bash
 bash ${CLAUDE_SKILL_DIR}/scripts/setup-android.sh
+bash ${CLAUDE_SKILL_DIR}/scripts/setup-ios.sh
 ```
-It installs what is missing (bun, JDK 17, the Android tools, an emulator, Maestro) and starts the emulator. It needs macOS and Homebrew.
-Give the command a 30-minute timeout: on a new machine it downloads the emulator, about 2 GB.
-The step worked when the last line starts with `OK:`, for example `OK: bun 1.4.5, JDK 17.0.10, … maestro 2.1.0`.
+Each script installs what is missing and starts a device: bun, JDK 17, the Android tools and an emulator; Xcode's simulator runtime, CocoaPods and a simulator; Maestro. They need macOS and Homebrew.
+Give each command a 30-minute timeout: on a new machine they download about 2 GB for Android and about 8 GB for iOS.
+A script worked when its last line starts with `OK:`. A line that starts with `YOU:` is a step only the user can do (installing Xcode needs their Apple ID; `sudo` needs their password): give the user that line, wait until they say it is done, then run the script again.
 
 Each shell starts without the Android paths, so each Android or Maestro command below starts with `. ${CLAUDE_SKILL_DIR}/scripts/android-env.sh &&`.
 
@@ -38,7 +39,7 @@ On the designs link: `list_files`, then `read_file` `project/canvas.json` and ea
 Pass: `design-system/tokens.json`, one file per asset record, and one `designs/*.dc.html` per board of `canvas.json`.
 
 ### 4. Set the app config
-In `app.json`: `name` is the app name, `slug` and `scheme` are the app name in kebab-case, and `android.package` is the package id. Remove the `web` block: the app is for phones.
+In `app.json`: `name` is the app name, `slug` and `scheme` are the app name in kebab-case, `android.package` and `ios.bundleIdentifier` are the app id. Remove the `web` block: the app is for phones.
 
 ### 5. Install
 ```bash
@@ -79,21 +80,23 @@ Pass: both exit with 0.
 ### 10. Build and prove it starts
 ```bash
 . ${CLAUDE_SKILL_DIR}/scripts/android-env.sh && bunx expo run:android --variant release
+bunx expo run:ios --configuration Release
 ```
-Write `.maestro/app-starts.yaml`:
+Write `.maestro/app-starts.yaml`. The app id is the same on both, so one flow tests both:
 ```yaml
-appId: <android package id>
+appId: <app id>
 ---
 - launchApp:
     clearState: true
 - assertVisible: "<app name>"
 ```
 ```bash
-. ${CLAUDE_SKILL_DIR}/scripts/android-env.sh && maestro test .maestro/
+. ${CLAUDE_SKILL_DIR}/scripts/android-env.sh && maestro test --platform android .maestro/
+. ${CLAUDE_SKILL_DIR}/scripts/android-env.sh && maestro test --platform ios .maestro/
 ```
-Pass: Maestro prints `1/1 Flow Passed`. A flow finds an element by its text first; `testID` only for an element with no text.
+Pass: each run prints `1/1 Flow Passed`. A flow finds an element by its text first; `testID` only for an element with no text.
 
-For daily work: `bunx expo run:android` once (the debug build with the dev client), then `bunx expo start`. Build again only after a native package, `app.json` or a font changes.
+For daily work: `bunx expo run:android` or `bunx expo run:ios` once (the debug build with the dev client), then `bunx expo start`. Build again only after a native package, `app.json` or a font changes.
 
 ### 11. Commit
 ```bash
@@ -106,6 +109,7 @@ git add -A && git commit -m "feat(app): scaffold the Expo app"
 |---|---|---|
 | `SDK location not found` | The command ran without `android-env.sh` | Start the command with `. ${CLAUDE_SKILL_DIR}/scripts/android-env.sh &&` |
 | `Unsupported class file major version` | The build used a JDK other than 17 | Same: `android-env.sh` sets `JAVA_HOME` to JDK 17 |
-| `No connected devices` | The emulator stopped | Run step 1 again |
+| `No connected devices` | The emulator or the simulator stopped | Run step 1 again |
+| `xcodebuild requires Xcode` or `pod: command not found` | The iOS setup is not done | Run `setup-ios.sh`; do its `YOU:` line |
 | Text shows in the system font | The font changed after the last build | Build again (step 10) |
 | `Element not found` in Maestro | The text differs, or the app shows the dev menu | Use the release build; match the exact text |
