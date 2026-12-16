@@ -62,16 +62,6 @@ Status: `open` (not in a skill) · `done` (in a skill, with the release).
 - **Target:** `recipe-edit-surfaces` (dialog with a scroll body), and a Verify item: "Tab through each field of a scroll area: no ring is cut off."
 - **Status:** open
 
-### 5c. A switch to another window refetches nothing
-- **Fault:** a person moved a deal's stage in one window and switched to a second window of the app. The second window showed the old stage until a reload. TanStack v5 refetches on `visibilitychange` only, and a window that stays on the screen never fires it. A query younger than its `staleTime` (60 s) also does not refetch.
-- **Rule:**
-  - The browser's query client listens to `focus` beside `visibilitychange`, through `focusManager.setEventListener`, in the one QueryClient factory. The callback takes no argument, so TanStack reads the focus state again; a fetch already running is not sent twice when both events fire.
-  - The queries that show a stage (a status, a badge, a step, a count per stage) refetch on each focus, also within `staleTime`: `queryClient.setQueryDefaults(trpc.<router>.<procedure>.pathKey(), { refetchOnWindowFocus: "always" })`, set once in the tRPC provider from a `createTRPCOptionsProxy`. Never a hand-written key, and never `"always"` on every query.
-  - Not polling, and no push channel for this case: push (tRPC SSE subscriptions with Postgres `LISTEN/NOTIFY`) is a separate decision. `LISTEN` needs a session connection, not a transaction pooler.
-- **Sources:** TanStack Query "Migrating to TanStack Query v5" (the `focus` event is no longer used); TanStack `focusManager` reference (`setEventListener`); TanStack `useQuery` reference (`refetchOnWindowFocus: "always"`); tRPC "TanStack React Query, usage" (`pathKey`).
-- **Target:** `frontend-wiring` (the query client factory and the provider), and `frontend-standards` rule 44 (a stage query refetches on each focus).
-- **Status:** open
-
 ## Backend
 
 ### 6. Generic words for a refused sign-in
