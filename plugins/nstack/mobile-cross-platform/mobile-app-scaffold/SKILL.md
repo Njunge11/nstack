@@ -9,6 +9,22 @@ Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`),
 
 At the start, tell the user: a Mac with no iOS simulator downloads about 8 GB, and the first Android release build takes about 15 minutes. Long commands: the Bash tool stops a command after 10 minutes. Run step 1 and each build of step 12 with `run_in_background`, the output in a log file, never through `tail`. Read the log when the user asks how far it is.
 
+Commit each step when its Pass holds, so a stopped run keeps its work. From `app/`: `git -C .. add <paths> && git commit -m "<message>"`. Name the paths: `git add -A` takes the user's other changes.
+
+| Step | Paths | Message |
+|---|---|---|
+| 2 | `app` | `feat(app): create the Expo app from the SDK 58 template` |
+| 3 | `app` | `feat(app): the build and test commands` |
+| 4 | `design-system designs` | `docs: the design system and the screen designs` |
+| 5, 6 | `app` | `feat(app): the app config and its packages` |
+| 7 | `app` | `feat(app): the theme and fonts from the design system` |
+| 8 | `app` | `feat(app): the icons and logos from the design system` |
+| 9 | `app` | `feat(app): the first screen` |
+| 10 | `app` | `chore(app): lint with oxlint and the nstack rules` |
+| 12 | `app` | `test(app): the app starts on iOS and Android` |
+
+A fix that step 11 or 12 needs is its own commit: `fix(app): <what it fixes>`.
+
 ## Steps
 
 ### 1. Set up the machine
@@ -97,12 +113,11 @@ npm pkg set scripts.lint=oxlint
 ```
 An existing project gets new rules with `bun add -d @njungching/oxlint-config@latest`: `bun update` stays inside the version range.
 
-### 11. Check and commit
+### 11. Check
 ```bash
-bun run lint && bunx tsc --noEmit &&
-  git -C .. add app design-system designs && git commit -m "feat(app): scaffold the Expo app"
+bun run lint && bunx tsc --noEmit
 ```
-Pass: lint and types exit with 0, then the commit. Add the named folders only: `git add -A` takes the user's other changes.
+Pass: both exit with 0.
 
 ### 12. Build and prove it starts
 Step 1 must have printed `OK:`. One build at a time, each in the background:
@@ -119,10 +134,10 @@ appId: <app id>
 - assertVisible: "<app name>"
 ```
 ```bash
-bun run test:android && bun run test:ios &&
-  git -C .. add app && git commit -m "test(app): the app starts on iOS and Android"
+bun run test:android
+bun run test:ios
 ```
-Pass: each run prints `1/1 Flow Passed`, then the commit. A flow finds an element by its text first; `testID` only for an element with no text.
+Pass: each run prints `1/1 Flow Passed`. A flow finds an element by its text first; `testID` only for an element with no text.
 
 ### 13. Stop the devices
 ```bash
