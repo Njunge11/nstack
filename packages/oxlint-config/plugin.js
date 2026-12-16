@@ -1,0 +1,50 @@
+// The nstack rules that oxlint has no built-in rule for.
+
+// A service or repo function that is not wrapped in traced(...) leaves no span: its time,
+// input, output and error are missing from the trace.
+const tracedExports = {
+  meta: {
+    type: "problem",
+    messages: {
+      untraced:
+        "Export the functions of a service or a repo from traced(\"<feature>.<layer>\", { ... }), so each one is a span.",
+    },
+    schema: [],
+  },
+  create(context) {
+    const report = (node) => context.report({ node, messageId: "untraced" })
+    const isFunction = (node) =>
+      node?.type === "ArrowFunctionExpression" || node?.type === "FunctionExpression"
+    const isTraced = (node) =>
+      node?.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "traced"
+    return {
+      ExportDefaultDeclaration: report,
+      ExportAllDeclaration(node) {
+        if (node.exportKind !== "type") report(node)
+      },
+      ExportNamedDeclaration(node) {
+        if (node.exportKind === "type") return
+        const declaration = node.declaration
+        // export { a } or export { a } from "./x": only a type may go out this way.
+        if (!declaration) {
+          if (node.specifiers.some((s) => s.exportKind !== "type")) report(node)
+          return
+        }
+        if (declaration.type === "FunctionDeclaration" || declaration.type === "ClassDeclaration") {
+          report(declaration)
+          return
+        }
+        if (declaration.type !== "VariableDeclaration") return
+        for (const declarator of declaration.declarations) {
+          if (isTraced(declarator.init)) continue
+          if (isFunction(declarator.init) || declarator.id.type !== "Identifier") report(declarator)
+        }
+      },
+    }
+  },
+}
+
+export default {
+  meta: { name: "nstack" },
+  rules: { "traced-exports": tracedExports },
+}

@@ -145,7 +145,7 @@ Pass: `drizzle/` holds two folders; the second `migration.sql` is the one `INSER
 ### 11. Lint, format, git hooks and CI
 The lint is oxlint with the nstack rules, from the npm package `@njungching/oxlint-config`. Never run `expo lint`: it sets up ESLint. The formatter is `bun fmt`, the type check `bun check`.
 ```bash
-bun add -d oxlint @njungching/oxlint-config
+bun add -d --exact oxlint@1.98.0 @njungching/oxlint-config
 cp ${CLAUDE_SKILL_DIR}/assets/oxlint.config.mts ${CLAUDE_SKILL_DIR}/assets/bunfig.toml .
 npm pkg set scripts.lint=oxlint scripts.format="bun fmt" scripts.typecheck="bun check"
 bun fmt
@@ -159,7 +159,7 @@ mkdir -p ../.github/workflows && cp ${CLAUDE_SKILL_DIR}/assets/github/ci.yml ../
 `lefthook.yml` is at the repo root and runs in `app/`. A commit lints, formats and type checks the staged files of `app/`, and checks the message; a push runs `bun run test`. A commit with no file of `app/` skips them.
 `ci.yml` runs on each push to `main`: the `check` job (lint, `bun check`, `bun fmt --check`, the tests), then the `deploy` job (`db:migrate`, `wrangler deploy`), then the `update` job (`eas update` to the `production` channel, after the API it calls). `deploy` and `update` each have a concurrency group: one at a time, never cancelled; a waiting one gives way to a newer one, which holds its commits.
 Pass: `bun fmt --check` prints `All ... files are formatted`, and `bunx lefthook install` prints `sync hooks: pre-push · pre-commit · commit-msg`.
-An existing project gets new rules with `bun add -d @njungching/oxlint-config@latest`: `bun update` stays inside the version range.
+oxlint is pinned: the config's own rule (`nstack/traced-exports`) uses oxlint's JS plugins, which are alpha. An existing project gets new rules with `bun add -d --exact @njungching/oxlint-config@latest oxlint@<the version in its peerDependencies>`.
 
 ### 12. Check
 ```bash

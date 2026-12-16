@@ -16,6 +16,8 @@ const database = ["^(drizzle-orm(/|$)|@/server/db$)", "Only a repo uses the data
 export default defineConfig({
   // oxlint's own plugins: naming them replaces the default list, so the defaults are listed too.
   plugins: ["typescript", "unicorn", "oxc", "react"],
+  // The nstack rules that oxlint has no built-in rule for (plugin.js).
+  jsPlugins: ["@njungching/oxlint-config/plugin"],
   // A bug that oxlint is sure of fails the lint; a warning would let the work go on.
   categories: { correctness: "error" },
   rules: {
@@ -49,6 +51,11 @@ export default defineConfig({
           [otherFeature("routes"), "A route does not import the routes of another feature."],
         ),
       },
+    },
+    {
+      // Each service and repo function is a span: its time, input, output and error.
+      files: ["src/features/*/service.ts", "src/features/*/repo.ts"],
+      rules: { "nstack/traced-exports": "error" },
     },
     {
       files: ["src/features/*/service.ts"],

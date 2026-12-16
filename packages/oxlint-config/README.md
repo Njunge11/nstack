@@ -3,7 +3,7 @@
 The nstack oxlint rules: one source for every project.
 
 ```bash
-bun add -d oxlint @njungching/oxlint-config
+bun add -d --exact oxlint@1.98.0 @njungching/oxlint-config
 ```
 
 ```ts
@@ -18,4 +18,10 @@ export default defineConfig({ extends: [mobile] })
 |---|---|
 | `mobile` | An Expo app with a Hono backend on Cloudflare Workers, one folder for each feature in `src/features/` |
 
-A rule changes here first. Each project then runs `bun add -d @njungching/oxlint-config@latest`.
+| Rule | What it refuses |
+|---|---|
+| `nstack/traced-exports` | A function of `src/features/*/service.ts` or `repo.ts` exported other than from `traced(...)` |
+
+`nstack/traced-exports` is a JS plugin (`plugin.js`), an alpha feature of oxlint, so `peerDependencies` pins one oxlint version and `bun run test` proves the rule on it.
+
+A rule changes here first. Each project then runs `bun add -d --exact @njungching/oxlint-config@latest oxlint@<the version in its peerDependencies>`.
