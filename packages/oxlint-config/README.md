@@ -18,4 +18,4 @@ export default defineConfig({ extends: [mobile] })
 |---|---|
 | `mobile` | An Expo app with a Hono backend on Cloudflare Workers, one folder for each feature in `src/features/` |
 
-A rule changes here first. Each project then updates the package.
+A rule changes here first. Each project then runs `bun add -d @njungching/oxlint-config@latest`.

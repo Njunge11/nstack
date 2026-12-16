@@ -95,7 +95,7 @@ bun add -d oxlint @njungching/oxlint-config
 cp ${CLAUDE_SKILL_DIR}/assets/oxlint.config.mts .
 npm pkg set scripts.lint=oxlint
 ```
-An existing project gets new rules with `bun update @njungching/oxlint-config`.
+An existing project gets new rules with `bun add -d @njungching/oxlint-config@latest`: `bun update` stays inside the version range.
 
 ### 11. Check and commit
 ```bash
