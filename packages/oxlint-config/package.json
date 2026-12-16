@@ -1,0 +1,22 @@
+{
+  "name": "@njungching/oxlint-config",
+  "version": "0.1.0",
+  "description": "The nstack oxlint rules: one source for every project.",
+  "type": "module",
+  "exports": {
+    "./mobile": {
+      "types": "./mobile.d.ts",
+      "default": "./mobile.js"
+    }
+  },
+  "files": ["mobile.js", "mobile.d.ts", "README.md"],
+  "peerDependencies": {
+    "oxlint": ">=1.98.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Njunge11/nstack.git",
+    "directory": "packages/oxlint-config"
+  },
+  "license": "MIT"
+}

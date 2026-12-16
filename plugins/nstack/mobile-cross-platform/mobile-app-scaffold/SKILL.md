@@ -89,14 +89,13 @@ Pass: one `.tsx` per SVG, each with a `viewBox`, and `src/components/icons/index
 `src/app/index.tsx` shows the app name in `type.title` on `colors.page`. The Maestro test in step 12 looks for that text. In `src/app/_layout.tsx`, use `<Stack screenOptions={{ headerShown: false }} />`: the default shows a header titled "index".
 
 ### 10. Lint
-The lint is oxlint with the nstack rules. Never run `expo lint`: it sets up ESLint.
+The lint is oxlint with the nstack rules, from the npm package `@njungching/oxlint-config`. Never run `expo lint`: it sets up ESLint.
 ```bash
-cp ${CLAUDE_PLUGIN_ROOT}/lint/mobile.mjs oxlint.mobile.mjs
+bun add -d oxlint @njungching/oxlint-config
 cp ${CLAUDE_SKILL_DIR}/assets/oxlint.config.mts .
-bun add -d oxlint
 npm pkg set scripts.lint=oxlint
 ```
-`oxlint.config.mts` extends `oxlint.mobile.mjs`. An existing project gets new rules when the first `cp` runs again.
+An existing project gets new rules with `bun update @njungching/oxlint-config`.
 
 ### 11. Check and commit
 ```bash

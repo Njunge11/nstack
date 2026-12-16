@@ -1,5 +1,5 @@
 import { defineConfig } from "oxlint"
 
-import mobile from "./oxlint.mobile.mjs"
+import mobile from "@njungching/oxlint-config/mobile"
 
 export default defineConfig({ extends: [mobile] })
