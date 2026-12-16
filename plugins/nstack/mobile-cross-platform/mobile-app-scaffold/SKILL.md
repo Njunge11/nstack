@@ -5,7 +5,7 @@ description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Rout
 
 # Mobile cross-platform scaffold
 
-Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`), which is both the Android package and the iOS bundle id, the claude.ai link of the design system, the link of the screen designs, and the `DATABASE_URL` of a Postgres database. When the app name or the app id is missing, ask for both in one question; run step 1 while you wait. When the `DATABASE_URL` is missing, ask for it in one question and go on: only step 13 needs it. The app goes in the `app/` folder of the repo.
+Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`), which is both the Android package and the iOS bundle id, the claude.ai link of the design system, and the link of the screen designs. When the app name or the app id is missing, ask for both in one question; run step 1 while you wait. Never ask for the `DATABASE_URL` in the chat: it holds the password. The user writes it in `.env.local` (step 9). The app goes in the `app/` folder of the repo.
 
 At the start, tell the user: a Mac with no iOS simulator downloads about 8 GB, and the first Android release build takes about 15 minutes. Long commands: the Bash tool stops a command after 10 minutes. Run step 1 and each build of step 14 with `run_in_background`, the output in a log file, never through `tail`. Read the log when the user asks how far it is.
 
@@ -113,7 +113,11 @@ npm pkg set scripts.api="wrangler dev --ip 0.0.0.0" \
   scripts.test="vitest run" \
   scripts.db:generate="drizzle-kit generate" \
   scripts.db:migrate="drizzle-kit migrate"
+echo "DATABASE_URL=" > .env.local
+git check-ignore -q .env.local && echo ignored
 ```
+Pass of the last line: it prints `ignored`. Then tell the user: "Paste the URL of your Postgres database after `DATABASE_URL=` in `app/.env.local`." Go on with the steps; only step 13 needs it.
+
 Then:
 - `app.json`: add `"./plugins/release-localhost"` to `plugins`. An Android release build refuses plain HTTP; the plugin allows `http://localhost` only, for step 14.
 - `wrangler.jsonc`: `name` is `<slug>-api`.
@@ -147,13 +151,14 @@ bun run lint && bunx tsc --noEmit && bun run test
 Pass: each exits with 0; the test prints `1 passed`.
 
 ### 13. Database
-The `DATABASE_URL` of the inputs; `.env.local` is in `.gitignore`. Wrangler reads it; `drizzle.config.ts` loads it.
+Never read, print or `source` `.env.local`. Wrangler reads it; `drizzle.config.ts` loads it.
 ```bash
-echo "DATABASE_URL=<url>" > .env.local
+grep -qE '^DATABASE_URL=.+' .env.local && echo filled
 bun run db:migrate
 bun run api > /tmp/api.log 2>&1     # with run_in_background; wait for `Ready on` in the log
 curl -s localhost:8787/hello
 ```
+When the first line prints nothing, the user has not pasted the URL yet: ask them, and wait.
 Pass: `db:migrate` prints `migrations applied successfully`, and `curl` prints `{"text":"Hello from the database"}`. Stop `bun run api`.
 
 ### 14. Build and prove it shows the row
@@ -207,5 +212,5 @@ Daily work: `bun run ios` or `bun run android` once (the debug build with the de
 | Text shows in the system font | The font changed after the last build | Build again (step 14) |
 | `Element not found` in Maestro | The text differs, or the app shows the dev menu | Use the release build; match the exact text |
 | `.wrangler/state/...` in a commit | `.gitignore` has no `.wrangler/` | Step 9 |
-| `url: undefined` from `drizzle-kit` | No `DATABASE_URL` in `.env.local` | Step 13 |
+| `url: undefined` from `drizzle-kit` | The user has not pasted the URL in `.env.local` | Ask them; step 13 |
 | The test gets `500`: `The greetings table has no row` | The `INSERT` was appended to the comment line of the custom migration | Step 10: write the file with `>` |
