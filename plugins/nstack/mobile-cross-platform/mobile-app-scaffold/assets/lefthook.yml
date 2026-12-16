@@ -1,0 +1,25 @@
+pre-commit:
+  commands:
+    lint:
+      root: app/
+      glob: "*.{js,mjs,cjs,ts,mts,tsx,jsx}"
+      run: bunx oxlint --fix {staged_files}
+      stage_fixed: true
+    format:
+      root: app/
+      run: bun fmt --staged
+    types:
+      root: app/
+      run: bun check
+
+commit-msg:
+  commands:
+    message:
+      root: app/
+      run: bunx commitlint --edit {1}
+
+pre-push:
+  commands:
+    test:
+      root: app/
+      run: bun run test
