@@ -1,5 +1,5 @@
 ---
-name: mobile-cross-platform-scaffold
+name: mobile-app-scaffold
 description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Router and bun, for iOS and Android, built on the project's own design system (tokens.json, Google fonts, SVG logos and icons), with development builds, lint and a Maestro test that proves the app starts on both. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app, an iOS app or an Android app, even when they only name the app.
 ---
 
