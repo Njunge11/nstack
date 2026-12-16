@@ -15,7 +15,10 @@ Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`),
 bash ${CLAUDE_SKILL_DIR}/scripts/setup.sh
 ```
 It installs what is missing for iOS and Android, then starts an iOS simulator and an Android emulator. Give it a 30-minute timeout: a new machine downloads about 10 GB.
-It worked when the last line starts with `OK:`. A `YOU:` line is a step only the user can do (Xcode needs their Apple ID, `sudo` needs their password): give the user that line, wait until they say it is done, then run the script again.
+Read the last lines the script prints:
+- `OK: ...`: the machine is ready. Go to step 2.
+- `YOU: ...`: a step that only the user can do, such as installing Xcode (it needs their Apple ID). Show the user that line, wait until they say it is done, then run the script again.
+- Anything else: the script failed. Read the error and fix it before step 2.
 
 ### 2. Create the app
 ```bash
