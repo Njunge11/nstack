@@ -5,53 +5,58 @@ description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Rout
 
 # Mobile cross-platform scaffold
 
-Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`), which is both the Android package and the iOS bundle id, the claude.ai link of the design system, and the link of the screen designs. The app goes in the `app/` folder of the repo.
+Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`), which is both the Android package and the iOS bundle id, the claude.ai link of the design system, and the link of the screen designs. When the app name or the app id is missing, ask for both in one question; run step 1 while you wait. The app goes in the `app/` folder of the repo.
 
+At the start, tell the user: a Mac with no iOS simulator downloads about 8 GB, and the first Android release build takes about 15 minutes. Long commands: the Bash tool stops a command after 10 minutes. Run step 1 and each build of step 12 with `run_in_background`, the output in a log file, never through `tail`. Read the log when the user asks how far it is.
 
 ## Steps
 
 ### 1. Set up the machine
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/setup.sh
+bash ${CLAUDE_SKILL_DIR}/scripts/setup.sh > /tmp/setup.log 2>&1
 ```
-It installs what is missing for iOS and Android, then starts an iOS simulator and an Android emulator. Give it a 30-minute timeout: a new machine downloads about 10 GB.
-Read the last lines the script prints:
-- `OK: ...`: the machine is ready. Go to step 2.
+It installs what is missing for iOS and Android, then starts an Android emulator and an iOS simulator. Steps 2 to 11 need no device, only bun and node, which it installs first: do them while it runs. When it ends, read the last lines of the log:
+- `OK: ...`: an emulator and a simulator are up.
 - `YOU: ...`: a step that only the user can do, such as installing Xcode (it needs their Apple ID). Show the user that line, wait until they say it is done, then run the script again.
-- Anything else: the script failed. Read the error and fix it before step 2.
+- `FAILED: ...` or anything else: read the error and fix it before step 12.
 
 ### 2. Create the app
 ```bash
 bunx create-expo-app@latest app --template default@sdk-58 --no-agents-md
 cd app && echo n | bun run reset-project
 ```
-The template has Expo Router, TypeScript, `expo-font` and `@expo/ui`. `reset-project` deletes the sample screens and leaves `src/app/index.tsx` and `src/app/_layout.tsx`.
+The template has Expo Router, TypeScript, `expo-font` and `@expo/ui`. `reset-project` deletes the sample screens and the `scripts/` folder, and leaves `src/app/index.tsx` and `src/app/_layout.tsx`.
 Pass: `src/app/` holds those two files only.
 
 ### 3. Commands
 A new shell has no Android or Java paths, so each command loads them from `scripts/env.sh`:
 ```bash
-mkdir -p scripts && cp ${CLAUDE_SKILL_DIR}/scripts/env.sh scripts/env.sh
+mkdir -p scripts && cp ${CLAUDE_SKILL_DIR}/scripts/env.sh ${CLAUDE_SKILL_DIR}/scripts/icons.sh scripts/
 npm pkg set scripts.ios=". ./scripts/env.sh && expo run:ios" \
   scripts.android=". ./scripts/env.sh && expo run:android" \
-  scripts.build:ios=". ./scripts/env.sh && expo run:ios --configuration Release" \
-  scripts.build:android=". ./scripts/env.sh && expo run:android --variant release" \
+  scripts.build:ios=". ./scripts/env.sh && expo run:ios --configuration Release --no-bundler" \
+  scripts.build:android=". ./scripts/env.sh && expo run:android --variant release --no-bundler" \
   scripts.test:ios=". ./scripts/env.sh && maestro test --platform ios .maestro/" \
-  scripts.test:android=". ./scripts/env.sh && maestro test --platform android .maestro/"
+  scripts.test:android=". ./scripts/env.sh && maestro test --platform android .maestro/" \
+  scripts.icons="sh scripts/icons.sh"
 ```
+`--no-bundler` ends a build after the install; without it the command starts Metro and never ends. The daily `ios` and `android` keep Metro.
 From here on, build and test only with `bun run <script>`, so the user and the agent run the same commands.
 
 ### 4. Download the design system and the designs
 With the claude.ai artifact tools, on the design system link:
-- `read_file` `project/tokens.json`, and save it as `design-system/tokens.json` at the repo root.
-- `read_file` `project/design-system.json`. For each file in `assetGroups.<Group>.files`, `read_asset` its `blob` id and save it as `design-system/assets/<Group>/<name>`.
+- `read_file` with `paths` `project/tokens.json` and `project/design-system.json`: it saves them to disk. Copy `tokens.json` to `design-system/tokens.json` at the repo root.
+- `assetGroups.<Group>.files` in `design-system.json` is an object keyed by file name. For each file, `read_asset` its `blob` id: it returns the SVG as text and saves nothing. Write it as `design-system/assets/<Group>/<name>`, then compare `shasum -a 256` with its `sha256` in `list_assets`.
 
-On the designs link: `list_files`, then `read_file` `project/canvas.json` and each `project/*.dc.html`, and save them in `designs/`.
+On the designs link: `list_files`, then `read_file` with `paths` `project/canvas.json` and each `project/*.dc.html`, at most 32 paths in a call. Copy the saved files to `designs/`.
 
-Pass: `design-system/tokens.json`, one file per asset record, and one `designs/*.dc.html` per board of `canvas.json`.
+Pass: `design-system/tokens.json`, one file per asset record with the same `sha256`, and one `designs/*.dc.html` per board of `canvas.json`.
 
 ### 5. Set the app config
-In `app.json`: `name` is the app name, `slug` and `scheme` are the app name in kebab-case, `android.package` and `ios.bundleIdentifier` are the app id. Remove the `web` block: the app is for phones.
+In `app.json`: `name` is the app name, `slug` and `scheme` are the app name in kebab-case, `android.package` and `ios.bundleIdentifier` are the app id. Remove the `web` block: the app is for phones. Remove the template's dead scripts too (`reset-project` deleted its own file):
+```bash
+npm pkg delete scripts.web scripts.reset-project
+```
 
 ### 6. Install
 ```bash
@@ -73,26 +78,38 @@ Pass: the script prints `Wrote src/theme.ts`. If it prints `Missing font package
 
 ### 8. Icons and logos
 ```bash
-bunx @svgr/cli --native --typescript --out-dir src/components/icons ../design-system/assets
+cp ${CLAUDE_SKILL_DIR}/assets/.svgrrc.json .
+bun add -d --exact @svgr/cli@8.1.0
+bun run icons
 ```
-Each SVG becomes a component in `src/components/icons/`. Keep the `viewBox`: Android needs it to scale.
-Pass: one `.tsx` per SVG, and `src/components/icons/index.ts`.
+`.svgrrc.json` keeps the `viewBox` (Android needs it to scale) and drops `xmlns` (`react-native-svg` has no such prop). `bun run icons` writes `src/components/icons/` again from `../design-system/assets`, with one `index.ts` for all. Run it after each change of the design system.
+Pass: one `.tsx` per SVG, each with a `viewBox`, and `src/components/icons/index.ts`.
 
 ### 9. First screen
-`src/app/index.tsx` shows the app name in `type.title` on `colors.page`. The Maestro test in step 11 looks for that text.
+`src/app/index.tsx` shows the app name in `type.title` on `colors.page`. The Maestro test in step 12 looks for that text. In `src/app/_layout.tsx`, use `<Stack screenOptions={{ headerShown: false }} />`: the default shows a header titled "index".
 
-### 10. Lint and types
+### 10. Lint
+The lint is oxlint with the nstack rules. Never run `expo lint`: it sets up ESLint.
 ```bash
-bun run lint
-bunx tsc --noEmit
+cp ${CLAUDE_PLUGIN_ROOT}/lint/mobile.mjs oxlint.mobile.mjs
+cp ${CLAUDE_SKILL_DIR}/assets/oxlint.config.mts .
+bun add -d oxlint
+npm pkg set scripts.lint=oxlint
 ```
-The first `bun run lint` sets up ESLint with `eslint-config-expo`.
-Pass: both exit with 0.
+`oxlint.config.mts` extends `oxlint.mobile.mjs`. An existing project gets new rules when the first `cp` runs again.
 
-### 11. Build and prove it starts
+### 11. Check and commit
 ```bash
-bun run build:android
-bun run build:ios
+bun run lint && bunx tsc --noEmit &&
+  git -C .. add app design-system designs && git commit -m "feat(app): scaffold the Expo app"
+```
+Pass: lint and types exit with 0, then the commit. Add the named folders only: `git add -A` takes the user's other changes.
+
+### 12. Build and prove it starts
+Step 1 must have printed `OK:`. One build at a time, each in the background:
+```bash
+bun run build:android > /tmp/build-android.log 2>&1
+bun run build:ios > /tmp/build-ios.log 2>&1
 ```
 Write `.maestro/app-starts.yaml`. The app id is the same on both, so one flow tests both:
 ```yaml
@@ -103,16 +120,24 @@ appId: <app id>
 - assertVisible: "<app name>"
 ```
 ```bash
-bun run test:android
-bun run test:ios
+bun run test:android && bun run test:ios &&
+  git -C .. add app && git commit -m "test(app): the app starts on iOS and Android"
 ```
-Pass: each run prints `1/1 Flow Passed`. A flow finds an element by its text first; `testID` only for an element with no text.
+Pass: each run prints `1/1 Flow Passed`, then the commit. A flow finds an element by its text first; `testID` only for an element with no text.
 
-For daily work: `bun run ios` or `bun run android` once (the debug build with the dev client), then `bun run start`. Build again only after a native package, `app.json` or a font changes.
-
-### 12. Commit
+### 13. Stop the devices
 ```bash
-git add -A && git commit -m "feat(app): scaffold the Expo app"
+bash ${CLAUDE_SKILL_DIR}/scripts/stop-devices.sh
+```
+It stops what step 1 started and the Gradle daemon; a device that was up before step 1 stays up. Pass: it prints `OK: stopped`.
+
+### 14. Last message
+Only this, filled in:
+```
+iOS: 1/1 Flow Passed on <simulator>
+Android: 1/1 Flow Passed on <device>
+Commit: <short hash> <subject>
+Daily work: `bun run ios` or `bun run android` once (the debug build with the dev client), then `bun run start`. Build again after a native package, `app.json` or a font changes. After a design system change: `bun run icons`.
 ```
 
 ## Troubleshooting
@@ -123,5 +148,7 @@ git add -A && git commit -m "feat(app): scaffold the Expo app"
 | `Unsupported class file major version` | The build used a JDK other than 17 | Same: `scripts/env.sh` sets `JAVA_HOME` to JDK 17 |
 | `No connected devices` | The emulator or the simulator stopped | Run step 1 again |
 | `xcodebuild requires Xcode` or `pod: command not found` | The iOS setup is not done | Run step 1; do its `YOU:` line |
-| Text shows in the system font | The font changed after the last build | Build again (step 11) |
+| A build does not end after the install | The script has no `--no-bundler` | Step 3 |
+| `Property 'xmlns' does not exist` | The icons were made without `.svgrrc.json` | Step 8 |
+| Text shows in the system font | The font changed after the last build | Build again (step 12) |
 | `Element not found` in Maestro | The text differs, or the app shows the dev menu | Use the release build; match the exact text |
