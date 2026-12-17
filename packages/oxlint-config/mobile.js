@@ -17,12 +17,17 @@ export default defineConfig({
   // oxlint's own plugins: naming them replaces the default list, so the defaults are listed too.
   plugins: ["typescript", "unicorn", "oxc", "react"],
   // The nstack rules that oxlint has no built-in rule for (plugin.js).
-  jsPlugins: ["@njungching/oxlint-config/plugin"],
+  // SonarSource's plugin gives cognitive complexity, which oxlint has no built-in rule for.
+  jsPlugins: ["@njungching/oxlint-config/plugin", "eslint-plugin-sonarjs"],
   // A bug that oxlint is sure of fails the lint; a warning would let the work go on.
   categories: { correctness: "error" },
   rules: {
     // A hook inside a condition, a loop or a callback: not in the correctness group, so it is named.
     "react/rules-of-hooks": "error",
+    // McCabe's limit of 10 paths through a function (NIST SP 500-235).
+    complexity: ["error", 10],
+    // SonarSource's default limit of 15 for how hard a function is to read.
+    "sonarjs/cognitive-complexity": ["error", 15],
   },
   overrides: [
     {

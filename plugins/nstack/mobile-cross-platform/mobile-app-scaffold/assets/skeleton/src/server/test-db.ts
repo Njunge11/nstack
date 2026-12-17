@@ -13,7 +13,7 @@ import { onError } from "./errors";
 let migrated: Promise<Blob> | undefined;
 
 // A new PGlite for each test, loaded with every migration: no test sees the rows of another.
-export async function testDb() {
+async function testDb() {
   migrated ??= readFile(inject("migratedDb")).then(
     (bytes) => new Blob([bytes]),
   );

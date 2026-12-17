@@ -41,8 +41,10 @@ It installs what is missing for iOS and Android, then starts an Android emulator
 ```bash
 bunx create-expo-app@latest app --template default@sdk-58 --no-agents-md
 cd app && echo n | bun run reset-project
+npm pkg delete scripts.reset-project
+bun remove expo-device expo-glass-effect expo-image expo-status-bar expo-web-browser
 ```
-The template has Expo Router, TypeScript, `expo-font` and `@expo/ui`. `reset-project` deletes the sample screens and the `scripts/` folder, and leaves `src/app/index.tsx` and `src/app/_layout.tsx`.
+The template has Expo Router, TypeScript, `expo-font` and `@expo/ui`. `reset-project` deletes the sample screens and the `scripts/` folder, and leaves `src/app/index.tsx` and `src/app/_layout.tsx`. The packages removed were for the sample screens only: knip (step 11) fails on a package that no file uses. A feature adds what it needs again with `bunx expo install`.
 Pass: `src/app/` holds those two files only.
 
 ### 3. Commands
@@ -151,22 +153,33 @@ npm pkg set scripts.lint=oxlint scripts.format="bun fmt" scripts.typecheck="bun 
 bun fmt
 bun add -d lefthook @commitlint/cli @commitlint/config-conventional
 cp ${CLAUDE_SKILL_DIR}/assets/commitlint.config.mjs .
+bun add -d knip jscpd
+cp ${CLAUDE_SKILL_DIR}/assets/knip.jsonc .
+cp ${CLAUDE_SKILL_DIR}/assets/jscpd.json .jscpd.json
+npm pkg set scripts.unused=knip scripts.duplicates=jscpd
 cp ${CLAUDE_SKILL_DIR}/assets/lefthook.yml ..
 bunx lefthook install
 mkdir -p ../.github/workflows && cp ${CLAUDE_SKILL_DIR}/assets/github/ci.yml ../.github/workflows/ci.yml
 ```
 `bunfig.toml` keeps `bun fmt` off the generated files: `drizzle/`, the icons and `src/theme.ts`.
-`lefthook.yml` is at the repo root and runs in `app/`. A commit lints, formats and type checks the staged files of `app/`, and checks the message; a push runs `bun run test`. A commit with no file of `app/` skips them.
-`ci.yml` runs on each push to `main`: the `check` job (lint, `bun check`, `bun fmt --check`, the tests), then the `deploy` job (`db:migrate`, `wrangler deploy`), then the `update` job (`eas update` to the `production` channel, after the API it calls). `deploy` and `update` each have a concurrency group: one at a time, never cancelled; a waiting one gives way to a newer one, which holds its commits.
+The code quality limits, each from its published source:
+- cyclomatic complexity 10 (McCabe, NIST SP 500-235) and cognitive complexity 15 (SonarSource's default): rules of the oxlint config.
+- duplicate code at most 3% of `src/` (SonarQube's default gate), with jscpd's default clone of 50 tokens: `.jscpd.json`. The generated icons and theme are left out.
+- no unused file, export or dependency: knip. `knip.jsonc` reads the hooks at the repo root and skips `lefthook`, which its own install script uses. A part of a shared file that a feature is meant to use, but no file uses yet, carries `/** @public */` (`AppError`).
+- no secret in a commit: betterleaks, installed by step 1.
+
+`lefthook.yml` is at the repo root and runs in `app/`. A commit scans the staged changes for secrets, lints, formats and type checks the staged files of `app/`, and checks the message; a push runs the tests, `bun run unused` and `bun run duplicates`. A commit with no file of `app/` skips all but the secret scan.
+`ci.yml` runs on each push to `main`: the `check` job (the secret scan of every commit, lint, `bun check`, `bun fmt --check`, the tests, knip, jscpd), then the `deploy` job (`db:migrate`, `wrangler deploy`), then the `update` job (`eas update` to the `production` channel, after the API it calls). `deploy` and `update` each have a concurrency group: one at a time, never cancelled; a waiting one gives way to a newer one, which holds its commits.
 Pass: `bun fmt --check` prints `All ... files are formatted`, and `bunx lefthook install` prints `sync hooks: pre-push · pre-commit · commit-msg`.
 oxlint is pinned: the config's own rule (`nstack/traced-exports`) uses oxlint's JS plugins, which are alpha. An existing project gets new rules with `bun add -d --exact @njungching/oxlint-config@latest oxlint@<the version in its peerDependencies>`.
 
 ### 12. Check
 ```bash
-bun run lint && bun check && bun fmt --check && bun run test
+bun run lint && bun check && bun fmt --check && bun run test && bun run unused && bun run duplicates
+betterleaks git --redact ..
 ```
 `bun run test` runs every migration on an in-memory Postgres (PGlite) once per run (`src/server/test-db-setup.ts`), and `testApp()` gives each test a new copy of it: no server to start, and no test sees the rows of another.
-Pass: each exits with 0; the tests print `8 passed`.
+Pass: each exits with 0; the tests print `8 passed`, knip prints nothing, jscpd prints `Found 0 clones.`, and betterleaks prints `no leaks found`.
 
 ### 13. Database
 Never read, print or `source` `.env.local`. Wrangler reads it; `drizzle.config.ts` loads it.

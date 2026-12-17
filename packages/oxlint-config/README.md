@@ -25,6 +25,8 @@ export default defineConfig({ extends: [mobile] })
 | `nstack/validated-input` | In `routes.ts`, reading the request directly (`c.req.json()`, `query`, `param`, …) instead of `c.req.valid(...)` |
 | `nstack/no-catch` | A `try`/`catch` or `.catch(...)` in `routes.ts`: `onError` answers every error |
 | `nstack/checked-response` | A `.json()` in `data.ts`: each answer is read through `call(...)` |
+| `complexity` (oxlint) | A function with a cyclomatic complexity over 10 (McCabe, NIST SP 500-235) |
+| `sonarjs/cognitive-complexity` | A function with a cognitive complexity over 15 (SonarSource's default), from `eslint-plugin-sonarjs` |
 
 The `nstack/` rules are a JS plugin (`plugin.js`), an alpha feature of oxlint, so `peerDependencies` pins one oxlint version and `bun run test` proves the rule on it.
 

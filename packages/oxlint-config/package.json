@@ -1,6 +1,6 @@
 {
   "name": "@njungching/oxlint-config",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "The nstack oxlint rules: one source for every project.",
   "type": "module",
   "exports": {
@@ -16,6 +16,9 @@
     "plugin.js",
     "README.md"
   ],
+  "dependencies": {
+    "eslint-plugin-sonarjs": "4.2.3"
+  },
   "peerDependencies": {
     "oxlint": "1.98.0"
   },

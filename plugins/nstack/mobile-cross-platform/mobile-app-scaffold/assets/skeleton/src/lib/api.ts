@@ -6,7 +6,7 @@ import type { AppType } from "@/server";
 // The Worker of `bun run dev` runs on the computer that serves the app, port 8787.
 const devHost = Constants.expoConfig?.hostUri?.split(":")[0];
 
-export const apiUrl =
+const apiUrl =
   process.env.EXPO_PUBLIC_API_URL ?? `http://${devHost ?? "localhost"}:8787`;
 
 // Each error of the API is an RFC 9457 problem: its title is the text the app shows, and
@@ -39,10 +39,7 @@ export async function call<R extends ClientResponse<unknown>>(
   return (await res.json()) as Awaited<ReturnType<typeof parseResponse<R>>>;
 }
 
-export async function problemError(res: {
-  status: number;
-  json(): Promise<unknown>;
-}) {
+async function problemError(res: { status: number; json(): Promise<unknown> }) {
   const problem = (await res.json().catch(() => ({}))) as {
     title?: string;
     errors?: { detail: string; pointer: string }[];

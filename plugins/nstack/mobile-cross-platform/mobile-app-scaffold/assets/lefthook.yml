@@ -1,5 +1,8 @@
 pre-commit:
   commands:
+    secrets:
+      # The staged changes only, the way betterleaks' own pre-commit hook reads them.
+      run: git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff --redact
     lint:
       root: app/
       glob: "*.{js,mjs,cjs,ts,mts,tsx,jsx}"
@@ -23,3 +26,9 @@ pre-push:
     test:
       root: app/
       run: bun run test
+    unused:
+      root: app/
+      run: bun run unused
+    duplicates:
+      root: app/
+      run: bun run duplicates

@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // The git hooks live at the repo root, one folder up.
+  "lefthook": { "config": ["../lefthook.yml"] },
+  // lefthook installs the git hooks from its own install script; no file imports it.
+  "ignoreDependencies": ["lefthook"],
+}

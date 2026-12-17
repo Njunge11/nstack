@@ -1,0 +1,5 @@
+{
+  "path": ["src"],
+  "ignore": ["src/components/icons/**", "src/theme.ts"],
+  "threshold": 3
+}

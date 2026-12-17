@@ -13,12 +13,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The secret scan reads every commit, not only the last one.
+          fetch-depth: 0
+      - name: Scan every commit for secrets
+        working-directory: .
+        env:
+          BETTERLEAKS_VERSION: 2.0.3
+        run: |
+          file="betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
+          url="https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}"
+          curl -sSfLO "$url/$file"
+          curl -sSfL "$url/checksums.txt" | grep " $file\$" | sha256sum -c
+          tar xzf "$file" betterleaks
+          ./betterleaks git --redact .
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun check
       - run: bun fmt --check
       - run: bun run test
+      - run: bun run unused
+      - run: bun run duplicates
 
   deploy:
     needs: check

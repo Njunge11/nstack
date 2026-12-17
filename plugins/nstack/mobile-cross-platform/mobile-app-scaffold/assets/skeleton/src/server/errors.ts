@@ -5,6 +5,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Env } from "./db";
 
 // An error a service expects. It names the problem; it knows nothing of HTTP but its status.
+/** @public A feature throws it for each answer it expects: `new AppError(409, "conflict", "Name taken")`. */
 export class AppError extends Error {
   constructor(
     readonly status: ContentfulStatusCode,

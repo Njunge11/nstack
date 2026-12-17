@@ -43,7 +43,7 @@ function failed(span: Span, error: unknown): never {
 }
 
 // Plain data as JSON. A secret becomes [redacted]; an object of a class (the db) becomes its class name.
-export function toJson(value: unknown) {
+function toJson(value: unknown) {
   try {
     return (
       JSON.stringify(value, (key, v: unknown) => {

@@ -34,6 +34,7 @@ check_xcode() {
 command -v brew >/dev/null || { echo "YOU: install Homebrew from https://brew.sh, then run this again."; exit 1; }
 command -v bun >/dev/null || { step "bun"; brew install bun || fail "bun"; } # with brew: it is on the PATH of each shell
 command -v node >/dev/null || { step "node"; brew install node || fail "node"; }
+command -v betterleaks >/dev/null || { step "betterleaks"; brew install betterleaks || fail "betterleaks"; } # the secret scan of each commit
 command -v maestro >/dev/null || { step "maestro"; curl -fsSL "https://get.maestro.mobile.dev" | bash || fail "maestro"; }
 
 # --- Android ---
