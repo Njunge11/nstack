@@ -34,7 +34,7 @@ Commit each step when its Pass holds. From `app/`: `git -C .. add <paths> && git
 
 | Step | Paths | Message |
 |---|---|---|
-| 2 | `app` | `feat(app): create the Expo app from the SDK 58 template` |
+| 2 | `app CLAUDE.md` | `feat(app): create the Expo app from the SDK 58 template` |
 | 3 | `app` | `feat(app): the build and test commands` |
 | 4 | `design-system designs` | `docs: the design system and the screen designs` |
 | 5, 6 | `app` | `feat(app): the app config and its packages` |
@@ -69,9 +69,10 @@ bunx create-expo-app@latest app --template default@sdk-58 --no-agents-md
 cd app && echo n | bun run reset-project
 npm pkg delete scripts.reset-project
 bun remove expo-device expo-glass-effect expo-image expo-status-bar expo-web-browser
+cp ${CLAUDE_SKILL_DIR}/assets/CLAUDE.md ..
 ```
 
-Pass: `src/app/` holds only `index.tsx` and `_layout.tsx`.
+Pass: `src/app/` holds only `index.tsx` and `_layout.tsx`, and `../CLAUDE.md` is there.
 
 ### 3. Commands
 
