@@ -85,7 +85,7 @@ An update reaches only a build with the same fingerprint of its native code. A b
 
 ### 6. Install
 ```bash
-bunx expo install expo-dev-client react-native-svg expo-updates
+bunx expo install expo-dev-client react-native-svg expo-updates @sentry/react-native
 bunx expo install @expo-google-fonts/<family>   # one per family in tokens.json type.families, e.g. bricolage-grotesque
 ```
 `bunx expo install` picks the version that fits SDK 58. Never `bun add` an Expo package.
@@ -123,17 +123,17 @@ npm pkg set scripts.api="wrangler dev --ip 0.0.0.0" \
   scripts.test="vitest run" \
   scripts.db:generate="drizzle-kit generate" \
   scripts.db:migrate="drizzle-kit migrate"
-echo "DATABASE_URL=" > .env.local
+printf 'DATABASE_URL=\nEXPO_PUBLIC_SENTRY_DSN=\nSENTRY_ORG=\nSENTRY_PROJECT=\nSENTRY_AUTH_TOKEN=\n' > .env.local
 git check-ignore -q .env.local && echo ignored
 ```
-Pass of the last line: it prints `ignored`. Then tell the user: "Paste the URL of your Postgres database after `DATABASE_URL=` in `app/.env.local`." Go on with the steps; only step 13 needs it.
+Pass of the last line: it prints `ignored`. Then tell the user: "Paste the URL of your Postgres database after `DATABASE_URL=` in `app/.env.local`." Go on with the steps; only step 13 needs it. The Sentry lines stay empty until the user has a Sentry project (step 17): with no DSN the app sends nothing, and with no token a build skips the upload.
 
 Then:
 - `app.json`: add `"./plugins/release-localhost"` to `plugins`. An Android release build refuses plain HTTP; the plugin allows `http://localhost` only, for step 14.
 - `wrangler.jsonc`: `name` is `<slug>-api`.
 - `HelloScreen.tsx` uses `colors.page` and `type.title`: when `src/theme.ts` names them differently, use its page colour and its largest title.
 
-The Worker is `src/server/index.ts`, with one Postgres client per request (`src/server/db.ts`). The input rules of a feature are one Zod file, `input.ts`, tied to its table with `satisfies`: the phone checks them before it sends, and the route checks them again with `zValidator("json", schema, rejectInvalid)` (`src/server/validate.ts`), which answers a 422 problem listing each field. Every error leaves the Worker as an RFC 9457 problem (`src/server/errors.ts`): a service throws `AppError`; any other error is a 500 with no detail, logged with the request id. Workers Logs and traces are on in `wrangler.jsonc`. Each service and repo function is a plain exported function whose body is one `return span("<feature>.<layer>.<function>", { ...each parameter }, async () => { ... })` (`src/server/tracing.ts`): a span with its input, output and error, secrets redacted, nested under its caller; the connection and each query are spans too. The app calls it with `hc<AppType>` (`src/lib/api.ts`) at `EXPO_PUBLIC_API_URL`, or else at port 8787 of the computer that serves the app; `data.ts` reads each answer with `call(...)`, which throws a `ProblemError` for a problem or no answer. Lint keeps it so: a route reads input only from `c.req.valid(...)` and never catches, `data.ts` never calls `.json()`, each span has the right name and every parameter, and no feature file has a function that returns a function or an object of functions. `@rc`: the Drizzle docs install 1.0.
+The Worker is `src/server/index.ts`, with one Postgres client per request (`src/server/db.ts`). The input rules of a feature are one Zod file, `input.ts`, tied to its table with `satisfies`: the phone checks them before it sends, and the route checks them again with `zValidator("json", schema, rejectInvalid)` (`src/server/validate.ts`), which answers a 422 problem listing each field. Every error leaves the Worker as an RFC 9457 problem (`src/server/errors.ts`): a service throws `AppError`; any other error is a 500 with no detail, logged with the request id. Workers Logs and traces are on in `wrangler.jsonc`. On the phone, Sentry (`src/app/_layout.tsx`, `metro.config.js`) reports each crash: an error that a screen throws while it draws (Expo Router's `ErrorBoundary` shows a retry screen and passes the error to Sentry), an unhandled promise, and a native crash. A release build uploads its source maps and debug symbols when `SENTRY_AUTH_TOKEN` is set; `scripts/env.sh` turns the upload off when it is not, as the build fails without it. Each `eas update` uploads the source maps of its JavaScript (`ci.yml`). Each service and repo function is a plain exported function whose body is one `return span("<feature>.<layer>.<function>", { ...each parameter }, async () => { ... })` (`src/server/tracing.ts`): a span with its input, output and error, secrets redacted, nested under its caller; the connection and each query are spans too. The app calls it with `hc<AppType>` (`src/lib/api.ts`) at `EXPO_PUBLIC_API_URL`, or else at port 8787 of the computer that serves the app; `data.ts` reads each answer with `call(...)`, which throws a `ProblemError` for a problem or no answer. Lint keeps it so: a route reads input only from `c.req.valid(...)` and never catches, `data.ts` never calls `.json()`, each span has the right name and every parameter, and no feature file has a function that returns a function or an object of functions. `@rc`: the Drizzle docs install 1.0.
 Pass: `src/app/index.tsx` renders `HelloScreen`.
 
 ### 10. Migrations
@@ -231,7 +231,7 @@ It stops what step 1 started and the Gradle daemon; a device that was up before 
 ```bash
 cp ${CLAUDE_SKILL_DIR}/scripts/phone-sync.sh ${CLAUDE_SKILL_DIR}/assets/phone-sync.plist scripts/
 echo "phone-sync.env" >> .gitignore
-printf 'IOS_DEVICES=""\nAPPLE_TEAM_ID=""\nANDROID_DEVICES=""\nEXPO_PUBLIC_API_URL=""\n' > phone-sync.env
+printf 'IOS_DEVICES=""\nAPPLE_TEAM_ID=""\nANDROID_DEVICES=""\nEXPO_PUBLIC_API_URL=""\nEXPO_PUBLIC_SENTRY_DSN=""\nSENTRY_ORG=""\nSENTRY_PROJECT=""\nSENTRY_AUTH_TOKEN=""\n' > phone-sync.env
 git check-ignore -q phone-sync.env && echo ignored
 ```
 Each hour, launchd runs `scripts/phone-sync.sh` from this checkout. It fetches `origin/main` into its own worktree (`~/Library/Caches/phone-sync/<repo>/main`), never yours. A phone gets a new release build, made after `expo prebuild --clean` with `EXPO_PUBLIC_API_URL` of `phone-sync.env`, only when the runtime version of `main` differs from the installed one, or, on an iPhone, when its free signing (7 days) ends within 2 days. A JavaScript change comes by `eas update`, not by this job. A phone off the Wi-Fi, or a busy Mac, waits for the next hour. Each decision is one line of `~/Library/Logs/local.phone-sync.<repo>.log`.
@@ -248,6 +248,7 @@ Before the first push, you set (never in the chat):
 - Expo, from `app/`: `bunx eas-cli@latest login`, then `bunx eas-cli@latest update:configure`; commit `app.json`. Make a token at expo.dev/settings/access-tokens.
 - GitHub, Settings → Secrets and variables → Actions: the secrets `DATABASE_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`, and the variable `EXPO_PUBLIC_API_URL`, the Worker URL that `wrangler deploy` prints
 - the Worker, after its first deploy, from `app/`: `bunx wrangler secret put DATABASE_URL`
+- Sentry, for the crash reports: a free account at sentry.io and a React Native project. Its DSN, org slug, project slug and an org auth token go in `app/.env.local`, in `app/phone-sync.env`, and in GitHub: the secret `SENTRY_AUTH_TOKEN`, the variables `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG` and `SENTRY_PROJECT`.
 - Renovate: install the free GitHub app at github.com/apps/renovate on this repo. `renovate.json` is already on `main`, so it skips its onboarding PR.
 Your phones, once, after the first deploy:
 - iPhone: plug it in by cable, tap Trust, turn on Settings → Privacy & Security → Developer Mode. In Xcode → Settings → Apple Accounts, add your Apple ID, then Manage Certificates → + → Apple Development. Unplug it: it stays reachable on the same Wi-Fi. Its UDID: `xcrun devicectl list devices`. Your team id: `security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject` (the `OU=`).

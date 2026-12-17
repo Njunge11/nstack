@@ -68,6 +68,11 @@ jobs:
       cancel-in-progress: false
     env:
       EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+      SENTRY_URL: https://sentry.io/
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -79,3 +84,5 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: test -n "$EXPO_PUBLIC_API_URL"
       - run: eas update --channel production --environment production --message "$(git log -1 --format=%s)" --non-interactive
+      # The source maps of this update's JavaScript (dist/), so a crash report shows the source.
+      - run: bunx @sentry/expo-upload-sourcemaps dist
