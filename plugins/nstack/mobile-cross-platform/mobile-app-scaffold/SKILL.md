@@ -1,6 +1,6 @@
 ---
 name: mobile-app-scaffold
-description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Router and bun, for iOS and Android, built on the project's own design system (tokens.json, Google fonts, SVG logos and icons), with a Hono API on Cloudflare Workers and Drizzle on Postgres in the same folder, a hello feature through every layer from the screen to Postgres, development builds, lint, a route test, and a Maestro test that proves the app shows a row of the database on both. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app, an iOS app or an Android app, even when they only name the app.
+description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Router and bun, for iOS and Android, built on the project's own design system (tokens.json, Google fonts, SVG logos and icons), with a Hono API on Cloudflare Workers and Drizzle on Postgres in the same folder, a hello feature through every layer from the screen to Postgres, development builds, lint, a route test, and a Maestro test that proves the app shows a row of the database on both. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app, an iOS app or an Android app, even when they only name the app. Use it also when the user asks to add Android or iPhone to an app that this skill made, or gets a second kind of phone.
 hooks:
   PostToolUse:
     - matcher: "mcp__claude-artifacts__read_asset"
@@ -11,9 +11,13 @@ hooks:
 
 # Mobile cross-platform scaffold
 
-Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`), which is both the Android package and the iOS bundle id, the claude.ai link of the design system, and the link of the screen designs. When the app name or the app id is missing, ask for both in one question; run step 1 while you wait. Never ask for a token or the `DATABASE_URL` in the chat. The services are made with the user's tokens in `~/.config/nstack/credentials.env`, once per Mac (step 13). The app goes in the `app/` folder of the repo.
+Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`), which is both the Android package and the iOS bundle id, the claude.ai link of the design system, and the link of the screen designs. Never ask for a token or the `DATABASE_URL` in the chat. The services are made with the user's tokens in `~/.config/nstack/credentials.env`, once per Mac (step 13). The app goes in the `app/` folder of the repo.
 
-At the start, tell the user: a Mac with no iOS simulator downloads about 8 GB, and the first Android release build takes about 15 minutes. Long commands: the Bash tool stops a command after 10 minutes. Run step 1 and each build of step 14 with `run_in_background`, the output in a log file, never through `tail`. Read the log when the user asks how far it is.
+An app folder that this skill made is there already, and the user asks for Android or iPhone: do only [Add a platform](#add-a-platform).
+
+Before step 1, ask for all that the request does not give, in one message: the app name, the app id, and "Which phones do you want the app on?" with the choices iPhone, Android and both. The answer to the last one is `<platforms>` below: `ios`, `android` or `ios android`. It decides what is installed on the Mac, what is built and tested, and which phone gets the app. The code, the app ids, CI and the updates are always for both, so the other one can come later with no code change.
+
+Then tell the user what applies: for iPhone, a Mac with no simulator downloads about 8 GB; for Android, the first release build takes about 15 minutes. Long commands: the Bash tool stops a command after 10 minutes. Run step 1 and each build of step 14 with `run_in_background`, the output in a log file, never through `tail`. Read the log when the user asks how far it is.
 
 Commit each step when its Pass holds, so a stopped run keeps its work. From `app/`: `git -C .. add <paths> && git commit -m "<message>"`. Name the paths: `git add -A` takes the user's other changes.
 
@@ -27,7 +31,7 @@ Commit each step when its Pass holds, so a stopped run keeps its work. From `app
 | 8 | `app` | `feat(app): the icons and logos from the design system` |
 | 9, 10 | `app` | `feat(hello): the hello feature from the screen to Postgres` |
 | 11 | `app lefthook.yml renovate.json .github` | `chore(app): lint, format, git hooks and ci` |
-| 14 | `app` | `test(app): the app shows the hello row on iOS and Android` |
+| 14 | `app` | `test(app): the app shows the hello row on <platforms>` |
 | 17 | `app` | `feat(app): the job that keeps the phones on the newest build` |
 
 A fix that step 12, 13 or 14 needs is its own commit: `fix(app): <what it fixes>`.
@@ -36,10 +40,11 @@ A fix that step 12, 13 or 14 needs is its own commit: `fix(app): <what it fixes>
 
 ### 1. Set up the machine
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/setup.sh > /tmp/setup.log 2>&1
+bash ${CLAUDE_SKILL_DIR}/scripts/setup.sh <platforms> > /tmp/setup.log 2>&1
 ```
-It installs what is missing for iOS and Android, then starts an Android emulator and an iOS simulator. Steps 2 to 13 need no device, only bun and node, which it installs first: do them while it runs. When it ends, read the last lines of the log:
-- `OK: ...`: an emulator and a simulator are up.
+It installs what is missing for those platforms only, then starts an iOS simulator, an Android emulator, or both. Steps 2 to 13 need no device, only bun and node, which it installs first: do them while it runs. When it ends, read the last lines of the log:
+- `OK: ...`: each device is up. Step 14 needs the emulator's serial in this line.
+- `PAIR: iPhone` or `PAIR: Android`: this Mac cannot install on that phone yet. Show the user the steps of [Pair a phone](#pair-a-phone) now, and go on without waiting: step 17 installs the app when the phone is paired by then, and the hourly job does it later.
 - `YOU: ...`: a step that only the user can do, such as installing Xcode (it needs their Apple ID). Show the user that line, wait until they say it is done, then run the script again.
 - `FAILED: ...` or anything else: read the error and fix it before step 14.
 
@@ -202,12 +207,12 @@ It reads the tokens of `~/.config/nstack/credentials.env`. For each one missing 
 Pass: it prints `Supabase: migrations applied`.
 
 ### 14. Build and prove it shows the row
-Step 1 must have printed `OK:`. One build at a time, each in the background:
+Step 1 must have printed `OK:`. Build each of `<platforms>`, one at a time, in the background. `<serial>` is the emulator's serial in the `OK:` line, such as `emulator-5554`: without it, Expo takes the first device, which can be the user's phone.
 ```bash
-bun run build:android > /tmp/build-android.log 2>&1
 bun run build:ios > /tmp/build-ios.log 2>&1
+bun run build:android --device <serial> > /tmp/build-android.log 2>&1
 ```
-Write `.maestro/hello.yaml`. The app id is the same on both, so one flow tests both:
+Write `.maestro/hello.yaml`. The app id is the same on both, so one flow is enough:
 ```yaml
 appId: <app id>
 ---
@@ -217,9 +222,10 @@ appId: <app id>
 ```
 A release build calls `http://localhost:8787`. Start `bun run api` with `run_in_background`, then:
 ```bash
-. scripts/env.sh && adb reverse tcp:8787 tcp:8787   # the emulator's localhost is not the Mac's
-bun run test:android
 bun run test:ios
+. scripts/env.sh && adb -s <serial> reverse tcp:8787 tcp:8787   # the emulator's localhost is not the Mac's
+. scripts/env.sh && adb -s <serial> shell am force-stop <app id>   # the build left the app open: a test that starts while Android closes it can fail
+bun run test:android --device <serial>
 ```
 Stop `bun run api`.
 Pass: each run prints `1/1 Flow Passed`. A flow finds an element by its text first; `testID` only for an element with no text.
@@ -240,7 +246,7 @@ Pass: `Cloudflare: the Worker answers ... {"text":"Hello from the database"}` an
 
 ### 17. The job that keeps your phones on the newest build
 ```bash
-cp ${CLAUDE_SKILL_DIR}/scripts/phone-sync.sh ${CLAUDE_SKILL_DIR}/assets/phone-sync.plist scripts/
+cp ${CLAUDE_SKILL_DIR}/scripts/phone-sync.sh ${CLAUDE_SKILL_DIR}/scripts/phones.sh ${CLAUDE_SKILL_DIR}/assets/phone-sync.plist scripts/
 echo "phone-sync.env" >> .gitignore
 printf 'EXPO_PUBLIC_API_URL="%s"\n' "$(gh variable get EXPO_PUBLIC_API_URL)" > phone-sync.env
 git check-ignore -q phone-sync.env && echo ignored
@@ -250,21 +256,33 @@ Commit, then `git push`: step 16 pushed the rest. Then, with `run_in_background`
 bash scripts/phone-sync.sh && bash scripts/phone-sync.sh install
 ```
 Each hour, launchd runs `scripts/phone-sync.sh` from this checkout. It finds each paired phone itself: each iPhone that Xcode paired, each Android phone with wireless debugging on that adb paired, and the team of the Mac's Apple Development certificate. It fetches `origin/main` into its own worktree (`~/Library/Caches/phone-sync/<repo>/main`), never yours. A phone gets a new release build, made after `expo prebuild --clean` with `EXPO_PUBLIC_API_URL` of `phone-sync.env`, only when the runtime version of `main` differs from the installed one, or, on an iPhone, when its free signing (7 days) ends within 2 days. A JavaScript change comes by `eas update`, not by this job. A phone off the Wi-Fi, or a busy Mac, waits for the next hour. It takes the Sentry values from `.env.local`. Each decision is one line of `~/Library/Logs/local.phone-sync.<repo>.log`.
-Pass: `installed runtime ...` for each paired phone, or `no paired phone`, and `OK: local.phone-sync.<repo> runs each hour`. A phone that does not answer (locked, off the Wi-Fi) gets the app at the next hour. The pairing of a new phone needs the user: it goes in the last message, only when no phone was paired.
+Pass: `installed runtime ...` for each paired phone, or `no paired phone`, and `OK: local.phone-sync.<repo> runs each hour`. A phone that does not answer (locked, off the Wi-Fi) gets the app at the next hour. A phone paired later gets the app at the next hour too.
 
 ### 18. Last message
 Only this, filled in:
 ```
-iOS: 1/1 Flow Passed on <simulator>
-Android: 1/1 Flow Passed on <device>
+iOS: 1/1 Flow Passed on <simulator>        (only when built)
+Android: 1/1 Flow Passed on <emulator>     (only when built)
+On your phone: <each phone that step 17 installed on>
 Commit: <short hash> <subject>
 Daily work: `bun run ios` or `bun run android` once (the debug build with the dev client), then `bun run dev` (the API and Metro). Build again after a native package, `app.json` or a font changes. After a design system change: `bun run icons`. A push to `main` sends the JavaScript to the release build on your phone; it shows on the second start.
 Once for your GitHub account: install Renovate at github.com/apps/renovate with "All repositories"; each new repo then has it.
-Your phones (only when step 17 printed `no paired phone`), once per phone; the hourly job then installs the app by itself:
-- iPhone: plug it in by cable, tap Trust, turn on Settings → Privacy & Security → Developer Mode. In Xcode → Settings → Apple Accounts, add your Apple ID, then Manage Certificates → + → Apple Development. Unplug it: it stays reachable on the same Wi-Fi.
-- Android: Settings → Developer options → Wireless debugging → on, with "always allow on this network". Pair using pairing code, then `adb pair <ip>:<port>` and the code.
-On an iPhone, the first app from your Apple ID opens only after Settings → General → VPN & Device Management → your Apple ID → Trust.
+Not paired yet: <iPhone or Android, with the steps of "Pair a phone">; the hourly job then installs the app by itself.
+To get the app on the other kind of phone later, ask: "add Android" or "add iPhone".
 ```
+
+## Pair a phone
+Once per phone. Only the user can do it; show the steps of that phone:
+- iPhone: plug it in by cable, tap Trust, turn on Settings → Privacy & Security → Developer Mode. In Xcode → Settings → Apple Accounts, add your Apple ID, then Manage Certificates → + → Apple Development. Unplug it: it stays reachable on the same Wi-Fi. The first app from your Apple ID opens only after Settings → General → VPN & Device Management → your Apple ID → Trust.
+- Android: Settings → Developer options → Wireless debugging → on, with "always allow on this network". Pair using pairing code, then `adb pair <ip>:<port>` and the code.
+
+## Add a platform
+The app has it already: only the Mac, the test and the phone are new. `<platforms>` is the new one only.
+1. Step 1.
+2. Step 14, with the flows that `.maestro/` holds now in place of `hello.yaml`. A flow that fails only on the new platform is a fault of the app: fix it.
+3. Step 15.
+4. From `app/`, with `run_in_background`: `bash scripts/phone-sync.sh && bash scripts/phone-sync.sh install`. Pass: as in step 17.
+5. The last message of step 18, with the lines of the new platform only.
 
 ## Troubleshooting
 

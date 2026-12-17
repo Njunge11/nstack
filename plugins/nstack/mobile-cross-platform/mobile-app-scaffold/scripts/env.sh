@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Source this before each build or Maestro command: each shell starts without these paths.
 #   . ./scripts/env.sh && expo run:android
 export JAVA_HOME="${JAVA_HOME_17:-$(/usr/libexec/java_home -v 17 2>/dev/null)}"

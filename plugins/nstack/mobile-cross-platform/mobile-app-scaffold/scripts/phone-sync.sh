@@ -15,6 +15,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 app="$(dirname "$here")"                             # the app folder of your checkout: only read
 # shellcheck source=SCRIPTDIR/env.sh
 . "$here/env.sh"
+# shellcheck source=SCRIPTDIR/phones.sh
+. "$here/phones.sh"
 repo="$(git -C "$app" rev-parse --show-toplevel)" || exit 1
 sub="$(git -C "$app" rev-parse --show-prefix)"         # the app folder inside the repo, e.g. app/
 name="$(basename "$repo")"
@@ -63,14 +65,6 @@ export EXPO_PUBLIC_SENTRY_DSN SENTRY_ORG SENTRY_PROJECT SENTRY_AUTH_TOKEN
 [ -n "$EXPO_PUBLIC_API_URL" ] || { log "FAILED: EXPO_PUBLIC_API_URL is empty in $config"; exit 1; }
 
 # --- The paired phones, when the config names none ---
-paired_iphones() {
-  xcrun devicectl list devices --json-output "$cache/devices.json" >/dev/null 2>&1 || return
-  node -e 'for (const d of require(process.argv[1]).result.devices)
-    if (d.hardwareProperties?.reality === "physical" && d.hardwareProperties?.platform === "iOS") console.log(d.hardwareProperties.udid)' \
-    "$cache/devices.json"
-}
-paired_androids() { adb mdns services | awk '$2 ~ /_adb-tls-connect/ {sub(/^adb-/, "", $1); sub(/-[^-]*$/, "", $1); print $1}' | sort -u; }
-mac_team() { security find-certificate -c "Apple Development" -p 2>/dev/null | openssl x509 -noout -subject 2>/dev/null | sed -n 's/.*OU *= *\([A-Z0-9]*\).*/\1/p'; }
 [ -n "$IOS_DEVICES" ] || IOS_DEVICES="$(paired_iphones | xargs)"
 [ -n "$ANDROID_DEVICES" ] || ANDROID_DEVICES="$(paired_androids | xargs)"
 [ -n "$APPLE_TEAM_ID" ] || APPLE_TEAM_ID="$(mac_team)"
@@ -83,13 +77,6 @@ for id in $IOS_DEVICES; do
   if thrice xcrun devicectl device info details --device "$id" --timeout 30 -q >/dev/null 2>&1; then ios_up+=("$id")
   else log "ios $id: not reachable, next hour"; fi
 done
-# A paired Android phone with wireless debugging on shows in `adb mdns services` as adb-<serial>-<random>.
-android_serial() {
-  local s="$1" addr
-  adb devices | awk -v s="$s" '$2=="device" && ($1==s || index($1, "adb-" s "-")==1) {print $1; exit}' | grep . && return
-  addr=$(adb mdns services | awk -v s="$s" 'index($1, "adb-" s "-")==1 && $2 ~ /_adb-tls-connect/ {print $3; exit}')
-  [ -n "$addr" ] && adb connect "$addr" | grep -q connected && echo "$addr"
-}
 for s in $ANDROID_DEVICES; do
   if conn=$(android_serial "$s"); then android_up+=("$s=$conn")
   else log "android $s: not reachable, next hour"; fi
