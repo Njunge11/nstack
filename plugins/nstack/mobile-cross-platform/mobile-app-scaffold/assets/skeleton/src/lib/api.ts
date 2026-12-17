@@ -22,12 +22,15 @@ export class ProblemError extends Error {
 
 // No answer at all (no network, the server down) becomes a ProblemError too, so a screen
 // shows every failure the same way.
-export const api = hc<AppType>(apiUrl, {
-  fetch: (input: RequestInfo | URL, init?: RequestInit) =>
-    fetch(input, init).catch(() => {
-      throw new ProblemError("Can't reach the server. Check your connection.");
-    }),
-});
+async function fetchOrProblem(input: RequestInfo | URL, init?: RequestInit) {
+  try {
+    return await fetch(input, init);
+  } catch {
+    throw new ProblemError("Can't reach the server. Check your connection.");
+  }
+}
+
+export const api = hc<AppType>(apiUrl, { fetch: fetchOrProblem });
 
 // Each call of data.ts goes through here: an answer that is not ok throws a ProblemError, and
 // an ok answer gives its body, typed as Hono's own parseResponse types it.

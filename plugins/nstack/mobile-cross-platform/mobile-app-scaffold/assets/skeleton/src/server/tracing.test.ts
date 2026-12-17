@@ -1,28 +1,33 @@
 import { beforeEach, expect, test } from "vitest";
 
 import { spans } from "./test-tracing";
-import { traced } from "./tracing";
+import { span } from "./tracing";
 
 class Db {}
 
-const { inner, outer, fails } = traced("t", {
-  async inner(input: { name: string; password: string }) {
-    return { greeting: `Hi ${input.name}`, token: "t-1" };
-  },
-  async outer(db: Db, name: string) {
-    return inner({ name, password: "p-1" });
-  },
-  async fails() {
+async function inner(name: string, password: string) {
+  return span("t.inner", { name, password }, async () => ({
+    greeting: `Hi ${name}`,
+    token: "t-1",
+  }));
+}
+
+async function outer(db: Db, name: string) {
+  return span("t.outer", { db, name }, async () => inner(name, "p-1"));
+}
+
+async function fails() {
+  return span("t.fails", {}, async () => {
     throw new Error("boom");
-  },
-});
+  });
+}
 
 beforeEach(() => {
   spans.length = 0;
 });
 
-test("a traced function keeps its output and records its input and output", async () => {
-  expect(await inner({ name: "Ann", password: "p-1" })).toEqual({
+test("a span keeps the output and records the input and the output", async () => {
+  expect(await inner("Ann", "p-1")).toEqual({
     greeting: "Hi Ann",
     token: "t-1",
   });
@@ -30,18 +35,18 @@ test("a traced function keeps its output and records its input and output", asyn
   expect(spans[0]).toMatchObject({
     name: "t.inner",
     attributes: {
-      input: '[{"name":"Ann","password":"[redacted]"}]',
+      input: '{"name":"Ann","password":"[redacted]"}',
       output: '{"greeting":"Hi Ann","token":"[redacted]"}',
     },
   });
 });
 
-test("a traced call inside another nests under it, and a class instance is named", async () => {
+test("a span inside another nests under it, and a class instance is named", async () => {
   await outer(new Db(), "Ann");
 
   const [first, second] = spans;
   expect(first).toMatchObject({ name: "t.outer", parent: undefined });
-  expect(first?.attributes.input).toBe('["[Db]","Ann"]');
+  expect(first?.attributes.input).toBe('{"db":"[Db]","name":"Ann"}');
   expect(second).toMatchObject({ name: "t.inner", parent: first });
 });
 

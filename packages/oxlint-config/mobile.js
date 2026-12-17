@@ -69,7 +69,7 @@ export default defineConfig({
       rules: { "nstack/derived-types": "error" },
     },
     {
-      // A route reads its input only after validate(...), and never catches: onError answers.
+      // A route reads its input only from zValidator(..., rejectInvalid), and never catches: onError answers.
       files: ["src/features/*/routes.ts"],
       rules: { "nstack/validated-input": "error", "nstack/no-catch": "error" },
     },
@@ -82,6 +82,17 @@ export default defineConfig({
       // Each service and repo function is a span: its time, input, output and error.
       files: ["src/features/*/service.ts", "src/features/*/repo.ts"],
       rules: { "nstack/traced-exports": "error" },
+    },
+    {
+      // Feature code is plain named functions: none builds and returns other functions.
+      files: [
+        "src/features/*/routes.ts",
+        "src/features/*/service.ts",
+        "src/features/*/repo.ts",
+        "src/features/*/data.ts",
+        "src/features/*/input.ts",
+      ],
+      rules: { "nstack/no-function-factories": "error" },
     },
     {
       files: ["src/features/*/service.ts"],

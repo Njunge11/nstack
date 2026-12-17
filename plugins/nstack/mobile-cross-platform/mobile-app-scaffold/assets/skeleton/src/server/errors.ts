@@ -20,10 +20,13 @@ export class AppError extends Error {
 export const notFound = (title: string, detail?: string) =>
   new AppError(404, "not-found", title, detail);
 
+// One field that breaks its Zod rules: where it is, and what is wrong.
+export type Issue = { path: PropertyKey[]; message: string };
+
 // Input that breaks its Zod rules. RFC 9457's own example lists each field in `errors`,
 // with a `detail` and a JSON `pointer`.
 export class InvalidInput extends Error {
-  constructor(readonly issues: { path: PropertyKey[]; message: string }[]) {
+  constructor(readonly issues: Issue[]) {
     super("Check the highlighted fields");
   }
 }

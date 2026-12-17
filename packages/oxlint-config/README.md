@@ -20,11 +20,12 @@ export default defineConfig({ extends: [mobile] })
 
 | Rule | What it refuses |
 |---|---|
-| `nstack/traced-exports` | A function of `src/features/*/service.ts` or `repo.ts` exported other than from `traced(...)` |
+| `nstack/traced-exports` | An exported function of `src/features/*/service.ts` or `repo.ts` whose body is not one `return span("<feature>.<layer>.<function>", { ...each parameter }, async () => { ... })` |
 | `nstack/derived-types` | An `interface` or a `{ … }` type in `src/features/*/routes.ts`, `service.ts`, `repo.ts` or `data.ts`: data types derive from `schema.ts` and `input.ts` |
-| `nstack/validated-input` | In `routes.ts`, reading the request directly (`c.req.json()`, `query`, `param`, …) instead of `c.req.valid(...)` |
+| `nstack/validated-input` | In `routes.ts`, reading the request directly (`c.req.json()`, `query`, `param`, …), a `zValidator` without `rejectInvalid`, or another validator |
 | `nstack/no-catch` | A `try`/`catch` or `.catch(...)` in `routes.ts`: `onError` answers every error |
 | `nstack/checked-response` | A `.json()` in `data.ts`: each answer is read through `call(...)` |
+| `nstack/no-function-factories` | In the feature files, a function that returns a function or an object of functions |
 | `complexity` (oxlint) | A function with a cyclomatic complexity over 10 (McCabe, NIST SP 500-235) |
 | `sonarjs/cognitive-complexity` | A function with a cognitive complexity over 15 (SonarSource's default), from `eslint-plugin-sonarjs` |
 
