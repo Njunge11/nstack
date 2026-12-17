@@ -65,6 +65,7 @@ bash ${CLAUDE_SKILL_DIR}/scripts/setup.sh <platforms> > /tmp/setup.log 2>&1
 ### 2. Create the app
 
 ```bash
+[ "$(git rev-parse --show-toplevel 2>/dev/null)" = "$PWD" ] || git init -b main
 bunx create-expo-app@latest app --template default@sdk-58 --no-agents-md
 cd app && echo n | bun run reset-project
 npm pkg delete scripts.reset-project
@@ -153,7 +154,7 @@ bun add -d --exact @svgr/cli@8.1.0
 bun run icons
 ```
 
-Pass: one `.tsx` per SVG in `src/components/icons/`, each with a `viewBox`, and an `index.ts`.
+Pass: one `.tsx` per SVG in `src/components/icons/<Group>/`, each with a `viewBox`, and `src/components/icons/index.ts`.
 
 ### 9. The hello feature
 
@@ -192,7 +193,7 @@ Pass: `drizzle/` holds two folders, and the second `migration.sql` is the one `I
 ```bash
 bun add -d --exact oxlint@1.98.0 oxlint-tsgolint@7.0.2009 @njungching/oxlint-config
 cp ${CLAUDE_SKILL_DIR}/assets/oxlint.config.mts ${CLAUDE_SKILL_DIR}/assets/bunfig.toml .
-node -e 'const f="tsconfig.json",t=JSON.parse(require("fs").readFileSync(f));t.compilerOptions.noUncheckedIndexedAccess=true;require("fs").writeFileSync(f,JSON.stringify(t,null,2)+"\n")'
+node -e 'const f="tsconfig.json",t=JSON.parse(require("fs").readFileSync(f));t.compilerOptions.noUncheckedIndexedAccess=true;t.include.push("**/*.mts","**/*.js","**/*.mjs");t.exclude=["node_modules","ios","android",".wrangler"];require("fs").writeFileSync(f,JSON.stringify(t,null,2)+"\n")'
 npm pkg set scripts.lint=oxlint scripts.format="bun fmt" scripts.typecheck="bun check"
 bun fmt
 bun add -d lefthook @commitlint/cli @commitlint/config-conventional
@@ -310,17 +311,26 @@ Pass: `installed runtime ...` for each paired phone, or `no paired phone`, and `
 
 ### 18. Last message
 
-Only this, filled in:
+Only these two tables, filled in. A row of the first only when it applies.
 
 ```
-iOS: 1/1 Flow Passed on <simulator>        (only when built)
-Android: 1/1 Flow Passed on <emulator>     (only when built)
-On your phone: <each phone that step 17 installed on>
-Commit: <short hash> <subject>
-Daily work: `bun run ios` or `bun run android` once (the debug build with the dev client), then `bun run dev` (the API and Metro). Build again after a native package, `app.json` or a font changes. After a design system change: `bun run icons`. A push to `main` sends the JavaScript to the release build on your phone; it shows on the second start.
-Once for your GitHub account: install Renovate at github.com/apps/renovate with "All repositories"; each new repo then has it.
-Not paired yet: <iPhone or Android, with the steps of "Pair a phone">; the hourly job then installs the app by itself.
-To get the app on the other kind of phone later, ask: "add Android" or "add iPhone".
+| Check | Result |
+|---|---|
+| iOS | 1/1 Flow Passed on <simulator> |
+| Android | 1/1 Flow Passed on <emulator> |
+| Your phone | <each phone of step 17> |
+| Not paired | <iPhone or Android>: [Pair a phone](#pair-a-phone) |
+| Commit | <short hash> |
+| Not in the skill | <each change you made that the skill does not state> |
+
+| To | Do |
+|---|---|
+| Start work | `bun run ios` or `bun run android` once, then `bun run dev` |
+| After a native package, `app.json` or a font changes | `bun run ios` or `bun run android` again |
+| After a design system change | `bun run icons` |
+| Send JavaScript to your phone | Push to `main`. It shows on the second start. |
+| Add the other phone | Ask "add Android" or "add iPhone" |
+| Once per GitHub account | Install Renovate at github.com/apps/renovate |
 ```
 
 ## Pair a phone
