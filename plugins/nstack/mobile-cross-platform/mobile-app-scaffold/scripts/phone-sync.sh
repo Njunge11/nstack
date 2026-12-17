@@ -7,7 +7,7 @@
 #   bash scripts/phone-sync.sh install     the launchd job, each hour; uninstall removes it
 # Config: phone-sync.env next to package.json (not in git):
 #   IOS_DEVICES="<udid> ..."  APPLE_TEAM_ID=<team id>  ANDROID_DEVICES="<serial> ..."  EXPO_PUBLIC_API_URL=<Worker URL>
-#   EXPO_PUBLIC_SENTRY_DSN, SENTRY_ORG, SENTRY_PROJECT, SENTRY_AUTH_TOKEN: the crash reports, and the upload of each build's symbols
+# The Sentry values (the crash reports, and the upload of each build's symbols) come from .env.local.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 app="$(dirname "$here")"                             # the app folder of your checkout: only read
@@ -53,6 +53,8 @@ IOS_DEVICES="" ANDROID_DEVICES="" APPLE_TEAM_ID="" EXPO_PUBLIC_API_URL=""
 EXPO_PUBLIC_SENTRY_DSN="" SENTRY_ORG="" SENTRY_PROJECT="" SENTRY_AUTH_TOKEN=""
 # shellcheck source=/dev/null
 . "$config"
+# shellcheck source=/dev/null
+. <(grep -E '^(EXPO_PUBLIC_SENTRY_DSN|SENTRY_ORG|SENTRY_PROJECT|SENTRY_AUTH_TOKEN)=' "$app/.env.local" 2>/dev/null)
 export EXPO_PUBLIC_SENTRY_DSN SENTRY_ORG SENTRY_PROJECT SENTRY_AUTH_TOKEN
 # A release build fails with no Sentry token: with none, it skips the upload.
 [ -n "$SENTRY_AUTH_TOKEN" ] || export SENTRY_DISABLE_AUTO_UPLOAD=true

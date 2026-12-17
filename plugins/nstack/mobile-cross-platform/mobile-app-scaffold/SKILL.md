@@ -5,7 +5,7 @@ description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Rout
 
 # Mobile cross-platform scaffold
 
-Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`), which is both the Android package and the iOS bundle id, the claude.ai link of the design system, and the link of the screen designs. When the app name or the app id is missing, ask for both in one question; run step 1 while you wait. Never ask for the `DATABASE_URL` in the chat: it holds the password. The user writes it in `.env.local` (step 9). The app goes in the `app/` folder of the repo.
+Inputs, from the user's message: the app name, the app id (`com.<owner>.<app>`), which is both the Android package and the iOS bundle id, the claude.ai link of the design system, and the link of the screen designs. When the app name or the app id is missing, ask for both in one question; run step 1 while you wait. Never ask for a token or the `DATABASE_URL` in the chat. The services are made with the user's tokens in `~/.config/nstack/credentials.env`, once per Mac (step 13). The app goes in the `app/` folder of the repo.
 
 At the start, tell the user: a Mac with no iOS simulator downloads about 8 GB, and the first Android release build takes about 15 minutes. Long commands: the Bash tool stops a command after 10 minutes. Run step 1 and each build of step 14 with `run_in_background`, the output in a log file, never through `tail`. Read the log when the user asks how far it is.
 
@@ -22,7 +22,7 @@ Commit each step when its Pass holds, so a stopped run keeps its work. From `app
 | 9, 10 | `app` | `feat(hello): the hello feature from the screen to Postgres` |
 | 11 | `app lefthook.yml .github` | `chore(app): lint, format, git hooks and ci` |
 | 14 | `app` | `test(app): the app shows the hello row on iOS and Android` |
-| 16 | `app` | `feat(app): the job that keeps the phones on the newest build` |
+| 17 | `app` | `feat(app): the job that keeps the phones on the newest build` |
 
 A fix that step 12, 13 or 14 needs is its own commit: `fix(app): <what it fixes>`.
 
@@ -50,14 +50,15 @@ Pass: `src/app/` holds those two files only.
 ### 3. Commands
 A new shell has no Android or Java paths, so each command loads them from `scripts/env.sh`:
 ```bash
-mkdir -p scripts && cp ${CLAUDE_SKILL_DIR}/scripts/env.sh ${CLAUDE_SKILL_DIR}/scripts/icons.sh scripts/
+mkdir -p scripts && cp ${CLAUDE_SKILL_DIR}/scripts/env.sh ${CLAUDE_SKILL_DIR}/scripts/icons.sh ${CLAUDE_SKILL_DIR}/scripts/connect.mjs scripts/
 npm pkg set scripts.ios=". ./scripts/env.sh && expo run:ios" \
   scripts.android=". ./scripts/env.sh && expo run:android" \
   scripts.build:ios=". ./scripts/env.sh && expo run:ios --configuration Release --no-bundler" \
   scripts.build:android=". ./scripts/env.sh && expo run:android --variant release --no-bundler" \
   scripts.test:ios=". ./scripts/env.sh && maestro test --platform ios .maestro/" \
   scripts.test:android=". ./scripts/env.sh && maestro test --platform android .maestro/" \
-  scripts.icons="sh scripts/icons.sh"
+  scripts.icons="sh scripts/icons.sh" \
+  scripts.connect="bun scripts/connect.mjs"
 ```
 `--no-bundler` ends a build after the install; without it the command starts Metro and never ends. The daily `ios` and `android` keep Metro.
 From here on, build and test only with `bun run <script>`, so the user and the agent run the same commands.
@@ -126,7 +127,7 @@ npm pkg set scripts.api="wrangler dev --ip 0.0.0.0" \
 printf 'DATABASE_URL=\nEXPO_PUBLIC_SENTRY_DSN=\nSENTRY_ORG=\nSENTRY_PROJECT=\nSENTRY_AUTH_TOKEN=\n' > .env.local
 git check-ignore -q .env.local && echo ignored
 ```
-Pass of the last line: it prints `ignored`. Then tell the user: "Paste the URL of your Postgres database after `DATABASE_URL=` in `app/.env.local`." Go on with the steps; only step 13 needs it. The Sentry lines stay empty until the user has a Sentry project (step 17): with no DSN the app sends nothing, and with no token a build skips the upload.
+Pass of the last line: it prints `ignored`. Step 13 fills `DATABASE_URL`, and step 16 the Sentry lines. Until then a build sends no crash report and skips the upload.
 
 Then:
 - `app.json`: add `"./plugins/release-localhost"` to `plugins`. An Android release build refuses plain HTTP; the plugin allows `http://localhost` only, for step 14.
@@ -188,15 +189,11 @@ betterleaks git --redact ..
 Pass: each exits with 0; the tests print `8 passed`, knip prints nothing, jscpd prints `Found 0 clones.`, betterleaks prints `no leaks found`, and `bun audit` prints `No vulnerabilities found`.
 
 ### 13. Database
-Never read, print or `source` `.env.local`. Wrangler reads it; `drizzle.config.ts` loads it.
 ```bash
-grep -qE '^DATABASE_URL=.+' .env.local && echo filled
-bun run db:migrate
-bun run api > /tmp/api.log 2>&1     # with run_in_background; wait for `Ready on` in the log
-curl -s localhost:8787/hello
+bun run connect database
 ```
-When the first line prints nothing, the user has not pasted the URL yet: ask them, and wait.
-Pass: `db:migrate` prints `migrations applied successfully`, and `curl` prints `{"text":"Hello from the database"}`. Stop `bun run api`.
+It reads the tokens of `~/.config/nstack/credentials.env`. For each one missing it prints a `YOU:` line with the page that makes it: show the user those lines, wait until they say done, and run it again. The tokens are made once per Mac. It makes a Supabase project named after the app, in the org's region, writes its pooler URL in `.env.local`, and runs the migrations. Never read, print or `source` `.env.local` or the credentials file.
+Pass: it prints `Supabase: migrations applied`.
 
 ### 14. Build and prove it shows the row
 Step 1 must have printed `OK:`. One build at a time, each in the background:
@@ -227,33 +224,36 @@ bash ${CLAUDE_SKILL_DIR}/scripts/stop-devices.sh
 ```
 It stops what step 1 started and the Gradle daemon; a device that was up before step 1 stays up. Pass: it prints `OK: stopped`.
 
-### 16. The job that keeps your phones on the newest build
+### 16. Connect the services
+Commit first: the run pushes.
+```bash
+bun run connect     # with run_in_background; its last line names the CI result
+```
+It makes the private GitHub repo, a Sentry project, the Expo project (`eas init`, `eas update:configure`) and the Cloudflare Worker (`wrangler deploy`, then its `DATABASE_URL` secret), and checks that the Worker answers `/hello` from the database. It sets the GitHub secrets (`DATABASE_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`, `SENTRY_AUTH_TOKEN`) and variables (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`) from files only the user can read, commits `app.json`, pushes to `main`, and watches the CI run of that push. Each part skips what is done: after a failure, fix it and run it again.
+Pass: `Cloudflare: the Worker answers ... {"text":"Hello from the database"}` and `CI: passed`.
+
+### 17. The job that keeps your phones on the newest build
 ```bash
 cp ${CLAUDE_SKILL_DIR}/scripts/phone-sync.sh ${CLAUDE_SKILL_DIR}/assets/phone-sync.plist scripts/
 echo "phone-sync.env" >> .gitignore
-printf 'IOS_DEVICES=""\nAPPLE_TEAM_ID=""\nANDROID_DEVICES=""\nEXPO_PUBLIC_API_URL=""\nEXPO_PUBLIC_SENTRY_DSN=""\nSENTRY_ORG=""\nSENTRY_PROJECT=""\nSENTRY_AUTH_TOKEN=""\n' > phone-sync.env
+printf 'IOS_DEVICES=""\nAPPLE_TEAM_ID=""\nANDROID_DEVICES=""\nEXPO_PUBLIC_API_URL="%s"\n' "$(gh variable get EXPO_PUBLIC_API_URL)" > phone-sync.env
 git check-ignore -q phone-sync.env && echo ignored
 ```
-Each hour, launchd runs `scripts/phone-sync.sh` from this checkout. It fetches `origin/main` into its own worktree (`~/Library/Caches/phone-sync/<repo>/main`), never yours. A phone gets a new release build, made after `expo prebuild --clean` with `EXPO_PUBLIC_API_URL` of `phone-sync.env`, only when the runtime version of `main` differs from the installed one, or, on an iPhone, when its free signing (7 days) ends within 2 days. A JavaScript change comes by `eas update`, not by this job. A phone off the Wi-Fi, or a busy Mac, waits for the next hour. Each decision is one line of `~/Library/Logs/local.phone-sync.<repo>.log`.
-Pass of the last line: it prints `ignored`. The setup of each phone needs the user and the Worker URL: it goes in the last message.
+Each hour, launchd runs `scripts/phone-sync.sh` from this checkout. It fetches `origin/main` into its own worktree (`~/Library/Caches/phone-sync/<repo>/main`), never yours. A phone gets a new release build, made after `expo prebuild --clean` with `EXPO_PUBLIC_API_URL` of `phone-sync.env`, only when the runtime version of `main` differs from the installed one, or, on an iPhone, when its free signing (7 days) ends within 2 days. A JavaScript change comes by `eas update`, not by this job. A phone off the Wi-Fi, or a busy Mac, waits for the next hour. It takes the Sentry values from `.env.local`. Each decision is one line of `~/Library/Logs/local.phone-sync.<repo>.log`.
+Pass of the last line: it prints `ignored`. The setup of each phone needs the user: it goes in the last message.
 
-### 17. Last message
+### 18. Last message
 Only this, filled in:
 ```
 iOS: 1/1 Flow Passed on <simulator>
 Android: 1/1 Flow Passed on <device>
 Commit: <short hash> <subject>
 Daily work: `bun run ios` or `bun run android` once (the debug build with the dev client), then `bun run dev` (the API and Metro). Build again after a native package, `app.json` or a font changes. After a design system change: `bun run icons`. A push to `main` sends the JavaScript to the release build on your phone; it shows on the second start.
-Before the first push, you set (never in the chat):
-- Expo, from `app/`: `bunx eas-cli@latest login`, then `bunx eas-cli@latest update:configure`; commit `app.json`. Make a token at expo.dev/settings/access-tokens.
-- GitHub, Settings → Secrets and variables → Actions: the secrets `DATABASE_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`, and the variable `EXPO_PUBLIC_API_URL`, the Worker URL that `wrangler deploy` prints
-- the Worker, after its first deploy, from `app/`: `bunx wrangler secret put DATABASE_URL`
-- Sentry, for the crash reports: a free account at sentry.io and a React Native project. Its DSN, org slug, project slug and an org auth token go in `app/.env.local`, in `app/phone-sync.env`, and in GitHub: the secret `SENTRY_AUTH_TOKEN`, the variables `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG` and `SENTRY_PROJECT`.
-- Renovate: install the free GitHub app at github.com/apps/renovate on this repo. `renovate.json` is already on `main`, so it skips its onboarding PR.
+Once for your GitHub account: install Renovate at github.com/apps/renovate with "All repositories"; each new repo then has it.
 Your phones, once, after the first deploy:
 - iPhone: plug it in by cable, tap Trust, turn on Settings → Privacy & Security → Developer Mode. In Xcode → Settings → Apple Accounts, add your Apple ID, then Manage Certificates → + → Apple Development. Unplug it: it stays reachable on the same Wi-Fi. Its UDID: `xcrun devicectl list devices`. Your team id: `security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject` (the `OU=`).
 - Android: Settings → Developer options → Wireless debugging → on, with "always allow on this network". Pair using pairing code, then `adb pair <ip>:<port>` and the code. Its serial: `adb devices -l`.
-- In `app/phone-sync.env`: `IOS_DEVICES`, `APPLE_TEAM_ID`, `ANDROID_DEVICES` (space-separated) and `EXPO_PUBLIC_API_URL`, the Worker URL.
+- In `app/phone-sync.env`: `IOS_DEVICES`, `APPLE_TEAM_ID` and `ANDROID_DEVICES` (space-separated).
 - From `app/`: `bash scripts/phone-sync.sh`. Pass: a line `installed runtime ...` for each phone. On the iPhone, the first install needs Settings → General → VPN & Device Management → your Apple ID → Trust.
 - From `app/`: `bash scripts/phone-sync.sh install`. Pass: `OK: local.phone-sync.<repo> runs each hour`. Its log: `tail ~/Library/Logs/local.phone-sync.<repo>.log`. `bash scripts/phone-sync.sh uninstall` removes it.
 ```
@@ -271,5 +271,5 @@ Your phones, once, after the first deploy:
 | Text shows in the system font | The font changed after the last build | Build again (step 14) |
 | `Element not found` in Maestro | The text differs, or the app shows the dev menu | Use the release build; match the exact text |
 | `.wrangler/state/...` in a commit | `.gitignore` has no `.wrangler/` | Step 9 |
-| `url: undefined` from `drizzle-kit` | The user has not pasted the URL in `.env.local` | Ask them; step 13 |
+| `url: undefined` from `drizzle-kit` | `DATABASE_URL` is empty in `.env.local` | `bun run connect database` (step 13) |
 | The test gets `500`: `The greetings table has no row` | The `INSERT` was appended to the comment line of the custom migration | Step 10: write the file with `>` |
