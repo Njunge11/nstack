@@ -5,8 +5,10 @@ import { createMiddleware } from "hono/factory";
 import type { RequestIdVariables } from "hono/request-id";
 import { Client } from "pg";
 
+import { relations } from "./relations";
+
 // Postgres in the Worker, and PGlite in the tests.
-export type Db = PgAsyncDatabase<PgQueryResultHKT>;
+export type Db = PgAsyncDatabase<PgQueryResultHKT, typeof relations>;
 
 export type Env = {
   Bindings: { DATABASE_URL: string };
@@ -18,7 +20,7 @@ export const withDb = createMiddleware<Env>(async (c, next) => {
   const client = new Client({ connectionString: c.env.DATABASE_URL });
   traceQueries(client);
   await tracing.enterSpan("pg.connect", () => client.connect());
-  c.set("db", drizzle({ client }));
+  c.set("db", drizzle({ client, relations }));
   try {
     await next();
   } finally {

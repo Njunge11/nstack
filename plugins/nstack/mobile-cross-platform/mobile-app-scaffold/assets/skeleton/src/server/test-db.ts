@@ -8,6 +8,7 @@ import { inject, onTestFinished } from "vitest";
 
 import type { Env } from "./db";
 import { onError } from "./errors";
+import { relations } from "./relations";
 
 // The migrated database of test-db-setup.ts, read once per test file.
 let migrated: Promise<Blob> | undefined;
@@ -19,7 +20,7 @@ async function testDb() {
   );
   const client = await PGlite.create({ loadDataDir: await migrated });
   onTestFinished(() => client.close());
-  return drizzle({ client });
+  return drizzle({ client, relations });
 }
 
 // An app with the routes of one feature on a test database, as the Worker mounts them.
