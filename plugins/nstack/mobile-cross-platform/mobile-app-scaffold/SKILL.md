@@ -1,6 +1,6 @@
 ---
 name: mobile-app-scaffold
-description: Sets up a new Expo app for iOS and Android, with a Hono API on Cloudflare Workers and Drizzle on Postgres, built on the project's design system, and proves on a phone that it shows a row of the database. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app, an iOS app or an Android app, even when they only name the app. Use it also to add Android or iPhone to an app that this skill made.
+description: Sets up a new Expo app for iOS and Android, with a Hono API on Cloudflare Workers and Drizzle on Postgres, built on the project's design system, and proves on a phone that it shows a row of the database. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app, an iOS app or an Android app, even when they only name the app. Use it also to add Android or iPhone to an app that this skill made, or to delete, remove or tear down such an app with its repo and services.
 hooks:
   PostToolUse:
     - matcher: "mcp__claude-artifacts__read_asset"
@@ -21,6 +21,7 @@ Inputs, from the user's message:
 
 Rules:
 - An app folder that this skill made is there, and the user asks for Android or iPhone: do only [Add a platform](#add-a-platform).
+- The user asks to delete, remove or tear down an app that this skill made: do only [Delete the app](#delete-the-app).
 - Ask for all that the request does not give, in one message: the app name, the app id, and "Which phones do you want the app on?" (iPhone, Android or both). The answer is `<platforms>`: `ios`, `android` or `ios android`.
 - The code, the app ids, CI and the updates are always for both platforms.
 - Never ask for a token or the `DATABASE_URL` in the chat.
@@ -346,6 +347,18 @@ Android:
 3. Step 15.
 4. From `app/`, with `run_in_background`: `bash scripts/phone-sync.sh && bash scripts/phone-sync.sh install`. Pass: as in step 17.
 5. The last message of step 18, with the lines of the new platform only.
+
+## Delete the app
+
+From `app/`:
+1. List what is there: `bun ${CLAUDE_SKILL_DIR}/scripts/teardown.mjs`.
+2. Show the user the list, and ask them to confirm. Each delete is permanent.
+3. `bun ${CLAUDE_SKILL_DIR}/scripts/teardown.mjs <slug>`.
+4. Show the user each `YOU:` line.
+
+- The script keeps the local folder. Delete it only when the user asks.
+
+Pass: `OK: <slug> deleted`, or a `YOU:` line for each part that is left.
 
 ## Troubleshooting
 
