@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import { hc } from "hono/client";
+import { hc, type ClientResponse, type parseResponse } from "hono/client";
 
 import type { AppType } from "@/server";
 
@@ -28,6 +28,16 @@ export const api = hc<AppType>(apiUrl, {
       throw new ProblemError("Can't reach the server. Check your connection.");
     }),
 });
+
+// Each call of data.ts goes through here: an answer that is not ok throws a ProblemError, and
+// an ok answer gives its body, typed as Hono's own parseResponse types it.
+export async function call<R extends ClientResponse<unknown>>(
+  request: Promise<R>,
+) {
+  const res = await request;
+  if (!res.ok) throw await problemError(res);
+  return (await res.json()) as Awaited<ReturnType<typeof parseResponse<R>>>;
+}
 
 export async function problemError(res: {
   status: number;

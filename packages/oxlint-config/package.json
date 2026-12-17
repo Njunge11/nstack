@@ -1,6 +1,6 @@
 {
   "name": "@njungching/oxlint-config",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "The nstack oxlint rules: one source for every project.",
   "type": "module",
   "exports": {

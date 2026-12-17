@@ -1,26 +1,18 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { api, problemError } from "@/lib/api";
+import { api, call } from "@/lib/api";
 
 import type { NewGreeting } from "./input";
 
 export function useGreeting() {
   return useQuery({
     queryKey: ["hello"],
-    queryFn: async () => {
-      const res = await api.hello.$get();
-      if (!res.ok) throw await problemError(res);
-      return res.json();
-    },
+    queryFn: () => call(api.hello.$get()),
   });
 }
 
 export function useAddGreeting() {
   return useMutation({
-    mutationFn: async (json: NewGreeting) => {
-      const res = await api.hello.$post({ json });
-      if (!res.ok) throw await problemError(res);
-      return res.json();
-    },
+    mutationFn: (json: NewGreeting) => call(api.hello.$post({ json })),
   });
 }

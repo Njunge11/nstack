@@ -61,7 +61,106 @@ const derivedTypes = {
   },
 }
 
+// The parts of a request that a route could read around its Zod rules.
+const RAW_INPUT = new Set([
+  "json",
+  "text",
+  "formData",
+  "parseBody",
+  "arrayBuffer",
+  "blob",
+  "query",
+  "queries",
+  "param",
+])
+
+// A route reads its input only from c.req.valid(...), which exists only after validate(...).
+const validatedInput = {
+  meta: {
+    type: "problem",
+    messages: {
+      raw: "Read the input with c.req.valid(...) after validate(\"{{target}}\", schema), so it is checked against its Zod rules.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const callee = node.callee
+        if (callee.type !== "MemberExpression" || callee.property.type !== "Identifier") return
+        const owner = callee.object
+        const isReq =
+          owner.type === "MemberExpression" &&
+          owner.property.type === "Identifier" &&
+          owner.property.name === "req"
+        if (isReq && RAW_INPUT.has(callee.property.name)) {
+          context.report({ node, messageId: "raw", data: { target: callee.property.name } })
+        }
+      },
+    }
+  },
+}
+
+// A route never catches: onError turns every error into a problem, and the span records it.
+const noCatch = {
+  meta: {
+    type: "problem",
+    messages: {
+      caught: "Do not catch in a route: throw, and onError answers with a problem.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CatchClause(node) {
+        context.report({ node, messageId: "caught" })
+      },
+      CallExpression(node) {
+        const callee = node.callee
+        if (
+          callee.type === "MemberExpression" &&
+          callee.property.type === "Identifier" &&
+          callee.property.name === "catch"
+        ) {
+          context.report({ node, messageId: "caught" })
+        }
+      },
+    }
+  },
+}
+
+// data.ts reads each answer through call(...), which turns an error answer into a ProblemError.
+const checkedResponse = {
+  meta: {
+    type: "problem",
+    messages: {
+      unchecked: "Read the answer with call(api....), which throws a ProblemError when it is not ok.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const callee = node.callee
+        if (
+          callee.type === "MemberExpression" &&
+          callee.property.type === "Identifier" &&
+          callee.property.name === "json"
+        ) {
+          context.report({ node, messageId: "unchecked" })
+        }
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: "nstack" },
-  rules: { "traced-exports": tracedExports, "derived-types": derivedTypes },
+  rules: {
+    "traced-exports": tracedExports,
+    "derived-types": derivedTypes,
+    "validated-input": validatedInput,
+    "no-catch": noCatch,
+    "checked-response": checkedResponse,
+  },
 }

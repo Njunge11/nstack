@@ -64,6 +64,16 @@ export default defineConfig({
       rules: { "nstack/derived-types": "error" },
     },
     {
+      // A route reads its input only after validate(...), and never catches: onError answers.
+      files: ["src/features/*/routes.ts"],
+      rules: { "nstack/validated-input": "error", "nstack/no-catch": "error" },
+    },
+    {
+      // Every answer goes through call(...), so an error answer always becomes a ProblemError.
+      files: ["src/features/*/data.ts"],
+      rules: { "nstack/checked-response": "error" },
+    },
+    {
       // Each service and repo function is a span: its time, input, output and error.
       files: ["src/features/*/service.ts", "src/features/*/repo.ts"],
       rules: { "nstack/traced-exports": "error" },

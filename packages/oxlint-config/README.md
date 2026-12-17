@@ -22,6 +22,9 @@ export default defineConfig({ extends: [mobile] })
 |---|---|
 | `nstack/traced-exports` | A function of `src/features/*/service.ts` or `repo.ts` exported other than from `traced(...)` |
 | `nstack/derived-types` | An `interface` or a `{ … }` type in `src/features/*/routes.ts`, `service.ts`, `repo.ts` or `data.ts`: data types derive from `schema.ts` and `input.ts` |
+| `nstack/validated-input` | In `routes.ts`, reading the request directly (`c.req.json()`, `query`, `param`, …) instead of `c.req.valid(...)` |
+| `nstack/no-catch` | A `try`/`catch` or `.catch(...)` in `routes.ts`: `onError` answers every error |
+| `nstack/checked-response` | A `.json()` in `data.ts`: each answer is read through `call(...)` |
 
 The `nstack/` rules are a JS plugin (`plugin.js`), an alpha feature of oxlint, so `peerDependencies` pins one oxlint version and `bun run test` proves the rule on it.
 

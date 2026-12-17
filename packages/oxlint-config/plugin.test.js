@@ -49,3 +49,34 @@ new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } }).run(
     ],
   },
 )
+
+const ts = { languageOptions: { parserOptions: { lang: "ts" } } }
+
+new RuleTester(ts).run("validated-input", plugin.rules["validated-input"], {
+  valid: [
+    'new Hono().post("/", validate("json", newGreeting), (c) => add(c.var.db, c.req.valid("json")))',
+    'new Hono().get("/", (c) => c.json({ text: "hi" }))',
+    'const id = c.req.header("X-Request-Id")',
+  ],
+  invalid: [
+    { code: "const body = await c.req.json()", errors: [{ messageId: "raw" }] },
+    { code: 'const q = c.req.query("q")', errors: [{ messageId: "raw" }] },
+    { code: 'const id = c.req.param("id")', errors: [{ messageId: "raw" }] },
+    { code: "const form = await c.req.parseBody()", errors: [{ messageId: "raw" }] },
+  ],
+})
+
+new RuleTester(ts).run("no-catch", plugin.rules["no-catch"], {
+  valid: ['new Hono().get("/", async (c) => c.json({ text: await greeting(c.var.db) }))'],
+  invalid: [
+    { code: "try { await add() } catch (e) { console.log(e) }", errors: [{ messageId: "caught" }] },
+    { code: "await add().catch(() => null)", errors: [{ messageId: "caught" }] },
+  ],
+})
+
+new RuleTester(ts).run("checked-response", plugin.rules["checked-response"], {
+  valid: ["const run = () => call(api.hello.$get())"],
+  invalid: [
+    { code: "const res = await api.hello.$get(); return res.json()", errors: [{ messageId: "unchecked" }] },
+  ],
+})
