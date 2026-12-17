@@ -236,11 +236,15 @@ Pass: `Cloudflare: the Worker answers ... {"text":"Hello from the database"}` an
 ```bash
 cp ${CLAUDE_SKILL_DIR}/scripts/phone-sync.sh ${CLAUDE_SKILL_DIR}/assets/phone-sync.plist scripts/
 echo "phone-sync.env" >> .gitignore
-printf 'IOS_DEVICES=""\nAPPLE_TEAM_ID=""\nANDROID_DEVICES=""\nEXPO_PUBLIC_API_URL="%s"\n' "$(gh variable get EXPO_PUBLIC_API_URL)" > phone-sync.env
+printf 'EXPO_PUBLIC_API_URL="%s"\n' "$(gh variable get EXPO_PUBLIC_API_URL)" > phone-sync.env
 git check-ignore -q phone-sync.env && echo ignored
 ```
-Each hour, launchd runs `scripts/phone-sync.sh` from this checkout. It fetches `origin/main` into its own worktree (`~/Library/Caches/phone-sync/<repo>/main`), never yours. A phone gets a new release build, made after `expo prebuild --clean` with `EXPO_PUBLIC_API_URL` of `phone-sync.env`, only when the runtime version of `main` differs from the installed one, or, on an iPhone, when its free signing (7 days) ends within 2 days. A JavaScript change comes by `eas update`, not by this job. A phone off the Wi-Fi, or a busy Mac, waits for the next hour. It takes the Sentry values from `.env.local`. Each decision is one line of `~/Library/Logs/local.phone-sync.<repo>.log`.
-Pass of the last line: it prints `ignored`. Commit, then `git push`: step 16 pushed the rest. The setup of each phone needs the user: it goes in the last message.
+Commit, then `git push`: step 16 pushed the rest. Then, with `run_in_background` (the first build takes about 10 minutes):
+```bash
+bash scripts/phone-sync.sh && bash scripts/phone-sync.sh install
+```
+Each hour, launchd runs `scripts/phone-sync.sh` from this checkout. It finds each paired phone itself: each iPhone that Xcode paired, each Android phone with wireless debugging on that adb paired, and the team of the Mac's Apple Development certificate. It fetches `origin/main` into its own worktree (`~/Library/Caches/phone-sync/<repo>/main`), never yours. A phone gets a new release build, made after `expo prebuild --clean` with `EXPO_PUBLIC_API_URL` of `phone-sync.env`, only when the runtime version of `main` differs from the installed one, or, on an iPhone, when its free signing (7 days) ends within 2 days. A JavaScript change comes by `eas update`, not by this job. A phone off the Wi-Fi, or a busy Mac, waits for the next hour. It takes the Sentry values from `.env.local`. Each decision is one line of `~/Library/Logs/local.phone-sync.<repo>.log`.
+Pass: `installed runtime ...` for each paired phone, or `no paired phone`, and `OK: local.phone-sync.<repo> runs each hour`. A phone that does not answer (locked, off the Wi-Fi) gets the app at the next hour. The pairing of a new phone needs the user: it goes in the last message, only when no phone was paired.
 
 ### 18. Last message
 Only this, filled in:
@@ -250,12 +254,10 @@ Android: 1/1 Flow Passed on <device>
 Commit: <short hash> <subject>
 Daily work: `bun run ios` or `bun run android` once (the debug build with the dev client), then `bun run dev` (the API and Metro). Build again after a native package, `app.json` or a font changes. After a design system change: `bun run icons`. A push to `main` sends the JavaScript to the release build on your phone; it shows on the second start.
 Once for your GitHub account: install Renovate at github.com/apps/renovate with "All repositories"; each new repo then has it.
-Your phones, once, after the first deploy:
-- iPhone: plug it in by cable, tap Trust, turn on Settings → Privacy & Security → Developer Mode. In Xcode → Settings → Apple Accounts, add your Apple ID, then Manage Certificates → + → Apple Development. Unplug it: it stays reachable on the same Wi-Fi. Its UDID: `xcrun devicectl list devices`. Your team id: `security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject` (the `OU=`).
-- Android: Settings → Developer options → Wireless debugging → on, with "always allow on this network". Pair using pairing code, then `adb pair <ip>:<port>` and the code. Its serial: `adb devices -l`.
-- In `app/phone-sync.env`: `IOS_DEVICES`, `APPLE_TEAM_ID` and `ANDROID_DEVICES` (space-separated).
-- From `app/`: `bash scripts/phone-sync.sh`. Pass: a line `installed runtime ...` for each phone. On the iPhone, the first install needs Settings → General → VPN & Device Management → your Apple ID → Trust.
-- From `app/`: `bash scripts/phone-sync.sh install`. Pass: `OK: local.phone-sync.<repo> runs each hour`. Its log: `tail ~/Library/Logs/local.phone-sync.<repo>.log`. `bash scripts/phone-sync.sh uninstall` removes it.
+Your phones (only when step 17 printed `no paired phone`), once per phone; the hourly job then installs the app by itself:
+- iPhone: plug it in by cable, tap Trust, turn on Settings → Privacy & Security → Developer Mode. In Xcode → Settings → Apple Accounts, add your Apple ID, then Manage Certificates → + → Apple Development. Unplug it: it stays reachable on the same Wi-Fi.
+- Android: Settings → Developer options → Wireless debugging → on, with "always allow on this network". Pair using pairing code, then `adb pair <ip>:<port>` and the code.
+On an iPhone, the first app from your Apple ID opens only after Settings → General → VPN & Device Management → your Apple ID → Trust.
 ```
 
 ## Troubleshooting

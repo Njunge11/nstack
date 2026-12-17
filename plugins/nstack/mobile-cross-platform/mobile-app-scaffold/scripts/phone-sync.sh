@@ -5,8 +5,10 @@
 # or a busy Mac, means: do nothing, try next hour. It builds in its own checkout of origin/main, never in yours.
 #   bash scripts/phone-sync.sh             one run (the log line of each decision goes to stdout)
 #   bash scripts/phone-sync.sh install     the launchd job, each hour; uninstall removes it
-# Config: phone-sync.env next to package.json (not in git):
-#   IOS_DEVICES="<udid> ..."  APPLE_TEAM_ID=<team id>  ANDROID_DEVICES="<serial> ..."  EXPO_PUBLIC_API_URL=<Worker URL>
+# Config: phone-sync.env next to package.json (not in git): EXPO_PUBLIC_API_URL=<Worker URL>.
+# Each paired phone gets the app: every iPhone that Xcode paired, and every Android phone with wireless
+# debugging on that adb paired. IOS_DEVICES="<udid> ..." or ANDROID_DEVICES="<serial> ..." there limits it;
+# APPLE_TEAM_ID there replaces the team of the Mac's "Apple Development" certificate.
 # The Sentry values (the crash reports, and the upload of each build's symbols) come from .env.local.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -59,7 +61,21 @@ export EXPO_PUBLIC_SENTRY_DSN SENTRY_ORG SENTRY_PROJECT SENTRY_AUTH_TOKEN
 # A release build fails with no Sentry token: with none, it skips the upload.
 [ -n "$SENTRY_AUTH_TOKEN" ] || export SENTRY_DISABLE_AUTO_UPLOAD=true
 [ -n "$EXPO_PUBLIC_API_URL" ] || { log "FAILED: EXPO_PUBLIC_API_URL is empty in $config"; exit 1; }
-[ -z "$IOS_DEVICES" ] || [ -n "$APPLE_TEAM_ID" ] || { log "FAILED: APPLE_TEAM_ID is empty in $config"; exit 1; }
+
+# --- The paired phones, when the config names none ---
+paired_iphones() {
+  xcrun devicectl list devices --json-output "$cache/devices.json" >/dev/null 2>&1 || return
+  node -e 'for (const d of require(process.argv[1]).result.devices)
+    if (d.hardwareProperties?.reality === "physical" && d.hardwareProperties?.platform === "iOS") console.log(d.hardwareProperties.udid)' \
+    "$cache/devices.json"
+}
+paired_androids() { adb mdns services | awk '$2 ~ /_adb-tls-connect/ {sub(/^adb-/, "", $1); sub(/-[^-]*$/, "", $1); print $1}' | sort -u; }
+mac_team() { security find-certificate -c "Apple Development" -p 2>/dev/null | openssl x509 -noout -subject 2>/dev/null | sed -n 's/.*OU *= *\([A-Z0-9]*\).*/\1/p'; }
+[ -n "$IOS_DEVICES" ] || IOS_DEVICES="$(paired_iphones | xargs)"
+[ -n "$ANDROID_DEVICES" ] || ANDROID_DEVICES="$(paired_androids | xargs)"
+[ -n "$APPLE_TEAM_ID" ] || APPLE_TEAM_ID="$(mac_team)"
+[ -n "$IOS_DEVICES$ANDROID_DEVICES" ] || log "no paired phone: see the last message of the scaffold, next hour"
+[ -z "$IOS_DEVICES" ] || [ -n "$APPLE_TEAM_ID" ] || { log "FAILED: no Apple Development certificate: Xcode, Settings, Apple Accounts, Manage Certificates"; exit 1; }
 
 # --- Which phones answer now ---
 ios_up=() android_up=()
