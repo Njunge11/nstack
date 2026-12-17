@@ -25,6 +25,7 @@ Every skill loads on its own with `/nstack:<skill>`. This table shows which ones
 | --- | --- |
 | `web-scaffold-repo` | Yes — it creates the repo in it: the workspace, the hooks, the CI check, `CLAUDE.md`, the lint gates, the test harnesses, and it proves the database and pushes main. Its `assets/` are the source of every repo convention. |
 | `mobile-app-scaffold` | Yes — it creates a new Expo app with its API on Cloudflare Workers: the theme and icons of your design system, a hello feature through every layer, the lint gates, the hooks and CI. It asks which phones you have, makes the GitHub repo, the database, the Sentry and Expo projects and the Worker, and installs the app on your phone. It deletes the app and its services when you ask. |
+| `mobile-app-builder` | Yes — it builds each feature of an app that `mobile-app-scaffold` made in the scaffold's shape: one page for each block (components, data, lists, forms, writes, navigation, animation, backend, AI chat). |
 | `web-structure` | Yes — it is the structure. |
 | `trpc-backend-standards` | Yes — places every file by the structure tree. |
 | `frontend-standards` | Yes — places every file by the structure tree. |
