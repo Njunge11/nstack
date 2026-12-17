@@ -20,7 +20,8 @@
     "eslint-plugin-sonarjs": "4.2.3"
   },
   "peerDependencies": {
-    "oxlint": "1.98.0"
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.0.2009"
   },
   "repository": {
     "type": "git",

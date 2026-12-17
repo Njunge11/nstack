@@ -28,6 +28,10 @@ export default defineConfig({
     complexity: ["error", 10],
     // SonarSource's default limit of 15 for how hard a function is to read.
     "sonarjs/cognitive-complexity": ["error", 15],
+    // A promise that no one awaits loses its error: it never reaches onError or the screen.
+    // These need type-aware linting: options.typeAware in the app's root config, and oxlint-tsgolint.
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
   },
   overrides: [
     {

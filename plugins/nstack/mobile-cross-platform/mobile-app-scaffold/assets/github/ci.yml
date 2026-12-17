@@ -35,6 +35,7 @@ jobs:
       - run: bun run test
       - run: bun run unused
       - run: bun run duplicates
+      - run: bun audit --audit-level=high
 
   deploy:
     needs: check

@@ -32,3 +32,6 @@ pre-push:
     duplicates:
       root: app/
       run: bun run duplicates
+    audit:
+      root: app/
+      run: bun audit --audit-level=high
