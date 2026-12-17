@@ -24,6 +24,7 @@ Every skill loads on its own with `/nstack:<skill>`. This table shows which ones
 | Skill | Imposes nstack's structure? |
 | --- | --- |
 | `web-scaffold-repo` | Yes — it creates the repo in it: the workspace, the hooks, the CI check, `CLAUDE.md`, the lint gates, the test harnesses, and it proves the database and pushes main. Its `assets/` are the source of every repo convention. |
+| `mobile-app-scaffold` | Yes — it creates a new Expo app with its API on Cloudflare Workers: the theme and icons of your design system, a hello feature through every layer, the lint gates, the hooks and CI. It asks which phones you have, makes the GitHub repo, the database, the Sentry and Expo projects and the Worker, and installs the app on your phone. |
 | `web-structure` | Yes — it is the structure. |
 | `trpc-backend-standards` | Yes — places every file by the structure tree. |
 | `frontend-standards` | Yes — places every file by the structure tree. |
@@ -107,7 +108,7 @@ Example: your spec is `docs/growth/spec.md`.
 2. **Build.** Copy one checklist's `/goal` command from the tracker and run it. The command starts the right lane — `implement-backend`, `implement-frontend`, or `implement-steps` — and keeps it working until every Done item is proven in the transcript. The lane runs in the `/goal` session itself: it loads its standards, builds test-first, and runs an independent, read-only review in a subagent that reports a per-item verdict. The session fixes every `fail` line, then pushes the branch once and opens the PR. A slice with a Backend and a Frontend section builds both in the same session and opens one PR.
 3. **Merge.** Read the PR and the review verdict, then merge.
 
-In an Expo project the same commands apply, with these differences: no scaffold step, the commands of the tracker name `mobile-backend` and `mobile-ui`, the review is `mobile-review`, and each checklist ends with a push to `main` in the place of a PR. The build of a mobile checklist runs the backend tests only: no flow, no emulator and no build of the app. The developer checks each screen on a phone, with the steps of `## Manual verification`.
+In an Expo project the same commands apply, with these differences: the scaffold is `/nstack:mobile-app-scaffold`, the commands of the tracker name `mobile-backend` and `mobile-ui`, the review is `mobile-review`, and each checklist ends with a push to `main` in the place of a PR. The build of a mobile checklist runs the backend tests only: no flow, no emulator and no build of the app. The developer checks each screen on a phone, with the steps of `## Manual verification`.
 
 You can also invoke any skill directly with `/nstack:<skill>` — for example `/nstack:frontend-standards` loads the frontend rules while you work by hand. Skills also load automatically when your task matches their descriptions.
 
