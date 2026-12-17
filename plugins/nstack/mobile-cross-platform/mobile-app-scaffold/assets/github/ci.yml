@@ -85,4 +85,5 @@ jobs:
       - run: test -n "$EXPO_PUBLIC_API_URL"
       - run: eas update --channel production --environment production --message "$(git log -1 --format=%s)" --non-interactive
       # The source maps of this update's JavaScript (dist/), so a crash report shows the source.
-      - run: bunx @sentry/expo-upload-sourcemaps dist
+      - if: vars.SENTRY_PROJECT != ''
+        run: bunx @sentry/expo-upload-sourcemaps dist

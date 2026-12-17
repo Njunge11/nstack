@@ -20,7 +20,7 @@ Commit each step when its Pass holds, so a stopped run keeps its work. From `app
 | 7 | `app` | `feat(app): the theme and fonts from the design system` |
 | 8 | `app` | `feat(app): the icons and logos from the design system` |
 | 9, 10 | `app` | `feat(hello): the hello feature from the screen to Postgres` |
-| 11 | `app lefthook.yml .github` | `chore(app): lint, format, git hooks and ci` |
+| 11 | `app lefthook.yml renovate.json .github` | `chore(app): lint, format, git hooks and ci` |
 | 14 | `app` | `test(app): the app shows the hello row on iOS and Android` |
 | 17 | `app` | `feat(app): the job that keeps the phones on the newest build` |
 
@@ -73,9 +73,9 @@ On the designs link: `list_files`, then `read_file` with `paths` `project/canvas
 Pass: `design-system/tokens.json`, one file per asset record with the same `sha256`, and one `designs/*.dc.html` per board of `canvas.json`.
 
 ### 5. Set the app config
-In `app.json`: `name` is the app name, `slug` and `scheme` are the app name in kebab-case, `android.package` and `ios.bundleIdentifier` are the app id. Remove the `web` block: the app is for phones. Remove the template's dead scripts too (`reset-project` deleted its own file):
+In `app.json`: `name` is the app name, `slug` and `scheme` are the app name in kebab-case, `android.package` and `ios.bundleIdentifier` are the app id. Remove the `web` block: the app is for phones, and its script too:
 ```bash
-npm pkg delete scripts.web scripts.reset-project
+npm pkg delete scripts.web
 ```
 For EAS Update, add to `expo`:
 ```json
@@ -89,7 +89,7 @@ An update reaches only a build with the same fingerprint of its native code. A b
 bunx expo install expo-dev-client react-native-svg expo-updates @sentry/react-native
 bunx expo install @expo-google-fonts/<family>   # one per family in tokens.json type.families, e.g. bricolage-grotesque
 ```
-`bunx expo install` picks the version that fits SDK 58. Never `bun add` an Expo package.
+`bunx expo install` picks the version that fits SDK 58. Never `bun add` an Expo package. `Blocked 2 postinstalls` is `@sentry/cli`: leave it, its binary comes from its platform package.
 Pass: `bunx expo config --type public` shows `policy: 'fingerprint'` and `'expo-channel-name': 'production'`.
 
 ### 7. Theme and fonts from the design system
@@ -177,7 +177,7 @@ The code quality limits, each from its published source:
 
 `lefthook.yml` is at the repo root and runs in `app/`. A commit scans the staged changes for secrets, lints, formats and type checks the staged files of `app/`, and checks the message; a push runs the tests, `bun run unused`, `bun run duplicates` and `bun audit --audit-level=high`. A commit with no file of `app/` skips all but the secret scan.
 `ci.yml` runs on each push to `main` and to a `renovate/**` branch: the `check` job (the secret scan of every commit, lint, `bun check`, `bun fmt --check`, the tests, knip, jscpd, `bun audit`, `bunx expo install --check`); on `main` only, it then runs the `deploy` job (`db:migrate`, `wrangler deploy`), then the `update` job (`eas update` to the `production` channel, after the API it calls). `deploy` and `update` each have a concurrency group: one at a time, never cancelled; a waiting one gives way to a newer one, which holds its commits.
-Pass: `bun fmt --check` prints `All ... files are formatted`, and `bunx lefthook install` prints `sync hooks: pre-push · pre-commit · commit-msg`.
+Pass: `bun fmt --check` prints `All ... files are formatted`, and `bunx lefthook install` prints `sync hooks:` with `pre-commit`, `commit-msg` and `pre-push`, in any order.
 oxlint is pinned: the config's own rules (`nstack/...`) use oxlint's JS plugins, which are alpha. An existing project gets new rules with `bun add -d --exact @njungching/oxlint-config@latest oxlint@<version> oxlint-tsgolint@<version>`, with the versions of its `peerDependencies`.
 
 ### 12. Check
@@ -192,7 +192,7 @@ Pass: each exits with 0; the tests print `8 passed`, knip prints nothing, jscpd 
 ```bash
 bun run connect database
 ```
-It reads the tokens of `~/.config/nstack/credentials.env`. For each one missing it prints a `YOU:` line with the page that makes it: show the user those lines, wait until they say done, and run it again. The tokens are made once per Mac. It makes a Supabase project named after the app, in the org's region, writes its pooler URL in `.env.local`, and runs the migrations. Never read, print or `source` `.env.local` or the credentials file.
+It reads the tokens of `~/.config/nstack/credentials.env`. For each one missing it prints a `YOU:` line with the page that makes it: show the user those lines, wait until they say done, and run it again. The tokens are made once per Mac. A `YOU:` line also comes when the Supabase org has no free project slot. It makes a Supabase project named after the app, in the org's region, writes its pooler URL in `.env.local`, and runs the migrations. Never read, print or `source` `.env.local` or the credentials file.
 Pass: it prints `Supabase: migrations applied`.
 
 ### 14. Build and prove it shows the row
@@ -211,7 +211,7 @@ appId: <app id>
 ```
 A release build calls `http://localhost:8787`. Start `bun run api` with `run_in_background`, then:
 ```bash
-adb reverse tcp:8787 tcp:8787   # the emulator's localhost is not the Mac's
+. scripts/env.sh && adb reverse tcp:8787 tcp:8787   # the emulator's localhost is not the Mac's
 bun run test:android
 bun run test:ios
 ```
@@ -229,7 +229,7 @@ Commit first: the run pushes.
 ```bash
 bun run connect     # with run_in_background; its last line names the CI result
 ```
-It makes the private GitHub repo, a Sentry project, the Expo project (`eas init`, `eas update:configure`) and the Cloudflare Worker (`wrangler deploy`, then its `DATABASE_URL` secret), and checks that the Worker answers `/hello` from the database. It sets the GitHub secrets (`DATABASE_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`, `SENTRY_AUTH_TOKEN`) and variables (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`) from files only the user can read, commits `app.json`, pushes to `main`, and watches the CI run of that push. Each part skips what is done: after a failure, fix it and run it again.
+It makes the private GitHub repo, a Sentry project, the Expo project (`eas init`, `eas update:configure`) and the Cloudflare Worker (`wrangler deploy`, then its `DATABASE_URL` secret), and checks that the Worker answers `/hello` from the database. It sets the GitHub secrets (`DATABASE_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`, `SENTRY_AUTH_TOKEN`) and variables (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`) from files only the user can read, commits `app.json`, pushes to `main`, and watches the CI run of that push. Each part skips what is done: after a failure, fix it and run it again. A Sentry org that lets only its owners make a project gives a `YOU:` line: the rest goes on with no crash reports, and that line goes in the last message.
 Pass: `Cloudflare: the Worker answers ... {"text":"Hello from the database"}` and `CI: passed`.
 
 ### 17. The job that keeps your phones on the newest build
@@ -240,7 +240,7 @@ printf 'IOS_DEVICES=""\nAPPLE_TEAM_ID=""\nANDROID_DEVICES=""\nEXPO_PUBLIC_API_UR
 git check-ignore -q phone-sync.env && echo ignored
 ```
 Each hour, launchd runs `scripts/phone-sync.sh` from this checkout. It fetches `origin/main` into its own worktree (`~/Library/Caches/phone-sync/<repo>/main`), never yours. A phone gets a new release build, made after `expo prebuild --clean` with `EXPO_PUBLIC_API_URL` of `phone-sync.env`, only when the runtime version of `main` differs from the installed one, or, on an iPhone, when its free signing (7 days) ends within 2 days. A JavaScript change comes by `eas update`, not by this job. A phone off the Wi-Fi, or a busy Mac, waits for the next hour. It takes the Sentry values from `.env.local`. Each decision is one line of `~/Library/Logs/local.phone-sync.<repo>.log`.
-Pass of the last line: it prints `ignored`. The setup of each phone needs the user: it goes in the last message.
+Pass of the last line: it prints `ignored`. Commit, then `git push`: step 16 pushed the rest. The setup of each phone needs the user: it goes in the last message.
 
 ### 18. Last message
 Only this, filled in:

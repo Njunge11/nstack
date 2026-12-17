@@ -2,6 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // The git hooks live at the repo root, one folder up.
   "lefthook": { "config": ["../lefthook.yml"] },
+  // The design system: each icon and theme value is there for a screen, before a screen uses it.
+  "entry": ["src/components/icons/index.ts", "src/theme.ts"],
   // lefthook installs the git hooks from its own install script; no file imports it.
-  "ignoreDependencies": ["lefthook"],
+  // @svgr/cli runs in scripts/icons.sh; the expo-font plugin of app.json reads the font packages.
+  "ignoreDependencies": ["lefthook", "@svgr/cli", "@expo-google-fonts/.+"],
 }
