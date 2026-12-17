@@ -24,7 +24,7 @@ const TOKENS = {
     "https://dash.cloudflare.com/?to=/:account/api-tokens (Create Token, Custom: Edit Cloudflare Workers)",
   EXPO_TOKEN: "https://expo.dev/settings/access-tokens",
   SENTRY_AUTH_TOKEN:
-    "https://sentry.io/settings/account/api/auth-tokens/ (org:read, project:read, project:write, project:releases)",
+    "https://sentry.io/settings/account/api/auth-tokens/ (org:read, org:write, project:read, project:write, project:releases)",
   SUPABASE_ACCESS_TOKEN:
     "https://supabase.com/dashboard/account/tokens (Organizations: read; Organization projects: read and write; Project settings: read; Connection pooling: read)",
 };
@@ -188,7 +188,7 @@ async function supabase(token, name, chosenOrg, chosenRegion) {
   );
 }
 
-// The project, or null when the org lets only its owners and managers make one (403).
+// The project, or null on 403: an org that turns off project creation by members asks for org:write.
 async function sentryProject(token, org, slug) {
   const found = await fetch(`${SENTRY}/projects/${org}/${slug}/`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -220,7 +220,7 @@ async function sentry(token, slug, chosenOrg) {
   const project = await sentryProject(token, org, slug);
   if (!project) {
     console.log(
-      `YOU: the Sentry org ${org} lets only its owners make a project. Turn on "Let Members Create Projects" at https://sentry.io/settings/${org}/, or make your own org at https://sentry.io/organizations/new/ and put SENTRY_ORG=<its slug> in ${CREDENTIALS}. Then run it again.`,
+      `YOU: the Sentry org ${org} turns off project creation by members, so the token needs org:write. Make a token with it at https://sentry.io/settings/account/api/auth-tokens/ and replace SENTRY_AUTH_TOKEN in ${CREDENTIALS}. Then run it again.`,
     );
     return log("Sentry", "skipped: the app sends no crash report until then");
   }
