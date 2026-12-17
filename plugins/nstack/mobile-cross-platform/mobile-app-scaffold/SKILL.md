@@ -1,6 +1,12 @@
 ---
 name: mobile-app-scaffold
 description: Sets up a new cross-platform mobile app with Expo SDK 58, Expo Router and bun, for iOS and Android, built on the project's own design system (tokens.json, Google fonts, SVG logos and icons), with a Hono API on Cloudflare Workers and Drizzle on Postgres in the same folder, a hello feature through every layer from the screen to Postgres, development builds, lint, a route test, and a Maestro test that proves the app shows a row of the database on both. Use when the user asks to scaffold, set up, start, create or bootstrap a mobile app, an Expo app, a React Native app, an iOS app or an Android app, even when they only name the app.
+hooks:
+  PostToolUse:
+    - matcher: "mcp__claude-artifacts__read_asset"
+      hooks:
+        - type: command
+          command: 'node "${CLAUDE_PLUGIN_ROOT}/mobile-cross-platform/mobile-app-scaffold/scripts/save-asset.mjs"'
 ---
 
 # Mobile cross-platform scaffold
@@ -65,8 +71,8 @@ From here on, build and test only with `bun run <script>`, so the user and the a
 
 ### 4. Download the design system and the designs
 With the claude.ai artifact tools, on the design system link:
-- `read_file` with `paths` `project/tokens.json` and `project/design-system.json`: it saves them to disk. Copy `tokens.json` to `design-system/tokens.json` at the repo root.
-- `assetGroups.<Group>.files` in `design-system.json` is an object keyed by file name. For each file, `read_asset` its `blob` id: it returns the SVG as text and saves nothing. Write it as `design-system/assets/<Group>/<name>`, then compare `shasum -a 256` with the `sha256` that `read_asset` returns.
+- `read_file` with `paths` `project/tokens.json` and `project/design-system.json`: it saves them to disk. Copy both to `design-system/` at the repo root, before the next line: the hook reads `design-system.json`.
+- `read_asset` the `blob` id of each file in `assetGroups.<Group>.files`, many calls in one message. This skill's hook (`scripts/save-asset.mjs`) writes each SVG to `design-system/assets/<Group>/<name>`, compares its `sha256` and answers `Saved ...`. When an answer is the SVG itself, the hook did not run: write that file yourself and compare `shasum -a 256` with the `sha256` of the answer.
 
 On the designs link: `list_files`, then `read_file` with `paths` `project/canvas.json` and each `project/*.dc.html`, at most 32 paths in a call. Copy to `designs/` only `canvas.json` and the board files that its `boards` names: the save folder can hold old files.
 
