@@ -9,8 +9,6 @@ const devHost = Constants.expoConfig?.hostUri?.split(":")[0];
 export const apiUrl =
   process.env.EXPO_PUBLIC_API_URL ?? `http://${devHost ?? "localhost"}:8787`;
 
-export const api = hc<AppType>(apiUrl);
-
 // Each error of the API is an RFC 9457 problem: its title is the text the app shows, and
 // `fields` holds the message of each invalid field, by its name.
 export class ProblemError extends Error {
@@ -21,6 +19,15 @@ export class ProblemError extends Error {
     super(title);
   }
 }
+
+// No answer at all (no network, the server down) becomes a ProblemError too, so a screen
+// shows every failure the same way.
+export const api = hc<AppType>(apiUrl, {
+  fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+    fetch(input, init).catch(() => {
+      throw new ProblemError("Can't reach the server. Check your connection.");
+    }),
+});
 
 export async function problemError(res: {
   status: number;
