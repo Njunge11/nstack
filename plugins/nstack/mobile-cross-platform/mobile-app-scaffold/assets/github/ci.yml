@@ -2,7 +2,8 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    # renovate/**: Renovate tests each update on its own branch, and pushes it to main only when check passes.
+    branches: [main, "renovate/**"]
 
 defaults:
   run:
@@ -36,9 +37,12 @@ jobs:
       - run: bun run unused
       - run: bun run duplicates
       - run: bun audit --audit-level=high
+      # Each Expo package must match the SDK: an update that Renovate's list misses fails here.
+      - run: bunx expo install --check
 
   deploy:
     needs: check
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # One deploy at a time, never cut off: a migration must not stop halfway.
     concurrency:

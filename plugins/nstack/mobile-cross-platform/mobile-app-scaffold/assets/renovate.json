@@ -1,0 +1,38 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "description": "Each week, every update that passes CI goes to main with no PR. One that fails CI opens a PR.",
+  "schedule": ["* 0-5 * * 1"],
+  "minimumReleaseAge": "3 days",
+  "automerge": true,
+  "automergeType": "branch",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true,
+    "automergeType": "branch"
+  },
+  "packageRules": [
+    {
+      "description": "Expo's packages move with the SDK: bunx expo install --fix. CI's bunx expo install --check catches any that this list misses.",
+      "matchPackageNames": [
+        "expo",
+        "expo-**",
+        "@expo/**",
+        "@expo-google-fonts/**",
+        "react",
+        "react-dom",
+        "react-native",
+        "react-native-**",
+        "@react-native/**",
+        "@types/react",
+        "typescript"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The lint config pins oxlint and its type-aware backend: they move together.",
+      "groupName": "oxlint",
+      "matchPackageNames": ["oxlint", "oxlint-tsgolint", "@njungching/oxlint-config"]
+    }
+  ]
+}

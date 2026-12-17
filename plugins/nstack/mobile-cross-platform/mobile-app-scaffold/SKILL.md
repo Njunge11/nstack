@@ -161,6 +161,7 @@ npm pkg set scripts.unused=knip scripts.duplicates=jscpd
 cp ${CLAUDE_SKILL_DIR}/assets/lefthook.yml ..
 bunx lefthook install
 mkdir -p ../.github/workflows && cp ${CLAUDE_SKILL_DIR}/assets/github/ci.yml ../.github/workflows/ci.yml
+cp ${CLAUDE_SKILL_DIR}/assets/renovate.json ..
 ```
 `bunfig.toml` keeps `bun fmt` off the generated files: `drizzle/`, the icons and `src/theme.ts`.
 The code quality limits, each from its published source:
@@ -170,10 +171,11 @@ The code quality limits, each from its published source:
 - no secret in a commit: betterleaks, installed by step 1.
 - no promise that no one awaits (`typescript/no-floating-promises`, `no-misused-promises`): its error would reach neither `onError` nor the screen. These rules need types: `options.typeAware` in `oxlint.config.mts` and `oxlint-tsgolint`. oxlint does not check a JSX prop with them: an `async` function given to `onPress` is not caught, but a promise left unawaited inside it is.
 - no unchecked index: `noUncheckedIndexedAccess` in `tsconfig.json` makes `rows[0]` possibly `undefined`.
+- packages kept up to date: Renovate (`renovate.json` at the repo root). Each Monday it tests each update on a `renovate/**` branch, after the release is 3 days old; when the `check` job passes, it pushes the update to `main` with no PR, and the deploy follows. One that fails opens a PR. Expo's packages are left out: they move with the SDK (`bunx expo install --fix`), and `bunx expo install --check` in CI fails on any that do not match it. `oxlint`, `oxlint-tsgolint` and the config move as one group.
 - no high or critical advisory in a dependency: `bun audit --audit-level=high`. A new app has moderate advisories inside Expo's own dependencies, which Expo's version ranges block from a fix.
 
 `lefthook.yml` is at the repo root and runs in `app/`. A commit scans the staged changes for secrets, lints, formats and type checks the staged files of `app/`, and checks the message; a push runs the tests, `bun run unused`, `bun run duplicates` and `bun audit --audit-level=high`. A commit with no file of `app/` skips all but the secret scan.
-`ci.yml` runs on each push to `main`: the `check` job (the secret scan of every commit, lint, `bun check`, `bun fmt --check`, the tests, knip, jscpd, `bun audit`), then the `deploy` job (`db:migrate`, `wrangler deploy`), then the `update` job (`eas update` to the `production` channel, after the API it calls). `deploy` and `update` each have a concurrency group: one at a time, never cancelled; a waiting one gives way to a newer one, which holds its commits.
+`ci.yml` runs on each push to `main` and to a `renovate/**` branch: the `check` job (the secret scan of every commit, lint, `bun check`, `bun fmt --check`, the tests, knip, jscpd, `bun audit`, `bunx expo install --check`); on `main` only, it then runs the `deploy` job (`db:migrate`, `wrangler deploy`), then the `update` job (`eas update` to the `production` channel, after the API it calls). `deploy` and `update` each have a concurrency group: one at a time, never cancelled; a waiting one gives way to a newer one, which holds its commits.
 Pass: `bun fmt --check` prints `All ... files are formatted`, and `bunx lefthook install` prints `sync hooks: pre-push · pre-commit · commit-msg`.
 oxlint is pinned: the config's own rules (`nstack/...`) use oxlint's JS plugins, which are alpha. An existing project gets new rules with `bun add -d --exact @njungching/oxlint-config@latest oxlint@<version> oxlint-tsgolint@<version>`, with the versions of its `peerDependencies`.
 
@@ -246,6 +248,7 @@ Before the first push, you set (never in the chat):
 - Expo, from `app/`: `bunx eas-cli@latest login`, then `bunx eas-cli@latest update:configure`; commit `app.json`. Make a token at expo.dev/settings/access-tokens.
 - GitHub, Settings → Secrets and variables → Actions: the secrets `DATABASE_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`, and the variable `EXPO_PUBLIC_API_URL`, the Worker URL that `wrangler deploy` prints
 - the Worker, after its first deploy, from `app/`: `bunx wrangler secret put DATABASE_URL`
+- Renovate: install the free GitHub app at github.com/apps/renovate on this repo. `renovate.json` is already on `main`, so it skips its onboarding PR.
 Your phones, once, after the first deploy:
 - iPhone: plug it in by cable, tap Trust, turn on Settings → Privacy & Security → Developer Mode. In Xcode → Settings → Apple Accounts, add your Apple ID, then Manage Certificates → + → Apple Development. Unplug it: it stays reachable on the same Wi-Fi. Its UDID: `xcrun devicectl list devices`. Your team id: `security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject` (the `OU=`).
 - Android: Settings → Developer options → Wireless debugging → on, with "always allow on this network". Pair using pairing code, then `adb pair <ip>:<port>` and the code. Its serial: `adb devices -l`.
