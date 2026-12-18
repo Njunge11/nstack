@@ -1,6 +1,6 @@
 ---
 name: mobile-app-builder
-description: Builds an Expo app that the mobile-app-scaffold skill made, slice by slice, from its designs and business rules - screens, components, forms, lists, writes, navigation, animation, AI chat, and the Hono, Drizzle and Postgres code behind them. Use whenever the user asks to start or continue the work on such an app ("start working on the app", "next slice"), or to build, add, change or fix a feature, screen, component, form, list, button, sheet, tab, animation, chat, API route, service, query or table in it.
+description: Builds and changes an Expo app that the mobile-app-scaffold skill made, slice by slice, from its designs and business rules. Use for any work on such an app - "start working on the app", "next slice", or a new or changed screen, feature or API route.
 hooks:
   Stop:
     - hooks:
