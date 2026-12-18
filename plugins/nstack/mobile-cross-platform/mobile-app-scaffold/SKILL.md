@@ -104,8 +104,9 @@ Designs link:
 1. `list_files`.
 2. `read_file` with `paths` `project/canvas.json` and each `project/*.dc.html`, at most 32 paths in a call.
 3. Copy to `designs/` only `canvas.json` and the board files that its `boards` names.
+4. `read_asset` each `/_blob/<id>` of those board files, many calls in one message. The answer names the image file that it saved (`source: <path>`): copy it to `designs/_blob/<id>`. An answer that is text: write it to that path yourself. Compare `shasum -a 256` of each file with the `sha256` of its answer.
 
-Pass: `design-system/tokens.json`, one file per asset record with the same `sha256`, each file of `project/components/` in `design-system/components/`, and one `designs/*.dc.html` per board of `canvas.json`.
+Pass: `design-system/tokens.json`, one file per asset record with the same `sha256`, each file of `project/components/` in `design-system/components/`, one `designs/*.dc.html` per board of `canvas.json`, and one `designs/_blob/<id>` with the same `sha256` per `/_blob/` id of the boards.
 
 ### 5. Set the app config
 
