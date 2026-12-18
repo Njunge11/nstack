@@ -59,3 +59,8 @@ const items = list.data?.pages.flatMap((page) => page.items) ?? []
 - Always `keyExtractor`. No `estimatedItemSize`: FlashList v2 does not use it. No `key` prop inside an item.
 - The row is its own component in `components/`.
 - The four states of `data.md` apply.
+
+## Search
+
+- A short list that the API returns whole: filter it on the phone, as the user types. No request per letter.
+- A long list in pages: the server searches. The query key holds the search text, debounced so that a query starts only when the user stops typing, and `placeholderData: keepPreviousData` keeps the last rows on the screen until the new ones come.

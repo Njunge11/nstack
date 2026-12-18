@@ -62,13 +62,15 @@ Each feature is one folder, `src/features/<feature>/`, in the shape of `src/feat
 |---|---|
 | A component, its styles, a hook | `references/components.md` |
 | A screen with server data, caching, prefetch | `references/data.md` |
-| A list that loads more on scroll | `references/lists.md` |
+| A list that loads more on scroll, a search | `references/lists.md` |
 | A form | `references/forms.md` |
 | A write: create, update, delete, toggle | `references/mutations.md` |
 | A route, tab, sheet, link | `references/navigation.md` |
 | An animation, a gesture | `references/animation.md` |
 | A route handler, service, repo or table | `references/backend.md` |
 | An AI chat | `references/chat.md` |
+| Sign-in, sign out, delete the account, a signed-in route | `references/auth.md` |
+| A push notification, a scheduled job | `references/notifications.md` |
 
 A new feature:
 1. `schema.ts`: the tables. Add them to `src/server/relations.ts`. Then `bun run db:generate --name=<feature>`.
