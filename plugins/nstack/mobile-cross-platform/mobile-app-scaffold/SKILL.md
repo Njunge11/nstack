@@ -98,13 +98,14 @@ Design system link, with the claude.ai artifact tools:
 2. Copy both to `design-system/` at the repo root, before the next line.
 3. `read_asset` the `blob` id of each file in `assetGroups.<Group>.files`, many calls in one message. The hook writes each SVG to `design-system/assets/<Group>/<name>` and answers `Saved ...`.
 4. An answer that is the SVG itself: write the file yourself, and compare `shasum -a 256` with the `sha256` of the answer.
+5. `list_files`, then `read_file` with `paths` of each file under `project/components/`, at most 32 paths in a call. Copy them to `design-system/components/`, in the same folders.
 
 Designs link:
 1. `list_files`.
 2. `read_file` with `paths` `project/canvas.json` and each `project/*.dc.html`, at most 32 paths in a call.
 3. Copy to `designs/` only `canvas.json` and the board files that its `boards` names.
 
-Pass: `design-system/tokens.json`, one file per asset record with the same `sha256`, and one `designs/*.dc.html` per board of `canvas.json`.
+Pass: `design-system/tokens.json`, one file per asset record with the same `sha256`, each file of `project/components/` in `design-system/components/`, and one `designs/*.dc.html` per board of `canvas.json`.
 
 ### 5. Set the app config
 
