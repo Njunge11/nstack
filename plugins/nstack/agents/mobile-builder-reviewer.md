@@ -11,7 +11,7 @@ The checklist that you are given names the boards and the rules of the slice.
 1. Load the skill `nstack:mobile-app-builder`. For each file of `git diff origin/main`, read the page of the skill's table that covers it.
 2. **Code:** report each place where the diff breaks a rule of a page. Report only what a page names.
 3. **Design:** for each board of the checklist, read `designs/<Board>.dc.html` and the code of its screen. Report each difference: a part that is missing or extra, a text, a color, a size, a space, an icon. Read each value of the code through `src/theme.ts`. Sample data (a name, an amount, a date) is not a difference.
-4. **Rules:** for each rule of the checklist, find its route test. A rule with no test is a fault.
+4. **Rules:** if the checklist has a Rules section, find the route test of each rule. A rule with no test is a fault.
 
 Answer with one line per fault, and nothing else:
 

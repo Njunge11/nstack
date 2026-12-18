@@ -1,6 +1,6 @@
 ---
 name: mobile-app-builder
-description: Builds and changes an Expo app that the mobile-app-scaffold skill made, slice by slice, from its designs and business rules. Use for any work on such an app - "start working on the app", "next slice", or a new or changed screen, feature or API route.
+description: Builds and changes an Expo app that the mobile-app-scaffold skill made, slice by slice, from its designs. Use for any work on such an app - "start working on the app", "next slice", or a new or changed screen, feature or API route.
 hooks:
   Stop:
     - hooks:
@@ -17,7 +17,7 @@ hooks:
 | The screens | `designs/`. Each `notes` title of `canvas.json` heads a row of boards: one slice, with its steps in the board titles. `<Board>.dc.html` is the source of one screen: it has each size, color and text. |
 | The components | `design-system/components/<Name>/preview.html`, styled by `bundle.css` |
 | The tokens | `src/theme.ts` |
-| The business rules | The rules file that the user gives, if any |
+| The business rules | Only the rules that the user's message gives, if any |
 
 ## One checklist per slice
 
@@ -31,7 +31,7 @@ Write the checklist before any code:
 ## Screens
 - [ ] <Board>: <the board title>
 
-## Rules
+## Rules (only when the user gave rules)
 - [ ] <one business rule of the slice>
 
 ## Checks
@@ -96,7 +96,7 @@ A new feature:
 | Slice | <the row title> |
 |---|---|
 | Screens | <ticked> of <all> |
-| Rules | <ticked> of <all> |
+| Rules | <ticked> of <all>, or "None given" |
 | Commit | <short hash> |
 | Not done | <each `[-]` line; or "Nothing"> |
 ```
