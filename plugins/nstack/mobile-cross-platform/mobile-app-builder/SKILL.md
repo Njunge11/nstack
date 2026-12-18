@@ -17,7 +17,7 @@ hooks:
 | The screens | `designs/`. Each `notes` title of `canvas.json` heads a row of boards: one slice, with its steps in the board titles. `<Board>.dc.html` is the source of one screen: it has each size, color and text. Its image `/_blob/<id>` is the file `designs/_blob/<id>`. |
 | The components | `design-system/components/<Name>/preview.html`, styled by `bundle.css` |
 | The tokens | `src/theme.ts` |
-| The business rules | Only the rules that the user's message gives, if any |
+| The business rules | Only the rules that the user's message gives, if any: typed, pasted, or in a file that the message names |
 
 No app yet: run the `nstack:mobile-app-scaffold` skill to its last step first. Start no slice before it ends.
 
