@@ -48,6 +48,14 @@ export function DisclosureContent({ children }: { children: ReactNode }) {
 - Each `Pressable` has a `role`. A toggle also has `aria-expanded` or `aria-checked`.
 - A component used by one feature: `src/features/<feature>/components/`. By two: `src/components/`.
 
+## Design system components
+
+`design-system/components/<Name>/preview.html` shows each variant of a component as classes, such as `sb-btn--primary` and `sb-btn--lg`. `bundle.css` gives each class its values.
+
+- One file per component: `src/components/ui/<Name>.tsx`.
+- Each group of variant classes is one prop: `<Button kind="primary" size="lg">`.
+- A screen composes these components. It never styles its own button, card or sheet.
+
 ## Styles
 
 - `StyleSheet.create` below the component. Inline only a value that changes with state.
