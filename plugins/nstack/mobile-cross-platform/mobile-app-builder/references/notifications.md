@@ -60,7 +60,7 @@ function useNotificationObserver() {
 
 ## Send
 
-`POST https://exp.host/--/api/v2/push/send`: a JSON array of at most 100 messages, `{ to, title, body, data: { url } }`. Header `Authorization: Bearer ${env.EXPO_ACCESS_TOKEN}`, with push security on in the Expo dashboard.
+`POST https://exp.host/--/api/v2/push/send`: a JSON array of at most 100 messages, `{ to, title, body, data: { url } }`. Header `Authorization: Bearer ${env.EXPO_ACCESS_TOKEN}`.
 
 - The answer has one ticket per message, in the same order. Save the `id` of each `ok` ticket.
 - A ticket or a receipt with `details.error` `DeviceNotRegistered`: delete that token.
@@ -94,4 +94,16 @@ export default {
 
 ## The user's part
 
-Push needs a development build on a real phone, Android FCM credentials, and an iOS push key. The agent cannot make them. Give the user `https://docs.expo.dev/push-notifications/push-notifications-setup/`.
+Only the user can make the push credentials. Give these steps in the report of the slice, with `<app id>` filled in. Push works on a development or release build, not in Expo Go.
+
+Android:
+1. At https://console.firebase.google.com, create a project, or pick the app's project. Add an Android app with the package name `<app id>`.
+2. Download `google-services.json` and put it in `app/`. The agent adds `"googleServicesFile": "./google-services.json"` to `android` in `app.json`.
+3. In Firebase: Settings → Service accounts → Generate new private key → Generate key. Keep the JSON file out of the repo.
+4. In `app/`, run `bunx eas-cli@latest credentials`, then: Android → production → Google Service Account → Manage your Google Service Account Key for Push Notifications (FCM V1) → Set up a Google Service Account Key for Push Notifications (FCM V1) → Upload a new service account key. Give it the JSON file.
+
+iOS (a paid Apple Developer account):
+1. In `app/`, run `bunx eas-cli@latest credentials`, then: iOS → the build profile → Push Notifications: Manage your Apple Push Notifications Key. Make a new key, or use an existing one. An Apple account has at most 2 push keys.
+
+The push token of the Worker:
+1. At https://expo.dev/settings/access-tokens, turn on enhanced push security, and create a token. Put it in `app/.env.local` as `EXPO_ACCESS_TOKEN=<token>`, then tell the agent. Do not paste it in the chat. The agent puts it on the Worker with `bunx wrangler secret put EXPO_ACCESS_TOKEN`.

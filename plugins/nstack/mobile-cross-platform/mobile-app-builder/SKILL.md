@@ -5,7 +5,7 @@ hooks:
   Stop:
     - hooks:
         - type: prompt
-          prompt: 'Read the conversation. If the assistant is building a slice through a checklist, and its last message does not show that every box of that checklist is ticked or marked "[-]" with a reason, answer {"ok": false, "reason": "The checklist has open boxes. Do each one and tick it, or mark it [-] with its reason. Then answer with the report table."}. In every other case answer {"ok": true}.'
+          prompt: 'This is the input of a Stop hook: $ARGUMENTS. Answer {"ok": true} when one of these is true: the last assistant message is not about a slice that is built through a checklist; it shows that every box of the checklist is ticked or marked "[-]" with a reason; and each "[-]" box that waits on the user comes with the exact steps that the user does; or it says that a background agent works on the open boxes now. In every other case answer {"ok": false, "reason": "The checklist has open boxes, or a box that waits on the user has no steps. Do each open box and tick it, or mark it [-] with its reason. Then answer with the report table, with the exact steps of each box that waits on the user."}.'
 ---
 
 # Mobile app builder
@@ -14,10 +14,12 @@ hooks:
 
 | Input | Where |
 |---|---|
-| The screens | `designs/`. Each `notes` title of `canvas.json` heads a row of boards: one slice, with its steps in the board titles. `<Board>.dc.html` is the source of one screen: it has each size, color and text. |
+| The screens | `designs/`. Each `notes` title of `canvas.json` heads a row of boards: one slice, with its steps in the board titles. `<Board>.dc.html` is the source of one screen: it has each size, color and text. Its image `/_blob/<id>` is the file `designs/_blob/<id>`. |
 | The components | `design-system/components/<Name>/preview.html`, styled by `bundle.css` |
 | The tokens | `src/theme.ts` |
 | The business rules | Only the rules that the user's message gives, if any |
+
+No app yet: run the `nstack:mobile-app-scaffold` skill to its last step first. Start no slice before it ends.
 
 ## One checklist per slice
 
@@ -31,7 +33,7 @@ Write the checklist before any code:
 ## Screens
 - [ ] <Board>: <the board title>
 
-## Rules (only when the user gave rules)
+## Rules
 - [ ] <one business rule of the slice>
 
 ## Checks
@@ -39,7 +41,10 @@ Write the checklist before any code:
 - [ ] The review has no fault left
 ```
 
+- No rules from the user: no Rules section.
+- A slice that adds a native package: one more check for each phone platform of the app, `- [ ] bun run build:<platform> passes`. The platforms are in the scaffold's commit `test(app): the app shows the hello row on <platforms>`. Lint and tests do not build native code.
 - A board that shows a state of a screen (loading, empty, error) goes in the checklist of that screen's feature, also when it is on another row.
+- A part of a board that opens or needs the screens of another row belongs to that row's slice. Leave it out, with no button that does nothing, and add a line under Screens: `- Later: <part> of <Board> (<row title>)`.
 - After that, change a checklist only to mark a box.
 - You cannot stop while a box is open: the skill's Stop hook sends you back.
 
@@ -49,10 +54,12 @@ Tick a box only after its proof:
 |---|---|
 | A screen | The reviewer reported no difference from its board, or you corrected each one |
 | A rule | Its route test passes |
-| The checks command | It exits with 0 |
+| The checks command, a native build | It exits with 0 |
 | The review | You corrected each fault of the reviewer |
 
-A box that you cannot tick: mark it `[-]`, with the reason after it.
+Mark a box `[-]` only when it waits on the user (an account, a key, a decision) or on another slice, and name which. Hard, long or slow is no reason: build it.
+
+A box that waits on the user: write its exact steps in the report, with the app's values filled in, from "The user's part" of its page. The user sees only your messages, never your thinking.
 
 ## Build
 
@@ -100,3 +107,5 @@ A new feature:
 | Commit | <short hash> |
 | Not done | <each `[-]` line; or "Nothing"> |
 ```
+
+Under the table, the exact steps of each box that waits on the user.

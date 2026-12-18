@@ -7,7 +7,7 @@ bun add better-auth @better-auth/expo @better-auth/drizzle-adapter react-native-
 bunx expo install expo-secure-store expo-network expo-linking expo-web-browser
 ```
 
-- `app.json` `plugins`: `["react-native-nitro-google-signin", { "iosUrlScheme": "com.googleusercontent.apps.<iOS client ID>" }]`.
+- `app.json` `plugins`: `["react-native-nitro-google-signin", { "iosUrlScheme": "com.googleusercontent.apps.<iOS client ID>" }]`, always. During prebuild the plugin adds the modular headers that `AppCheckCore` needs to the Podfile: without the plugin, `pod install` fails. It refuses to run without `iosUrlScheme`, so the iOS client ID comes before the first native build (The user's part).
 - Not the browser sign-in of `signIn.social` with a `callbackURL`: Google refuses a redirect to a raw IP address, so it fails against the Worker of `bun run dev` on a phone.
 - `react-native-nitro-google-signin`, not `@react-native-google-signin/google-signin`: on Android it uses Credential Manager, and the old Google Sign-In SDK is deprecated (Expo, "Using Google authentication").
 
@@ -71,7 +71,8 @@ export const withUser = createMiddleware<UserEnv>(async (c, next) => {
 - `<scheme>` is `scheme` of `app.json`.
 - `clientId` is the Web client ID: the ID token's audience is the Web client.
 - `cf-connecting-ip`: a Worker's request has no `X-Forwarded-For`, so without it the rate limit puts all users in one bucket (Better Auth, "Cloudflare Guide").
-- Add the four values to `Env["Bindings"]` in `src/server/db.ts`, to `.env.local`, and to the Worker with `bunx wrangler secret put <NAME>`.
+- The four values: in `Env["Bindings"]` in `src/server/db.ts`, in `.env.local`, and on the Worker. Pipe each one from `.env.local`, so that it never shows: `grep '^<NAME>=' .env.local | cut -d= -f2- | bunx wrangler secret put <NAME>`. `BETTER_AUTH_SECRET` is `openssl rand -base64 32`. `BETTER_AUTH_URL` is the Worker's URL, and `http://localhost:8787` in `.env.local`.
+- `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`: in `.env.local`, as GitHub variables (piped the same way into `gh variable set <NAME>`), and in the `env` of the update job in `.github/workflows/ci.yml`, next to `EXPO_PUBLIC_API_URL`.
 
 `src/server/index.ts`: the auth route before `withUser`, each signed-in route after it.
 
@@ -126,4 +127,18 @@ export async function signInWithGoogle() {
 
 ## The user's part
 
-Google Cloud gives three OAuth clients in one project: Web (its ID and secret go to the Worker), iOS, and Android (package name and SHA-1). The agent cannot make them. Give the user the link, `https://react-native-nitro-google-sign-in.github.io/docs/setup/google-cloud`, and the values that each needs.
+Only the user can make the Google OAuth clients. Give these steps in the report of the slice, with `<app name>` and `<app id>` (`ios.bundleIdentifier` of `app.json`) filled in:
+
+1. Open https://console.cloud.google.com/auth/clients. Pick the app's project, or create one. If Google asks you to register the app first (Get started): app name `<app name>`, your email as the support email and the contact email, audience External.
+2. Create client → Application type "Web application", name `<app name> web`. Add no origin and no redirect URI. Copy the Client ID and the Client secret: Google shows the secret only now.
+3. Create client → "iOS", Bundle ID `<app id>`. Copy the Client ID.
+4. Only for an app with Android: in `app/`, run `bunx expo prebuild --platform android` if `android/` is missing, then `keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android -keypass android`. Create client → "Android", Package name `<app id>`, SHA-1 the `SHA1` line. The app's release build is signed with this key. A store release needs the SHA-1 of its own key too.
+5. While the app is in Testing, only test users can sign in: at https://console.cloud.google.com/auth/audience, add each Google account under Test users (at most 100).
+6. Put the values in `app/.env.local`, then tell the agent. Do not paste the secret in the chat.
+
+```
+GOOGLE_WEB_CLIENT_ID=<Web client ID>
+GOOGLE_CLIENT_SECRET=<Web client secret>
+EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<Web client ID>
+EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<iOS client ID>
+```
