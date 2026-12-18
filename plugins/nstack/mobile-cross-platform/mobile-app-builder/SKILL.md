@@ -21,7 +21,7 @@ hooks:
 
 ## One checklist per slice
 
-`checklists/<slice>.md`, at the repo root. A row with no checklist is not started: take the first one, unless the user names a slice. Build slices that do not depend on each other at the same time.
+A slice is one feature, so its checklist is `src/features/<feature>/checklist.md`. A row with no checklist is not started: take the first one, unless the user names a slice. Build slices that do not depend on each other at the same time.
 
 Write the checklist before any code:
 
@@ -39,7 +39,7 @@ Write the checklist before any code:
 - [ ] The review has no fault left
 ```
 
-- A board that shows a state of a screen (loading, empty, error) goes in the checklist of that screen's slice, also when it is on another row.
+- A board that shows a state of a screen (loading, empty, error) goes in the checklist of that screen's feature, also when it is on another row.
 - After that, change a checklist only to mark a box.
 - You cannot stop while a box is open: the skill's Stop hook sends you back.
 
