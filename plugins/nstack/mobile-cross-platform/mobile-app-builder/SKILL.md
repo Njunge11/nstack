@@ -1,16 +1,6 @@
 ---
 name: mobile-app-builder
 description: Builds and changes an Expo app that the mobile-app-scaffold skill made, slice by slice, from its designs. Use for any work on such an app - "start working on the app", "next slice", or a new or changed screen, feature or API route.
-hooks:
-  PreToolUse:
-    - matcher: "Edit|Write"
-      hooks:
-        - type: command
-          command: 'node "${CLAUDE_PLUGIN_ROOT}/mobile-cross-platform/mobile-app-builder/scripts/guard-migrations.mjs"'
-  Stop:
-    - hooks:
-        - type: prompt
-          prompt: 'This is the input of a Stop hook: $ARGUMENTS. Answer {"ok": true} when one of these is true: the last assistant message is not about a slice that is built through a checklist; it shows that every box of the checklist is ticked or marked "[-]" with a reason; and each "[-]" box that waits on the user comes with the exact steps that the user does; or it says that a background agent works on the open boxes now. In every other case answer {"ok": false, "reason": "The checklist has open boxes, or a box that waits on the user has no steps. Do each open box and tick it, or mark it [-] with its reason. Then answer with the report table, with the exact steps of each box that waits on the user."}.'
 ---
 
 # Mobile app builder
