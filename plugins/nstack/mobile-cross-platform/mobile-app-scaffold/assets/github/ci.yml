@@ -34,6 +34,10 @@ jobs:
       - run: bun check
       - run: bun fmt --check
       - run: bun run test
+      # drizzle-kit does not detect a migration that someone wrote or edited by hand.
+      - run: bun run db:check
+        env:
+          MIGRATIONS_BASE: ${{ github.event.before }}
       - run: bun run unused
       - run: bun run duplicates
       - run: bun audit --audit-level=high

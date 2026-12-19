@@ -2,6 +2,11 @@
 name: mobile-app-builder
 description: Builds and changes an Expo app that the mobile-app-scaffold skill made, slice by slice, from its designs. Use for any work on such an app - "start working on the app", "next slice", or a new or changed screen, feature or API route.
 hooks:
+  PreToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'node "${CLAUDE_PLUGIN_ROOT}/mobile-cross-platform/mobile-app-builder/scripts/guard-migrations.mjs"'
   Stop:
     - hooks:
         - type: prompt
@@ -80,7 +85,7 @@ Each feature is one folder, `src/features/<feature>/`, in the shape of `src/feat
 | A push notification, a scheduled job | `references/notifications.md` |
 
 A new feature:
-1. `schema.ts`: the tables. Add them to `src/server/relations.ts`. Then `bun run db:generate --name=<feature>`.
+1. `schema.ts`: the tables. Add them to `src/server/relations.ts`. Then `bun run db:generate --name=<feature>`. Only `drizzle-kit` writes the files in `drizzle/`: never write, edit or delete one. A data change: `bun run db:generate --custom --name=<name>`, then write its `migration.sql` one time. A migration that is on `main` never changes: correct it with a new one. `[rewrite-migrations]` in a commit message is the user's, never yours.
 2. `input.ts`: one Zod schema per input, tied to its table with `satisfies`.
 3. `repo.ts`, `service.ts`, `routes.ts`, as in `hello`.
 4. Chain the routes in `src/server/index.ts`: `.route("/<feature>", <feature>)`. The app's API types come from this chain.

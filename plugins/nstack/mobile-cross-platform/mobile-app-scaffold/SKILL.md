@@ -78,7 +78,7 @@ Pass: `src/app/` holds only `index.tsx` and `_layout.tsx`, and `../CLAUDE.md` is
 ### 3. Commands
 
 ```bash
-mkdir -p scripts && cp ${CLAUDE_SKILL_DIR}/scripts/env.sh ${CLAUDE_SKILL_DIR}/scripts/icons.sh ${CLAUDE_SKILL_DIR}/scripts/connect.mjs scripts/
+mkdir -p scripts && cp ${CLAUDE_SKILL_DIR}/scripts/env.sh ${CLAUDE_SKILL_DIR}/scripts/icons.sh ${CLAUDE_SKILL_DIR}/scripts/connect.mjs ${CLAUDE_SKILL_DIR}/scripts/check-migrations.sh scripts/
 npm pkg set scripts.ios=". ./scripts/env.sh && expo run:ios" \
   scripts.android=". ./scripts/env.sh && expo run:android" \
   scripts.build:ios=". ./scripts/env.sh && expo run:ios --configuration Release --no-bundler --device generic --output dist/ios && xcrun simctl install booted dist/ios/*.app" \
@@ -169,7 +169,8 @@ npm pkg set scripts.api="wrangler dev --ip 0.0.0.0" \
   scripts.dev="concurrently -k -n api,app \"bun run api\" \"bun run start\"" \
   scripts.test="vitest run" \
   scripts.db:generate="drizzle-kit generate" \
-  scripts.db:migrate="drizzle-kit migrate"
+  scripts.db:migrate="drizzle-kit migrate" \
+  scripts.db:check="bash scripts/check-migrations.sh"
 printf 'DATABASE_URL=\nEXPO_PUBLIC_SENTRY_DSN=\nSENTRY_ORG=\nSENTRY_PROJECT=\nSENTRY_AUTH_TOKEN=\n' > .env.local
 git check-ignore -q .env.local && echo ignored
 ```
@@ -217,7 +218,7 @@ Pass: `bun fmt --check` prints `All ... files are formatted`, and `bunx lefthook
 ### 12. Check
 
 ```bash
-bun run lint && bun check && bun fmt --check && bun run test && bun run unused && bun run duplicates && bun audit --audit-level=high
+bun run lint && bun check && bun fmt --check && bun run test && bun run db:check && bun run unused && bun run duplicates && bun audit --audit-level=high
 betterleaks git --redact ..
 ```
 

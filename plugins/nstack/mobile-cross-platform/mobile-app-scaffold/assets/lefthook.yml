@@ -26,6 +26,9 @@ pre-push:
     test:
       root: app/
       run: bun run test
+    migrations:
+      root: app/
+      run: bun run db:check
     unused:
       root: app/
       run: bun run unused
