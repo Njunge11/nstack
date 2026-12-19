@@ -113,14 +113,30 @@ export const api = hc<AppType>(apiUrl, {
 ```ts
 // src/features/auth/data.ts
 export async function signInWithGoogle() {
-  const response = await GoogleOneTapSignIn.signIn()
+  // signIn() only restores an earlier sign-in: with no saved account, it opens nothing.
+  let response = await GoogleOneTapSignIn.signIn()
+  if (isNoSavedCredentialFoundResponse(response)) response = await GoogleOneTapSignIn.createAccount()
+  if (isNoSavedCredentialFoundResponse(response)) response = await GoogleOneTapSignIn.presentExplicitSignIn()
   if (!isSuccessResponse(response) || !response.data.idToken) return // cancelled: stay on the screen
   const { error } = await authClient.signIn.social({ provider: "google", idToken: { token: response.data.idToken } })
   if (error) throw new ProblemError(error.message ?? "Sign-in failed")
 }
 ```
 
-- `authClient.useSession()` gives the session. On the phone it comes from SecureStore first, so the app opens with no spinner.
+- `authClient.useSession()` gives the session. The native splash stays until it is known (Expo Router, "Authentication"):
+
+```tsx
+// src/features/auth/SplashScreenController.tsx, rendered next to the root Stack
+void SplashScreen.preventAutoHideAsync() // SplashScreen of expo-router
+
+export function SplashScreenController() {
+  const session = useSession()
+  if (!session.isPending || session.isRefetching) SplashScreen.hide()
+  return null
+}
+```
+
+- The root layout always renders its `Stack`, never `null` while the session loads: each return to the app reloads the session, with `isPending` true while signed out, and a `null` blanks the screen.
 - The signed-in screens are in `<Stack.Protected guard={!!session}>` (`references/navigation.md`).
 - Sign out: `authClient.signOut()`, `GoogleOneTapSignIn.signOut()`, then `queryClient.clear()`: the next user never sees the last user's data.
 - Delete the account: `authClient.deleteUser()`. A Google user has no password, so Better Auth deletes only when the session is less than 1 day old (`freshAge`). An older session gets `SESSION_EXPIRED`: sign the user in again, then call it again.
