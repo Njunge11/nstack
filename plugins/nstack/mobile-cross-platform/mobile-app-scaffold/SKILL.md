@@ -81,7 +81,7 @@ Pass: `src/app/` holds only `index.tsx` and `_layout.tsx`, and `../CLAUDE.md` is
 mkdir -p scripts && cp ${CLAUDE_SKILL_DIR}/scripts/env.sh ${CLAUDE_SKILL_DIR}/scripts/icons.sh ${CLAUDE_SKILL_DIR}/scripts/connect.mjs scripts/
 npm pkg set scripts.ios=". ./scripts/env.sh && expo run:ios" \
   scripts.android=". ./scripts/env.sh && expo run:android" \
-  scripts.build:ios=". ./scripts/env.sh && expo run:ios --configuration Release --no-bundler" \
+  scripts.build:ios=". ./scripts/env.sh && expo run:ios --configuration Release --no-bundler --device generic --output dist/ios && xcrun simctl install booted dist/ios/*.app" \
   scripts.build:android=". ./scripts/env.sh && expo run:android --variant release --no-bundler" \
   scripts.test:ios=". ./scripts/env.sh && maestro test --platform ios .maestro/" \
   scripts.test:android=". ./scripts/env.sh && maestro test --platform android .maestro/" \
