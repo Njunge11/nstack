@@ -130,8 +130,8 @@ export async function signInWithGoogle() {
 Only the user can make the Google OAuth clients. Give these steps in the report of the slice, with `<app name>` and `<app id>` (`ios.bundleIdentifier` of `app.json`) filled in:
 
 1. Open https://console.cloud.google.com/auth/clients. Pick the app's project, or create one. If Google asks you to register the app first (Get started): app name `<app name>`, your email as the support email and the contact email, audience External.
-2. Create client → Application type "Web application", name `<app name> web`. Add no origin and no redirect URI. Copy the Client ID and the Client secret: Google shows the secret only now.
-3. Create client → "iOS", Bundle ID `<app id>`. Copy the Client ID.
+2. Create client → Application type "Web application", name `<app name> web`. Add no origin and no redirect URI. Copy the Client ID and the Client secret: Google shows the secret only now. Only this client has a secret.
+3. Create client → "iOS", Bundle ID `<app id>`. Copy the Client ID. An iOS client has no secret.
 4. Only for an app with Android: in `app/`, run `bunx expo prebuild --platform android` if `android/` is missing, then `keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android -keypass android`. Create client → "Android", Package name `<app id>`, SHA-1 the `SHA1` line. The app's release build is signed with this key. A store release needs the SHA-1 of its own key too.
 5. While the app is in Testing, only test users can sign in: at https://console.cloud.google.com/auth/audience, add each Google account under Test users (at most 100).
 6. Put the values in `app/.env.local`, then tell the agent. Do not paste the secret in the chat.

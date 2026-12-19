@@ -56,7 +56,11 @@ Tick a box only after its proof:
 
 Mark a box `[-]` only when it waits on the user (an account, a key, a decision) or on another slice, and name which. Hard, long or slow is no reason: build it.
 
-A box that waits on the user: write its exact steps in the report, with the app's values filled in, from "The user's part" of its page. The user sees only your messages, never your thinking.
+A box that waits on the user:
+- Write its code in full, as its page says, as if the value is there. No branch on a missing value.
+- Never do the user's part yourself: no browser, no computer use, no CLI of their account. Never ask for it during the slice.
+- A check that cannot pass without the value is `[-]` too. A fault of the reviewer that only the value corrects goes under that box, not under the review box: the review box is never `[-]`.
+- Write its exact steps in the report, with the app's values filled in: from "The user's part" of its page, or from the official docs of the service when no page has them. The user sees only your messages, never your thinking.
 
 ## Build
 
@@ -105,4 +109,6 @@ A new feature:
 | Not done | <each `[-]` line; or "Nothing"> |
 ```
 
-Under the table, the exact steps of each box that waits on the user.
+Under the table, when a box waits on the user: the heading `Your part`, the exact steps of each such box as one numbered list, and the last line `Tell me "done" when you have done these steps.` Then stop: this one message is all the user needs.
+
+When the user says done: do each thing that waited on it, tick each `[-]` box after its proof, push, and answer with the table again.
