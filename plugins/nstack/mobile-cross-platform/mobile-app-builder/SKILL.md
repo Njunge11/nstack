@@ -38,6 +38,8 @@ Write the checklist before any code:
 
 - No rules from the user: no Rules section.
 - A slice that adds a native package: one more check for each phone platform of the app, `- [ ] bun run build:<platform> passes`. The platforms are in the scaffold's commit `test(app): the app shows the hello row on <platforms>`. Lint and tests do not build native code.
+- The slice that changes the first screen of the app deletes `.maestro/hello.yaml`: the hello screen was the scaffold's proof, and no button leads to it. Keep `src/features/hello/`: it is the shape of a feature.
+- A Maestro flow reaches a screen through taps, as a user does. Never `openLink`, and never `xcrun simctl openurl`: iOS asks before it opens a link of the app, and Maestro cannot see that dialog.
 - A board that shows a state of a screen (loading, empty, error) goes in the checklist of that screen's feature, also when it is on another row.
 - A part of a board that opens or needs the screens of another row belongs to that row's slice. Leave it out, with no button that does nothing, and add a line under Screens: `- Later: <part> of <Board> (<row title>)`.
 - After that, change a checklist only to mark a box.
