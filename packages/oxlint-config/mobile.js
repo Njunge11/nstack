@@ -269,5 +269,14 @@ export default defineConfig({
         ]),
       },
     },
+    {
+      // `bun run icons` writes these files from the SVGs of the design system (svgr): each imports
+      // all of react, and keeps the attributes of its SVG. No one writes them by hand.
+      files: ["src/components/icons/**"],
+      rules: {
+        "no-restricted-imports": "off",
+        "typescript/no-deprecated": "off",
+      },
+    },
   ],
 })

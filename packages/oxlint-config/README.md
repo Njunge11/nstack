@@ -63,6 +63,8 @@ export default defineConfig({ extends: [mobile], options: { typeAware: true } })
 | `nstack/pruned-history` | `streamText` `messages` that are not from `pruneMessages`, or `.slice(-n)` on messages |
 | `nstack/agent-host` | `useAgent` without `host` |
 
+The icon files that `bun run icons` generates (`src/components/icons/**`) are exempt from `no-restricted-imports` and `typescript/no-deprecated`.
+
 The `nstack/` rules are a JS plugin (`plugin.js`), an alpha feature of oxlint, so `peerDependencies` pins one oxlint version and `bun run test` proves the rule on it. `mobile.test.js` runs the real oxlint on the real `mobile` config: for each rule, one sample it must flag and one it must let pass.
 
 A rule changes here first. Each project then runs `bun add -d --exact @njungching/oxlint-config@latest oxlint@<the version in its peerDependencies>`.

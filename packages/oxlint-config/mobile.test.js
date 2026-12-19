@@ -290,6 +290,23 @@ export function label(state: State) {
     flagged: [at(screen, `import { db } from "@/server/db"\nexport const a = db`)],
     clean: [at(screen, `import type { Db } from "@/server/db"\nexport const a: Db | undefined = undefined`)],
   },
+  {
+    // The icon files are generated (svgr): the import ban and the deprecation rule skip them.
+    rule: "eslint(no-restricted-imports)",
+    name: "all of react, outside the generated icons",
+    flagged: [at(component, `import * as React from "react"\nexport const a = React`)],
+    clean: [at("src/components/icons/Icons/{f}.tsx", `import * as React from "react"\nexport const a = React`)],
+  },
+  {
+    rule: "typescript(no-deprecated)",
+    name: "outside the generated icons",
+    flagged: [at(component, `/** @deprecated Use y. */
+function x() { return 1 }
+export const a = x()`)],
+    clean: [at("src/components/icons/Logos/{f}.tsx", `/** @deprecated Use y. */
+function x() { return 1 }
+export const a = x()`)],
+  },
 
   // Group 2: ESLint plugins, through jsPlugins.
   {
