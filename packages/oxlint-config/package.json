@@ -1,6 +1,6 @@
 {
   "name": "@njungching/oxlint-config",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "The nstack oxlint rules: one source for every project.",
   "type": "module",
   "exports": {
@@ -17,6 +17,10 @@
     "README.md"
   ],
   "dependencies": {
+    "@tanstack/eslint-plugin-query": "5.108.9",
+    "eslint-plugin-drizzle": "0.2.3",
+    "eslint-plugin-react-native": "5.0.0",
+    "eslint-plugin-regexp": "3.3.3",
     "eslint-plugin-sonarjs": "4.2.3"
   },
   "peerDependencies": {
@@ -34,6 +38,7 @@
   },
   "devDependencies": {
     "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.0.2009",
     "vitest": "5.1.2"
   }
 }
