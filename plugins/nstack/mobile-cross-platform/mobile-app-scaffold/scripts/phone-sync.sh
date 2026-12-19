@@ -5,7 +5,8 @@
 # or a busy Mac, means: do nothing, try next hour. It builds in its own checkout of origin/main, never in yours.
 #   bash scripts/phone-sync.sh             one run (the log line of each decision goes to stdout)
 #   bash scripts/phone-sync.sh install     the launchd job, each hour; uninstall removes it
-# Config: phone-sync.env next to package.json (not in git): EXPO_PUBLIC_API_URL=<Worker URL>.
+# Config: phone-sync.env next to package.json (not in git): EXPO_PUBLIC_API_URL=<Worker URL>, and each
+# other EXPO_PUBLIC_ value of .env.local (the build checkout has no .env.local).
 # Each paired phone gets the app: every iPhone that Xcode paired, and every Android phone with wireless
 # debugging on that adb paired. IOS_DEVICES="<udid> ..." or ANDROID_DEVICES="<serial> ..." there limits it;
 # APPLE_TEAM_ID there replaces the team of the Mac's "Apple Development" certificate.
@@ -55,8 +56,11 @@ config="${PHONE_SYNC_CONFIG:-$app/phone-sync.env}"
 [ -f "$config" ] || { log "FAILED: no $config"; exit 1; }
 IOS_DEVICES="" ANDROID_DEVICES="" APPLE_TEAM_ID="" EXPO_PUBLIC_API_URL=""
 EXPO_PUBLIC_SENTRY_DSN="" SENTRY_ORG="" SENTRY_PROJECT="" SENTRY_AUTH_TOKEN=""
+# Each value of the config goes to the build: the app reads its EXPO_PUBLIC_ values when it is bundled.
+set -a
 # shellcheck source=/dev/null
 . "$config"
+set +a
 # shellcheck source=/dev/null
 . <(grep -E '^(EXPO_PUBLIC_SENTRY_DSN|SENTRY_ORG|SENTRY_PROJECT|SENTRY_AUTH_TOKEN)=' "$app/.env.local" 2>/dev/null)
 export EXPO_PUBLIC_SENTRY_DSN SENTRY_ORG SENTRY_PROJECT SENTRY_AUTH_TOKEN

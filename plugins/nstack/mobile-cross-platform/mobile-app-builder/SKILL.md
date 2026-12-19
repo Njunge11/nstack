@@ -93,12 +93,15 @@ A new feature:
 - A file that two features use moves to `src/components/`, `src/lib/` or `src/server/`.
 - A feature reads another feature's data only through that feature's service.
 - Never turn a lint rule off: fix the code.
+- A new `EXPO_PUBLIC_` value goes in four places: `.env.local`, a GitHub variable, the `env` of the update job in `.github/workflows/ci.yml`, and `phone-sync.env`. The phone build has no `.env.local`.
 
 ## Review, then push
 
 1. When the checks command passes, start the `nstack:mobile-builder-reviewer` agent one time, with the path of the checklist. An agent that grades its own work grades it too high.
 2. Correct each fault. Run the checks command again.
-3. When no box is open: commit, push to `main`, and answer with only this table:
+3. When no box is open: commit and push to `main`.
+4. From `app/`, with `run_in_background`: `bash scripts/phone-sync.sh`. Wait for it to end. It puts the new build on each phone of the user, and a failed build shows only here. A `FAILED` line: read the log that it names, correct the cause, push, and run it again.
+5. Answer with only this table:
 
 ```
 | Slice | <the row title> |
@@ -106,6 +109,7 @@ A new feature:
 | Screens | <ticked> of <all> |
 | Rules | <ticked> of <all>, or "None given" |
 | Commit | <short hash> |
+| Phone | <the last line of the phone job for each phone> |
 | Not done | <each `[-]` line; or "Nothing"> |
 ```
 
