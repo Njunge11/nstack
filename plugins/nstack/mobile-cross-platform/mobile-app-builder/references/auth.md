@@ -131,7 +131,8 @@ void SplashScreen.preventAutoHideAsync() // SplashScreen of expo-router
 
 export function SplashScreenController() {
   const session = useSession()
-  if (!session.isPending || session.isRefetching) SplashScreen.hide()
+  // Not isRefetching: Better Auth sets it when the first request starts, before the answer.
+  if (!session.isPending) SplashScreen.hide()
   return null
 }
 ```

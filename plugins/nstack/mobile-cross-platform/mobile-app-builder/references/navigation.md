@@ -17,6 +17,7 @@ export { PaymentScreen as default } from "@/features/payment-review/screens/Paym
 | A dynamic route | `href={{ pathname: "/payments/[id]", params: { id } }}`. Typed routes check it. |
 | Read params | `useLocalSearchParams<{ id: string }>()`. Not `useGlobalSearchParams`: it re-renders on each route change. |
 | Signed-in screens only | Wrap them in `<Stack.Protected guard={signedIn}>`. |
+| The first screen depends on data | One `<Stack.Protected>` guard per case in the root layout, and the native splash stays until the data is known. Never open a screen and `<Redirect>` from it: the user sees the wrong screen first. |
 
 ```tsx
 // src/app/_layout.tsx, inside the providers
