@@ -37,21 +37,23 @@ const shadow = Object.fromEntries(
   (tokens.shadow?.tokens ?? []).map((t) => [t.name, typeof t.value === "string" ? t.value : t.value[firstTheme]]),
 )
 
-// A Google font in an @expo-google-fonts package. On Android the font family is the file name.
+// A Google font in an @expo-google-fonts package, used by its family name and weight. A file
+// name as fontFamily works only on Android: iOS names a font by the family inside the file.
 const WEIGHT = { 100: "Thin", 200: "ExtraLight", 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black" }
 const firstFamily = (stack) => stack.split(",")[0].trim().replace(/^["']|["']$/g, "")
-const fontFiles = new Map()
+const fontFiles = new Map() // family -> [{ path, weight, style }]
 const missing = new Set()
 const fontFor = (stack, weight, italic) => {
   const family = firstFamily(stack)
   const pascal = family.replace(/[^A-Za-z0-9]/g, "")
   const pkg = `@expo-google-fonts/${family.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
   const style = `${weight}${WEIGHT[weight]}${italic ? "_Italic" : ""}`
-  const name = `${pascal}_${style}`
-  const file = path.join("node_modules", pkg, style, `${name}.ttf`)
+  const file = path.join("node_modules", pkg, style, `${pascal}_${style}.ttf`)
   if (!fs.existsSync(path.join(appDir, file))) missing.add(pkg)
-  fontFiles.set(name, file)
-  return name
+  const defs = fontFiles.get(family) ?? []
+  if (!defs.some((d) => d.path === file)) defs.push({ path: file, weight, ...(italic && { style: "italic" }) })
+  fontFiles.set(family, defs)
+  return { fontFamily: family, fontWeight: String(weight), ...(italic && { fontStyle: "italic" }) }
 }
 
 const families = tokens.type?.families ?? {}
@@ -63,7 +65,7 @@ for (const group of tokens.type?.groups ?? []) {
     const fontSize = px(s.fontSize)
     const lh = s.lineHeight
     const style = {
-      fontFamily: fontFor(stack, weight, s.fontStyle === "italic"),
+      ...fontFor(stack, weight, s.fontStyle === "italic"),
       fontSize,
       lineHeight: typeof lh === "number" && lh < 10 ? Math.round(lh * fontSize) : px(lh ?? fontSize * 1.3),
     }
@@ -95,9 +97,16 @@ fs.writeFileSync(path.join(appDir, "src/theme.ts"), out)
 const appJsonPath = path.join(appDir, "app.json")
 const app = JSON.parse(fs.readFileSync(appJsonPath, "utf8"))
 const plugins = (app.expo.plugins ?? []).filter((p) => (Array.isArray(p) ? p[0] : p) !== "expo-font")
-plugins.push(["expo-font", { fonts: [...fontFiles.values()] }])
+const defs = [...fontFiles.values()].flat()
+plugins.push([
+  "expo-font",
+  {
+    android: { fonts: [...fontFiles].map(([fontFamily, d]) => ({ fontFamily, fontDefinitions: d })) },
+    ios: { fonts: defs.map((d) => d.path) },
+  },
+])
 app.expo.plugins = plugins
 if (themes.length === 1 && ["light", "dark"].includes(firstTheme)) app.expo.userInterfaceStyle = firstTheme
 fs.writeFileSync(appJsonPath, `${JSON.stringify(app, null, 2)}\n`)
 
-console.log(`Wrote src/theme.ts: ${Object.keys(colors).length} colours, ${Object.keys(type).length} text styles, ${fontFiles.size} font files in app.json.`)
+console.log(`Wrote src/theme.ts: ${Object.keys(colors).length} colours, ${Object.keys(type).length} text styles, ${defs.length} font files in app.json.`)
