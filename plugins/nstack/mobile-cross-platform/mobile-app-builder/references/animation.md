@@ -11,19 +11,22 @@ Animate a change the user causes, so they see what happened: a press, a toggle, 
 | A screen or a sheet | The native stack (`navigation.md`) |
 
 ```tsx
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated"
+import Animated, { css, FadeIn, FadeOut } from "react-native-reanimated"
 
 // Defined outside the component, so it is not built again on each render.
 const enter = FadeIn.duration(150)
 const exit = FadeOut.duration(150)
 
-<Animated.View
-  style={[styles.chip, { backgroundColor: selected ? colors.navy : colors.page, transitionProperty: "backgroundColor", transitionDuration: 150 }]}
-/>
+<Animated.View style={[styles.chip, { backgroundColor: selected ? colors.navy : colors.page }]} />
 
 <Animated.View entering={enter} exiting={exit}>
   <PaymentRow payment={payment} />
 </Animated.View>
+
+// css.create is the StyleSheet.create of Reanimated: StyleSheet.create has no type for the transition props.
+const styles = css.create({
+  chip: { transitionProperty: "backgroundColor", transitionDuration: 150 },
+})
 ```
 
 ## Rules

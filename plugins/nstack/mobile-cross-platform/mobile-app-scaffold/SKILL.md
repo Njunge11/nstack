@@ -176,7 +176,7 @@ git check-ignore -q .env.local && echo ignored
 
 - `app.json`: add `"./plugins/release-localhost"` to `plugins`.
 - `wrangler.jsonc`: set `name` to `<slug>-api`.
-- `HelloScreen.tsx`: if `src/theme.ts` has no `colors.page` or `type.title`, use its page colour and its largest title.
+- `HelloScreen.tsx`: if `src/theme.ts` has no `colors.page`, `type.title`, `space["space-3"]` or `space["space-6"]`, use its page colour, its largest title, and its spacings nearest 12 and 24.
 
 Pass: the last command prints `ignored`, and `src/app/index.tsx` renders `HelloScreen`.
 

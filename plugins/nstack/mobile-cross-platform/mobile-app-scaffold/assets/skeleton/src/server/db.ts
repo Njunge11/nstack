@@ -1,7 +1,7 @@
 import { tracing } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PgAsyncDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import type { RequestIdVariables } from "hono/request-id";
 import { Client } from "pg";
 
@@ -16,7 +16,7 @@ export type Env = {
 };
 
 // A Worker cannot keep a socket between requests: one client per request, closed after the response.
-export const withDb = createMiddleware<Env>(async (c, next) => {
+export const withDb = defineMiddleware<Env>(async (c, next) => {
   const client = new Client({ connectionString: c.env.DATABASE_URL });
   traceQueries(client);
   await tracing.enterSpan("pg.connect", () => client.connect());

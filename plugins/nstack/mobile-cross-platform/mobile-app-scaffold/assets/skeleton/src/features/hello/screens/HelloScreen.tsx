@@ -9,7 +9,7 @@ import {
 } from "react-native";
 
 import { ProblemError } from "@/lib/api";
-import { colors, type } from "@/theme";
+import { colors, space, type } from "@/theme";
 
 import { useAddGreeting, useGreeting } from "../data";
 import { newGreeting } from "../input";
@@ -52,7 +52,7 @@ export function HelloScreen() {
         style={styles.input}
       />
       {fieldError ? <Text>{fieldError}</Text> : null}
-      <Pressable accessibilityRole="button" onPress={submit}>
+      <Pressable role="button" disabled={add.isPending} onPress={submit}>
         <Text>Add greeting</Text>
       </Pressable>
       {add.data ? <Text>{`Added: ${add.data.text}`}</Text> : null}
@@ -65,9 +65,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
-    padding: 24,
+    gap: space["space-3"],
+    padding: space["space-6"],
     backgroundColor: colors.page,
   },
-  input: { alignSelf: "stretch", borderWidth: 1, padding: 12 },
+  input: {
+    alignSelf: "stretch",
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: space["space-3"],
+  },
 });
