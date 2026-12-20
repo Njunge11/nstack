@@ -68,6 +68,8 @@ Tick a box only after its proof:
 | The checks command, a native build | It exits with 0 |
 | The review | You corrected each fault of the reviewer |
 
+Commit each box when you tick it: its files and the ticked checklist.
+
 Mark a box `[-]` only when it waits on the user (an account, a key, a decision) or on another slice, and name which. Hard, long or slow is no reason: build it.
 
 A box that waits on the user:
@@ -113,7 +115,7 @@ A new feature:
 
 1. When the checks command passes, start the `nstack:mobile-builder-reviewer` agent one time, with the path of the checklist. An agent that grades its own work grades it too high.
 2. Correct each fault. Run the checks command again.
-3. When no box is open: commit and push to `main`.
+3. When no box is open: push to `main`.
 4. From `app/`, with `run_in_background`: `bash scripts/phone-sync.sh`. Wait for it to end. It puts the new build on each phone of the user, and a failed build shows only here. A `FAILED` line: read the log that it names, correct the cause, push, and run it again.
 5. Answer with only this table:
 
@@ -122,7 +124,7 @@ A new feature:
 |---|---|
 | Screens | <ticked> of <all> |
 | Rules | <ticked> of <all>, or "None given" |
-| Commit | <short hash> |
+| Commits | <first>..<last> |
 | Phone | <the last line of the phone job for each phone> |
 | Not done | <each `[-]` line; or "Nothing"> |
 ```
