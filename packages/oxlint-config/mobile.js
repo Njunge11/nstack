@@ -22,6 +22,11 @@ const BANNED = [
     importNames: ["useMemo", "useCallback", "memo"],
     message: "The React Compiler memoizes: compute the value in render.",
   },
+  {
+    name: "react",
+    importNames: ["useEffect", "useLayoutEffect", "useInsertionEffect"],
+    message: "No Effects: do the work in the event handler, in render, or with a key (react.dev, \"You Might Not Need an Effect\").",
+  },
   { name: "expo-router/js-stack", message: "Use Stack from expo-router: the native stack keeps the native transitions." },
   {
     name: "expo-router",
