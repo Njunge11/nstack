@@ -16,6 +16,20 @@ description: Builds and changes an Expo app that the mobile-app-scaffold skill m
 
 No app yet: run the `nstack:mobile-app-scaffold` skill to its last step first. Start no slice before it ends.
 
+## The designs first
+
+The design system and the designs are two claude.ai artifacts. `design-system/` and `designs/` are their copies, and `design-sources.json` at the repo root has their links: `{"designSystem": "<link>", "designs": "<link>"}`. No such file: ask the user for the two links one time, and write it.
+
+Before each slice, and before each change to a screen, prove that each copy is the same as its source:
+
+1. `list_files` of each link.
+2. Compare each `sha256` with `shasum -a 256` of its copy:
+    - Design system: `project/tokens.json`, `project/design-system.json` and each file under `project/components/`, at the same path under `design-system/`.
+    - Designs: `project/canvas.json`, and each `project/<Board>.dc.html` that `boards` of `canvas.json` names, at the same path under `designs/`.
+3. All the same, and the copy has no other `.dc.html` or component file: go on.
+4. Else, for each copy that differs: delete its folder, and download it again as step 4 of the `nstack:mobile-app-scaffold` skill says. `tokens.json` changed: run step 7 of that skill too. Commit `docs: the designs from their source`, with only these paths.
+5. A changed board that a ticked box of a checklist names: correct its screen to the new board before the next slice, in one commit, and start the reviewer on that board.
+
 ## One checklist per slice
 
 A slice is one feature, so its checklist is `src/features/<feature>/checklist.md`. A row with no checklist is not started: take the first one, unless the user names a slice. Build slices that do not depend on each other at the same time.

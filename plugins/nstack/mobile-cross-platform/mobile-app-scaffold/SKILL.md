@@ -36,7 +36,7 @@ Commit each step when its Pass holds. From `app/`: `git -C .. add <paths> && git
 |---|---|---|
 | 2 | `app CLAUDE.md` | `feat(app): create the Expo app from the SDK 58 template` |
 | 3 | `app` | `feat(app): the build and test commands` |
-| 4 | `design-system designs` | `docs: the design system and the screen designs` |
+| 4 | `design-sources.json design-system designs` | `docs: the design system and the screen designs` |
 | 5, 6 | `app` | `feat(app): the app config and its packages` |
 | 7 | `app` | `feat(app): the theme and fonts from the design system` |
 | 8 | `app` | `feat(app): the icons and logos from the design system` |
@@ -106,7 +106,9 @@ Designs link:
 3. Copy to `designs/` only `canvas.json` and the board files that its `boards` names.
 4. `read_asset` each `/_blob/<id>` of those board files, many calls in one message. The answer names the image file that it saved (`source: <path>`): copy it to `designs/_blob/<id>`. An answer that is text: write it to that path yourself. Compare `shasum -a 256` of each file with the `sha256` of its answer.
 
-Pass: `design-system/tokens.json`, one file per asset record with the same `sha256`, each file of `project/components/` in `design-system/components/`, one `designs/*.dc.html` per board of `canvas.json`, and one `designs/_blob/<id>` with the same `sha256` per `/_blob/` id of the boards.
+Write `design-sources.json` at the repo root, with the two links: `{"designSystem": "<link>", "designs": "<link>"}`. The `mobile-app-builder` skill reads it to keep the copies the same as their sources.
+
+Pass: `design-sources.json`, `design-system/tokens.json`, one file per asset record with the same `sha256`, each file of `project/components/` in `design-system/components/`, one `designs/*.dc.html` per board of `canvas.json`, and one `designs/_blob/<id>` with the same `sha256` per `/_blob/` id of the boards.
 
 ### 5. Set the app config
 
