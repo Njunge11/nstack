@@ -65,9 +65,9 @@ export function DisclosureContent({ children }: { children: ReactNode }) {
 
 ## Hooks
 
-The React Compiler is on (`experiments.reactCompiler` in `app.json`). Do not write `useMemo`, `useCallback` or `memo`: the compiler memoizes. Use one only for a value that an Effect depends on.
+The React Compiler is on (`experiments.reactCompiler` in `app.json`). Do not write `useMemo`, `useCallback` or `memo`: the compiler memoizes.
 
-An Effect only syncs with something outside React: a subscription, a native module. In its place (react.dev, "You Might Not Need an Effect"):
+Never write an Effect: the lint bans `useEffect`, `useLayoutEffect` and `useInsertionEffect`. In its place (react.dev, "You Might Not Need an Effect"):
 
 | To | Do |
 |---|---|

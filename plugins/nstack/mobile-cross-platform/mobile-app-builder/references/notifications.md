@@ -39,23 +39,24 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true }),
 })
 
-function useNotificationObserver() {
-  useEffect(() => {
-    function open(notification: Notifications.Notification) {
-      const url = notification.request.content.data?.url
-      if (typeof url !== "string") return
-      router.push(url)
-      Notifications.clearLastNotificationResponse()
-    }
-    const last = Notifications.getLastNotificationResponse()
-    if (last?.notification) open(last.notification)
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => open(response.notification))
-    return () => subscription.remove()
-  }, [])
+// A tap while the app runs. The listener lives at module scope: no Effect.
+function open(notification: Notifications.Notification) {
+  const url = notification.request.content.data?.url
+  if (typeof url !== "string") return
+  Notifications.clearLastNotificationResponse()
+  router.push(url)
+}
+Notifications.addNotificationResponseReceivedListener((response) => open(response.notification))
+
+// A tap that opened a closed app fires no listener: the root layout redirects to its url
+// when the stack first draws.
+function tappedUrl() {
+  const url = Notifications.getLastNotificationResponse()?.notification.request.content.data?.url
+  return typeof url === "string" ? url : undefined
 }
 ```
 
-- `getLastNotificationResponse`: a tap that opened a closed app fires no listener.
+- In the root layout: `const [tapped] = useState(tappedUrl)`, then `{tapped ? <Redirect href={tapped} /> : null}` inside the guard that the url needs, and `Notifications.clearLastNotificationResponse()` in the handler that leaves that screen.
 - The root layout never returns `null`, or the tap goes unhandled.
 
 ## Send
