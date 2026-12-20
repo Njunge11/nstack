@@ -6,6 +6,7 @@ Animate a change the user causes, so they see what happened: a press, a toggle, 
 |---|---|
 | A style that changes with state | A CSS transition on an `Animated.View` |
 | A loop: a spinner, a pulse | A CSS animation |
+| A part of an SVG | A CSS animation in its `animatedProps`, on a prop that Reanimated's "Animating SVG" lists (`cx`, `r`, `d`, `strokeDashoffset`, `opacity`): https://docs.swmansion.com/react-native-reanimated/docs/guides/animating-svg/ |
 | A row comes or goes | `entering` / `exiting` on the row |
 | It follows a finger or the scroll | A shared value, `useAnimatedStyle`, and a Gesture Handler 3 hook |
 | A screen or a sheet | The native stack (`navigation.md`) |
@@ -31,7 +32,7 @@ const styles = css.create({
 
 ## Rules
 
-- Animate `transform`, `opacity` and colors. Never `width`, `height`, `top`, `left`, `margin` or `padding`: these run layout on every frame (Reanimated, "Performance").
+- Animate `transform`, `opacity` and colors (on an SVG part, the props of the row above). Never `width`, `height`, `top`, `left`, `margin` or `padding`: these run layout on every frame (Reanimated, "Performance").
 - Never read `sharedValue.value` in render: it blocks the JS thread.
 - Never the `Animated` API of `react-native`.
 - Gestures: the Gesture Handler 3 hooks (`usePanGesture`, `useTapGesture`), with `onActivate` and `onDeactivate`. Not `Gesture.Pan()`.
