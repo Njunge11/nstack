@@ -3,6 +3,9 @@ pre-commit:
     secrets:
       # The staged changes only, the way betterleaks' own pre-commit hook reads them.
       run: git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff --redact
+    boxes:
+      root: app/
+      run: bash scripts/check-boxes.sh
     lint:
       root: app/
       glob: "*.{js,mjs,cjs,ts,mts,tsx,jsx}"

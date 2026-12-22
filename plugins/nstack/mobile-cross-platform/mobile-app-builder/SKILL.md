@@ -70,7 +70,7 @@ Tick a box only after its proof:
 | The checks command, a native build | It exits with 0 |
 | The review | You corrected each fault of the reviewer |
 
-Commit each box when you tick it: its files and the ticked checklist.
+Commit each box when you tick it, before you start the next one: its files and the ticked checklist. The pre-commit hook `scripts/check-boxes.sh` refuses a commit that ticks more than one box, or that ticks a screen or a rule without its code or its test. An app with no such file: copy it and the `boxes` command of `lefthook.yml` from the `nstack:mobile-app-scaffold` skill first.
 
 Mark a box `[-]` only when it waits on the user (an account, a key, a decision) or on another slice, and name which. Hard, long or slow is no reason: build it.
 
