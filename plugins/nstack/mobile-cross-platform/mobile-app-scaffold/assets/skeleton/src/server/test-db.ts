@@ -4,24 +4,30 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { Hono } from "hono";
 import { requestId } from "hono/request-id";
-import { inject, onTestFinished } from "vitest";
+import { afterAll, inject } from "vitest";
 
 import type { Env } from "./db";
 import { onError } from "./errors";
 import { relations } from "./relations";
 
-// The migrated database of test-db-setup.ts, read once per test file.
-let migrated: Promise<Blob> | undefined;
+// One PGlite for each test file, from the migrated database of test-db-setup.ts.
+let opened: Promise<PGlite> | undefined;
 
-// A new PGlite for each test, loaded with every migration: no test sees the rows of another.
+async function open() {
+  const loadDataDir = new Blob([await readFile(inject("migratedDb"))]);
+  return PGlite.create({ loadDataDir });
+}
+
+// Each test starts with the rows of the migrations only: no test sees the rows of another.
 async function testDb() {
-  migrated ??= readFile(inject("migratedDb")).then(
-    (bytes) => new Blob([bytes]),
-  );
-  const client = await PGlite.create({ loadDataDir: await migrated });
-  onTestFinished(() => client.close());
+  const first = !opened;
+  opened ??= open();
+  const client = await opened;
+  if (!first) await client.exec(inject("resetSql"));
   return drizzle({ client, relations });
 }
+
+afterAll(async () => (await opened)?.close());
 
 // An app with the routes of one feature on a test database, as the Worker mounts them.
 export async function testApp() {
