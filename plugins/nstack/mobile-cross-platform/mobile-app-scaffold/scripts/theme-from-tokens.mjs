@@ -12,21 +12,26 @@ if (!tokensPath) {
 }
 const tokens = JSON.parse(fs.readFileSync(tokensPath, "utf8"))
 
-// The first theme is the app's theme. A token is a string or { <theme id>: value }.
+// A token is a string or { <theme id>: value }. The app has the first theme, or both themes when
+// the design system has a "light" and a "dark" one.
 const themes = tokens.color?.themes ?? [{ id: "light" }]
 const firstTheme = themes[0].id
+const twoThemes = ["light", "dark"].every((id) => themes.some((theme) => theme.id === id))
 const colorList = tokens.color?.tokens ?? []
-const rawColor = Object.fromEntries(
-  colorList.map((t) => [t.name, typeof t.value === "string" ? t.value : t.value[firstTheme]]),
-)
-const resolve = (value, seen = new Set()) => {
-  const alias = /^\{(.+)\}$/.exec(value)
-  if (!alias) return value
-  if (seen.has(alias[1]) || !(alias[1] in rawColor)) throw new Error(`Bad colour alias ${value}`)
-  seen.add(alias[1])
-  return resolve(rawColor[alias[1]], seen)
+const colorsOf = (theme) => {
+  const rawColor = Object.fromEntries(
+    colorList.map((t) => [t.name, typeof t.value === "string" ? t.value : (t.value[theme] ?? t.value[firstTheme])]),
+  )
+  const resolve = (value, seen = new Set()) => {
+    const alias = /^\{(.+)\}$/.exec(value)
+    if (!alias) return value
+    if (seen.has(alias[1]) || !(alias[1] in rawColor)) throw new Error(`Bad colour alias ${value}`)
+    seen.add(alias[1])
+    return resolve(rawColor[alias[1]], seen)
+  }
+  return Object.fromEntries(Object.keys(rawColor).map((name) => [name, resolve(rawColor[name])]))
 }
-const colors = Object.fromEntries(Object.keys(rawColor).map((name) => [name, resolve(rawColor[name])]))
+const colors = colorsOf(firstTheme)
 
 const px = (v) => (typeof v === "number" ? v : Number.parseFloat(v))
 const lengths = (family) =>
@@ -79,9 +84,29 @@ if (missing.size) {
   process.exit(1)
 }
 
-const out = `// Made from ${path.basename(tokensPath)} by theme-from-tokens.mjs. Change the tokens, then run the script again.
-export const colors = ${JSON.stringify(colors, null, 2)} as const
+// With two themes, each color is a DynamicColorIOS: iOS itself changes it with the theme of the
+// phone, so a static StyleSheet needs no second style. It exists only on iOS: Android has the
+// light theme.
+const colorCode = twoThemes
+  ? `import { DynamicColorIOS, Platform } from "react-native"
 
+// The plain values, for an API that takes only a string.
+export const palettes = ${JSON.stringify({ light: colorsOf("light"), dark: colorsOf("dark") }, null, 2)} as const
+
+const themed = (name: keyof typeof palettes.light) =>
+  Platform.OS === "ios"
+    ? DynamicColorIOS({ light: palettes.light[name], dark: palettes.dark[name] })
+    : palettes.light[name]
+
+export const colors = {
+${Object.keys(colors).map((name) => `  ${JSON.stringify(name)}: themed(${JSON.stringify(name)}),`).join("\n")}
+}
+`
+  : `export const colors = ${JSON.stringify(colors, null, 2)} as const
+`
+
+const out = `// Made from ${path.basename(tokensPath)} by theme-from-tokens.mjs. Change the tokens, then run the script again.
+${colorCode}
 export const space = ${JSON.stringify(space, null, 2)} as const
 
 export const radius = ${JSON.stringify(radius, null, 2)} as const
@@ -93,7 +118,7 @@ export const type = ${JSON.stringify(type, null, 2)} as const
 fs.mkdirSync(path.join(appDir, "src"), { recursive: true })
 fs.writeFileSync(path.join(appDir, "src/theme.ts"), out)
 
-// app.json: the expo-font plugin embeds each font file at build time; one theme sets the scheme.
+// app.json: the expo-font plugin embeds each font file at build time; the themes set the scheme.
 const appJsonPath = path.join(appDir, "app.json")
 const app = JSON.parse(fs.readFileSync(appJsonPath, "utf8"))
 const plugins = (app.expo.plugins ?? []).filter((p) => (Array.isArray(p) ? p[0] : p) !== "expo-font")
@@ -106,7 +131,12 @@ plugins.push([
   },
 ])
 app.expo.plugins = plugins
-if (themes.length === 1 && ["light", "dark"].includes(firstTheme)) app.expo.userInterfaceStyle = firstTheme
+if (twoThemes) {
+  app.expo.userInterfaceStyle = "light"
+  app.expo.ios = { ...app.expo.ios, userInterfaceStyle: "automatic" }
+} else if (["light", "dark"].includes(firstTheme)) {
+  app.expo.userInterfaceStyle = firstTheme
+}
 fs.writeFileSync(appJsonPath, `${JSON.stringify(app, null, 2)}\n`)
 
 console.log(`Wrote src/theme.ts: ${Object.keys(colors).length} colours, ${Object.keys(type).length} text styles, ${defs.length} font files in app.json.`)
