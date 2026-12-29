@@ -23,6 +23,31 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "Read|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Read(//**/src/features/*/checklist.md)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/mobile-cross-platform/mobile-app-builder/scripts/open-boxes.mjs\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "if": "Edit(//**/src/features/*/checklist.md)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/mobile-cross-platform/mobile-app-builder/scripts/open-boxes.mjs\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "if": "Write(//**/src/features/*/checklist.md)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/mobile-cross-platform/mobile-app-builder/scripts/open-boxes.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

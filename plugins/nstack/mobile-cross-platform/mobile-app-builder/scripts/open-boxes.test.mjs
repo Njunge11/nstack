@@ -1,53 +1,75 @@
-import { test } from "node:test";
+import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { checklistsOf, decide } from "./open-boxes.mjs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const CHECKLIST = "/app/src/features/mpesa-connect/checklist.md";
+// Each test runs the script as Claude Code does: the input on stdin, the answer on stdout.
+const SCRIPT = fileURLToPath(new URL("./open-boxes.mjs", import.meta.url));
+let folder, checklist;
 
-const toolUse = (name, file_path) =>
-  JSON.stringify({
-    message: { content: [{ type: "tool_use", name, input: { file_path } }] },
-  });
-
-// A session whose transcript wrote the checklist, with the checklist text given.
-function session(checklist, input = {}) {
-  const files = {
-    "/t.jsonl": [toolUse("Write", CHECKLIST), toolUse("Read", "/app/src/x.ts")].join("\n"),
-    [CHECKLIST]: checklist,
-  };
-  const read = (path) => files[path];
-  const exists = (path) => path in files;
-  return decide({ transcript_path: "/t.jsonl", ...input }, read, exists);
-}
-
-test("the checklists are the feature checklists that the tool calls name", () => {
-  const transcript = [
-    toolUse("Write", CHECKLIST),
-    toolUse("Edit", CHECKLIST),
-    toolUse("Read", "/app/docs/checklist.md"),
-    "not json checklist.md",
-  ].join("\n");
-  assert.deepEqual(checklistsOf(transcript), [CHECKLIST]);
+beforeEach(() => {
+  folder = mkdtempSync(join(tmpdir(), "open-boxes-"));
+  checklist = join(folder, "src/features/hello/checklist.md");
+  mkdirSync(dirname(checklist), { recursive: true });
 });
+afterEach(() => rmSync(folder, { recursive: true }));
 
-test("an open box holds the stop", () => {
-  const result = session("- [x] One\n- [ ] Two\n");
-  assert.equal(result.decision, "block");
-  assert.match(result.reason, /mpesa-connect\/checklist\.md/);
+function run(input) {
+  const answer = execFileSync("node", [SCRIPT], {
+    input: JSON.stringify({ session_id: "s1", ...input }),
+    env: { ...process.env, CLAUDE_PLUGIN_DATA: join(folder, "data") },
+    encoding: "utf8",
+  });
+  return answer === "" ? null : JSON.parse(answer);
+}
+const open = (input = {}) =>
+  run({ hook_event_name: "PostToolUse", tool_input: { file_path: checklist }, ...input });
+const stop = (input = {}) => run({ hook_event_name: "Stop", ...input });
+
+test("an open box holds the stop, and names its checklist one time", () => {
+  writeFileSync(checklist, "- [x] One\n- [ ] Two\n");
+  assert.equal(open(), null);
+  open();
+  const { decision, reason } = stop();
+  assert.equal(decision, "block");
+  assert.equal(reason.split(checklist).length - 1, 1);
 });
 
 test("each box ticked or marked [-] lets the session stop", () => {
-  assert.equal(session("- [x] One\n- [-] Two: waits on the user\n"), null);
+  writeFileSync(checklist, "- [x] One\n- [-] Two: waits on the user\n");
+  open();
+  assert.equal(stop(), null);
 });
 
 test("the hook holds the stop one time only", () => {
-  assert.equal(session("- [ ] Two\n", { stop_hook_active: true }), null);
+  writeFileSync(checklist, "- [ ] Two\n");
+  open();
+  assert.equal(stop({ stop_hook_active: true }), null);
 });
 
 test("a background agent at work lets the session stop", () => {
-  assert.equal(session("- [ ] Two\n", { background_tasks: [{ id: "a1" }] }), null);
+  writeFileSync(checklist, "- [ ] Two\n");
+  open();
+  assert.equal(stop({ background_tasks: [{ id: "a1" }] }), null);
 });
 
 test("a session with no checklist is never held", () => {
-  assert.equal(decide({ transcript_path: "/none.jsonl" }, () => "", () => false), null);
+  assert.equal(stop(), null);
+});
+
+test("a checklist of another session or of a subagent does not hold the stop", () => {
+  writeFileSync(checklist, "- [ ] Two\n");
+  open({ session_id: "s2" });
+  open({ agent_id: "a1" });
+  assert.equal(stop(), null);
+});
+
+test("a deleted checklist lets the session stop", () => {
+  writeFileSync(checklist, "- [ ] Two\n");
+  open();
+  rmSync(checklist);
+  assert.equal(stop(), null);
 });
