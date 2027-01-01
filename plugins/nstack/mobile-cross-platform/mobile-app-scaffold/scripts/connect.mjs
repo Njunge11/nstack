@@ -58,6 +58,10 @@ function setEnv(file, values) {
 }
 
 // Runs a command and returns its output; a failure stops the run with that output.
+/**
+ * @param {string[]} cmd
+ * @param {{ env?: Record<string, string>, input?: string }} [options]
+ */
 function run(cmd, { env = {}, input } = {}) {
   const result = spawnSync(cmd[0], cmd.slice(1), {
     env: { ...process.env, ...env },

@@ -45,13 +45,13 @@ const shadow = Object.fromEntries(
 // A Google font in an @expo-google-fonts package, used by its family name and weight. A file
 // name as fontFamily works only on Android: iOS names a font by the family inside the file.
 const WEIGHT = { 100: "Thin", 200: "ExtraLight", 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black" }
-const firstFamily = (stack) => stack.split(",")[0].trim().replace(/^["']|["']$/g, "")
+const firstFamily = (stack) => stack.split(",")[0].trim().replaceAll(/^["']|["']$/g, "")
 const fontFiles = new Map() // family -> [{ path, weight, style }]
 const missing = new Set()
 const fontFor = (stack, weight, italic) => {
   const family = firstFamily(stack)
-  const pascal = family.replace(/[^A-Za-z0-9]/g, "")
-  const pkg = `@expo-google-fonts/${family.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
+  const pascal = family.replaceAll(/[^A-Za-z0-9]/g, "")
+  const pkg = `@expo-google-fonts/${family.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`
   const style = `${weight}${WEIGHT[weight]}${italic ? "_Italic" : ""}`
   const file = path.join("node_modules", pkg, style, `${pascal}_${style}.ttf`)
   if (!fs.existsSync(path.join(appDir, file))) missing.add(pkg)
@@ -69,6 +69,7 @@ for (const group of tokens.type?.groups ?? []) {
     const weight = Number(s.fontWeight ?? 400)
     const fontSize = px(s.fontSize)
     const lh = s.lineHeight
+    /** @type {{ fontFamily: string, fontWeight: string, fontStyle?: string, fontSize: number, lineHeight: number, letterSpacing?: number }} */
     const style = {
       ...fontFor(stack, weight, s.fontStyle === "italic"),
       fontSize,

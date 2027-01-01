@@ -33,7 +33,7 @@ const num = (value) => Math.round(parseFloat(value) * 100) / 100
 const scaleOf = (group) => [...new Set((tokens[group]?.tokens ?? []).map((t) => num(t.value)))].sort((a, b) => a - b)
 const SPACE = scaleOf("spacing")
 const RADIUS = scaleOf("radius")
-const firstFamily = (list) => list.split(",")[0].replace(/["']/g, "").trim()
+const firstFamily = (list) => list.split(",")[0].replaceAll(/["']/g, "").trim()
 const FAMILIES = Object.fromEntries(Object.entries(tokens.type?.families ?? {}).map(([key, list]) => [key, firstFamily(list)]))
 const STYLES = (tokens.type?.groups ?? []).flatMap((group) =>
   group.styles.map((style) => ({
@@ -63,6 +63,7 @@ function rgba(text) {
 const key = (color) => color.join(",")
 const opaque = (color) => color && color[3] > 0
 const far = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + 255 * Math.abs(a[3] - b[3])
+/** @param {number[]} color */
 const hex = ([r, g, b, a]) => "#" + [r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("").toUpperCase() + (a < 1 ? ` at ${Math.round(a * 100)}%` : "")
 
 // The colors of each theme: color to { name, value }.
@@ -128,7 +129,9 @@ function openBrowser() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "design-audit-"))
   const args = ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-pipe", `--user-data-dir=${profile}`]
   const child = spawn(chrome(), args, { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] })
-  const [toChrome, fromChrome] = [child.stdio[3], child.stdio[4]]
+  // Node gives each pipe after the first three as a stream that reads and writes.
+  const toChrome = /** @type {import("node:stream").Writable} */ (child.stdio[3])
+  const fromChrome = /** @type {import("node:stream").Readable} */ (child.stdio[4])
   const waiting = new Map()
   const events = new Map()
   let [last, text] = [0, ""]
@@ -318,29 +321,38 @@ function checkColor(board, node, palette) {
 // a picture, under a cover, or in an inactive control is not measured. The report names the nearest
 // token that passes.
 const over = (top, bottom) => [0, 1, 2].map((i) => top[i] * top[3] + bottom[i] * (1 - top[3])).concat(1)
+/** @param {number[]} color */
 const luminance = ([r, g, b]) => {
   const linear = (c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
 }
-function checkContrast(board, node, inactive, palette) {
-  if (node.text === undefined || node.hidden || inactive || !node.under || node.under.covered) return
+// The ground of a text: the layers under it as one color, from the top one to the first with no
+// alpha. Undefined when a picture is under the text, or when each layer has an alpha.
+function groundOf(under) {
   const layers = []
-  for (const layer of node.under.layers) {
-    if (layer.image) return
+  for (const layer of under.layers) {
+    if (layer.image) return undefined
     const color = rgba(layer.bg)
     if (!opaque(color)) continue
     layers.push(color)
     if (color[3] === 1) break
   }
-  if (layers.at(-1)?.[3] !== 1) return
-  const ground = layers.reduceRight((below, layer) => over(layer, below))
+  if (layers.at(-1)?.[3] !== 1) return undefined
+  return layers.reduceRight((below, layer) => over(layer, below))
+}
+// The least contrast of a text: 3 to 1 for a large text, 4.5 to 1 for each other.
+const leastOf = (node) => (node.size >= 24 || (node.size >= 18.66 && node.weight >= 700) ? 3 : 4.5)
+function checkContrast(board, node, inactive, palette) {
+  if (node.text === undefined || node.hidden || inactive || !node.under || node.under.covered) return
+  const ground = groundOf(node.under)
+  if (!ground) return
   const ink = rgba(node.color)
   const text = over([ink[0], ink[1], ink[2], ink[3] * node.alpha], ground).map(Math.round)
   const ratio = (color) => {
     const [light, dark] = [luminance(over(color, ground)), luminance(ground)].sort((a, b) => b - a)
     return (light + 0.05) / (dark + 0.05)
   }
-  const least = node.size >= 24 || (node.size >= 18.66 && node.weight >= 700) ? 3 : 4.5
+  const least = leastOf(node)
   if (ratio(text) >= least) return
   // The token that passes with the nearest hue; of two such, the nearest lightness.
   const hue = ([r, g, b]) => Math.abs(r - g - (text[0] - text[1])) + Math.abs(g - b - (text[1] - text[2]))
@@ -359,10 +371,18 @@ function checkOverflow(board, node, width, scrolls) {
   else if (node.display !== "inline" && x + w > node.rect[0] + node.rect[2] + 0.5) report(board, "text placement", node, "the text is wider than its box", "the text inside its box")
 }
 
+// The one line of text of a pill or a button: its own text, or that of its only child. Undefined
+// when the node is not a pill or a button with one line of text.
+function labelOf(node, child) {
+  const label = node.kids === 0 ? (node.text === undefined ? undefined : node) : node.text === undefined ? child : undefined
+  if (!label || label.lines !== 1 || node.rect[3] > 72 || node.display === "inline" || !(painted(node) || node.control)) return undefined
+  return label
+}
+
 // Alignment: one line of text in a pill or a button is at its center.
 function checkCenter(board, node, child) {
-  const label = node.kids === 0 ? (node.text === undefined ? undefined : node) : node.text === undefined ? child : undefined
-  if (!label || label.lines !== 1 || node.rect[3] > 72 || node.display === "inline" || !(painted(node) || node.control)) return
+  const label = labelOf(node, child)
+  if (!label) return
   const [x, y, w, h] = node.rect
   const [tx, ty, tw, th] = label.textRect
   const dy = Math.round((ty + th / 2 - (y + h / 2)) * 10) / 10
@@ -389,6 +409,11 @@ function checkColumn(board, parent, children) {
 
 // Like things are never 1 to 3 px apart on purpose. The value of fewer boards is the slip. It is
 // reported against a value of 8 times more boards, or as one of two values when `both` is set.
+/**
+ * @template T
+ * @param {{ board: string, node: object, value: T }[]} uses
+ * @param {{ within: (usual: T, mine: T) => boolean, check: string, say: (mine: T, usual: T) => string[], both?: boolean }} how
+ */
 function slips(uses, { within, check, say, both }) {
   const boardsOf = new Map()
   for (const use of uses) boardsOf.set(use.value, (boardsOf.get(use.value) ?? new Set()).add(use.board))
@@ -435,16 +460,37 @@ function floats(nodes, node) {
 }
 const textFloats = (node) => ["center", "right", "end"].includes(node.textAlign) || (node.display.includes("flex") && node.justify === "center")
 
-// The room between the inner edge of a surface and the first and the last thing in each of its
-// rows. Surfaces of one place and size are compared.
-function edgesOf(board, nodes, width, edges) {
+// The things of a board that can have an edge: each painted element, and each text that its line
+// does not move. Each has its box and the surface that it is on.
+function edgeItems(nodes) {
   const items = []
   for (const node of nodes.slice(1)) {
     if (node.system || floats(nodes, node)) continue
     if (painted(node)) items.push({ node, box: node.rect, surface: surfaceOf(nodes, node), ends: true })
     if (node.text !== undefined && !textFloats(node)) items.push({ node, box: node.textRect, surface: painted(node) ? node : surfaceOf(nodes, node) })
   }
-  const inside = (a, b) => a.box[0] >= b.box[0] - 0.5 && a.box[0] + a.box[2] <= b.box[0] + b.box[2] + 0.5 && a.box[1] >= b.box[1] - 0.5 && a.box[1] + a.box[3] <= b.box[1] + b.box[3] + 0.5
+  return items
+}
+// Is the box of one item in the box of another.
+const inside = (a, b) => a.box[0] >= b.box[0] - 0.5 && a.box[0] + a.box[2] <= b.box[0] + b.box[2] + 0.5 && a.box[1] >= b.box[1] - 0.5 && a.box[1] + a.box[3] <= b.box[1] + b.box[3] + 0.5
+
+// The other items in the row of an item, on its surface. Undefined when the item has no edge to
+// measure: it has no size, its surface is narrow, it is not inside the sides of its surface, or
+// another item is around it.
+function rowOf(items, item, width) {
+  const [x, y, w, h] = item.box
+  const [sx, , sw] = item.surface.rect
+  if (w === 0 || h === 0 || sw < 0.6 * width || x < sx || x + w > sx + sw + 0.5) return undefined
+  const rest = items.filter((other) => other !== item && other.surface === item.surface)
+  // An icon in its ring: the ring has the edge.
+  if (rest.some((other) => inside(item, other) && !inside(other, item))) return undefined
+  return rest.filter((other) => !inside(other, item) && other.box[1] < y + h - 1 && other.box[1] + other.box[3] > y + 1)
+}
+
+// The room between the inner edge of a surface and the first and the last thing in each of its
+// rows. Surfaces of one place and size are compared.
+function edgesOf(board, nodes, width, edges) {
+  const items = edgeItems(nodes)
   const add = (side, surface, node, room) => {
     if (!whole(room)) return
     const [sx, , sw, sh] = surface.rect
@@ -454,28 +500,29 @@ function edgesOf(board, nodes, width, edges) {
     edges.set(id, { name, uses: [...(edges.get(id)?.uses ?? []), { board, node, value }] })
   }
   for (const item of items) {
-    const [x, y, w, h] = item.box
+    const [x, , w] = item.box
     const [sx, , sw] = item.surface.rect
     const [, borderRight, , borderLeft] = item.surface.border
-    if (w === 0 || h === 0 || sw < 0.6 * width || x < sx || x + w > sx + sw + 0.5) continue
-    const rest = items.filter((other) => other !== item && other.surface === item.surface)
-    // An icon in its ring: the ring has the edge.
-    if (rest.some((other) => inside(item, other) && !inside(other, item))) continue
-    const row = rest.filter((other) => !inside(other, item) && other.box[1] < y + h - 1 && other.box[1] + other.box[3] > y + 1)
+    const row = rowOf(items, item, width)
+    if (!row) continue
     if (!row.some((other) => other.box[0] + other.box[2] <= x + 0.5)) add("left", item.surface, item.node, x - sx - borderLeft)
     if (item.ends && !row.some((other) => other.box[0] >= x + w - 0.5)) add("right", item.surface, item.node, sx + sw - borderRight - x - w)
   }
 }
 
+// The text of a control, a pill or a box: its own text, or that of its only child.
+const textOf = (node, children) => (node.text !== undefined ? node : children.length === 1 && children[0].text !== undefined ? children[0] : undefined)
+// The corner of a look: a full round, or the radius.
+const cornerOf = (node) => (num(node.radius[0]) >= node.rect[3] / 2 - 0.5 ? "full" : num(node.radius[0]))
 // How a control, a pill or a box looks, as one value. The width and the text are not part of it.
 function lookOf(node, children) {
   const h = node.rect[3]
-  const text = node.text !== undefined ? node : children.length === 1 && children[0].text !== undefined ? children[0] : undefined
+  const text = textOf(node, children)
   const single = node.control || (text?.lines === 1 && h <= 72)
   if (!single && node.padding.every((side) => side === 0)) return undefined
   return JSON.stringify({
     ...(single && { height: h }),
-    radius: num(node.radius[0]) >= h / 2 - 0.5 ? "full" : num(node.radius[0]),
+    radius: cornerOf(node),
     padding: node.padding.join(" "),
     fill: node.bg,
     border: node.border[0] > 0 ? `${node.border[0]} ${node.borderColor}` : "none",
@@ -492,6 +539,15 @@ function differs(a, b) {
   return differ.length === 1 ? [differ[0], one[differ[0]], two[differ[0]]] : undefined
 }
 
+// Two values of a look that are not numbers, and differ only a little: two colors that are near,
+// or two lists of lengths with no more than 4 px between each pair.
+function nearText(x, y) {
+  const [c1, c2] = [rgba(x), rgba(y)]
+  if (c1 && c2) return far(c1, c2) <= 24 && !isToken(c2)
+  const [p1, p2] = [x.split(" ").map(Number), y.split(" ").map(Number)]
+  return p1.length === p2.length && p1.every((n, i) => Number.isFinite(n) && Math.abs(n - p2[i]) <= 4)
+}
+
 // Two looks that differ in one value, and only a little: 4 px, or a color that is near. A value
 // that is a token itself is another variant, not a slip.
 function oneApart(usual, mine) {
@@ -499,60 +555,78 @@ function oneApart(usual, mine) {
   if (name === undefined) return false
   if (name === "radius") return typeof x === "number" && typeof y === "number" && Math.abs(x - y) <= 4 && !RADIUS.includes(y)
   if (typeof x === "number") return Math.abs(x - y) <= 4
-  const [c1, c2] = [rgba(String(x)), rgba(String(y))]
-  if (c1 && c2) return far(c1, c2) <= 24 && !isToken(c2)
-  const [p1, p2] = [String(x).split(" ").map(Number), String(y).split(" ").map(Number)]
-  return p1.length === p2.length && p1.every((n, i) => Number.isFinite(n) && Math.abs(n - p2[i]) <= 4)
+  return nearText(String(x), String(y))
 }
 const show = (value) => (rgba(String(value)) ? hex(rgba(String(value))) : value)
 
+// A text of 1 px is for screen readers only: it is not a text of the screen.
+function dropUnseenTexts(nodes) {
+  for (const node of nodes) if (node.text !== undefined && (node.rect[2] <= 1 || node.rect[3] <= 1)) delete node.text
+}
+
+// The theme of the board has the most of its colors. Under half: not a screen of the app, and no
+// theme.
+function themeOf(nodes) {
+  const used = [...new Set(nodes.filter((n) => !n.system).flatMap((n) => [n.bg, ...(n.text === undefined ? [] : [n.color])]))].map(rgba).filter(opaque)
+  const known = (palette) => used.filter((color) => palette.has(key(color))).length
+  const palette = PALETTES[themeIds.toSorted((a, b) => known(PALETTES[b]) - known(PALETTES[a]))[0]]
+  return known(palette) < used.length / 2 ? undefined : palette
+}
+
+// Is the test true for an element that the node is in.
+function up(nodes, node, test) {
+  for (let at = nodes[node.parent]; at; at = nodes[at.parent]) if (test(at)) return true
+  return false
+}
+
+// Each check of one element of a board. Its look goes to the looks of all boards.
+function auditNode(board, { width, nodes }, node, children, palette, looks) {
+  checkSpace(board, node, nodes)
+  checkStack(board, children)
+  checkRadius(board, node)
+  checkType(board, node)
+  checkColor(board, node, palette)
+  checkContrast(board, node, node.disabled || up(nodes, node, (at) => at.disabled), palette)
+  checkOverflow(board, node, width, up(nodes, node, (at) => at.overflow === "auto" || at.overflow === "scroll"))
+  checkCenter(board, node, children.length === 1 && children[0].kids === 0 ? children[0] : undefined)
+  checkColumn(board, node, children)
+  const look = node.parent !== null && painted(node) && !node.picture && node.rect[2] > 0 && lookOf(node, children)
+  if (look) looks.push({ board, node, value: look })
+}
+
+// The checks of one board. A board or a part that is not of the app is listed, not measured.
+function auditBoard(board, { width, nodes }, edges, looks) {
+  dropUnseenTexts(nodes)
+  markPictures(nodes)
+  if (nodes[0].system) {
+    skipped.push({ board, what: "the board", why: OTHER_FONT })
+    return
+  }
+  const palette = themeOf(nodes)
+  if (!palette) {
+    skipped.push({ board, what: "the board", why: "over half of its colors are not tokens" })
+    return
+  }
+  const kids = new Map()
+  for (const node of nodes) kids.set(node.parent, [...(kids.get(node.parent) ?? []), node])
+  for (const node of nodes) {
+    if (node.system) {
+      if (!nodes[node.parent].system) skipped.push({ board, what: nameOf(node), why: OTHER_FONT })
+      continue
+    }
+    const children = (kids.get(node.id) ?? []).filter((child) => !child.system)
+    auditNode(board, { width, nodes }, node, children, palette, looks)
+  }
+  edgesOf(board, nodes, width, edges)
+}
+
+// The checks of each board, then the checks of one pattern for all boards.
 function audit(measured) {
   const edges = new Map()
   const looks = []
   // Apple, "Typography": the least size of a text on iOS is 11.
   for (const style of STYLES) if (style.size < 11) report("tokens.json", "type", { text: style.name }, `size ${style.size}`, "11 or more")
-  for (const [board, { width, nodes }] of Object.entries(measured)) {
-    // A text of 1 px is for screen readers only: it is not a text of the screen.
-    for (const node of nodes) if (node.text !== undefined && (node.rect[2] <= 1 || node.rect[3] <= 1)) delete node.text
-    markPictures(nodes)
-    if (nodes[0].system) {
-      skipped.push({ board, what: "the board", why: OTHER_FONT })
-      continue
-    }
-    // The theme of the board has the most of its colors. Under half: not a screen of the app.
-    const used = [...new Set(nodes.filter((n) => !n.system).flatMap((n) => [n.bg, ...(n.text === undefined ? [] : [n.color])]))].map(rgba).filter(opaque)
-    const known = (palette) => used.filter((color) => palette.has(key(color))).length
-    const palette = PALETTES[themeIds.toSorted((a, b) => known(PALETTES[b]) - known(PALETTES[a]))[0]]
-    if (known(palette) < used.length / 2) {
-      skipped.push({ board, what: "the board", why: "over half of its colors are not tokens" })
-      continue
-    }
-    const kids = new Map()
-    for (const node of nodes) kids.set(node.parent, [...(kids.get(node.parent) ?? []), node])
-    const up = (node, test) => {
-      for (let at = nodes[node.parent]; at; at = nodes[at.parent]) if (test(at)) return true
-      return false
-    }
-    for (const node of nodes) {
-      if (node.system) {
-        if (!nodes[node.parent].system) skipped.push({ board, what: nameOf(node), why: OTHER_FONT })
-        continue
-      }
-      const children = (kids.get(node.id) ?? []).filter((child) => !child.system)
-      checkSpace(board, node, nodes)
-      checkStack(board, children)
-      checkRadius(board, node)
-      checkType(board, node)
-      checkColor(board, node, palette)
-      checkContrast(board, node, node.disabled || up(node, (at) => at.disabled), palette)
-      checkOverflow(board, node, width, up(node, (at) => at.overflow === "auto" || at.overflow === "scroll"))
-      checkCenter(board, node, children.length === 1 && children[0].kids === 0 ? children[0] : undefined)
-      checkColumn(board, node, children)
-      const look = node.parent !== null && painted(node) && !node.picture && node.rect[2] > 0 && lookOf(node, children)
-      if (look) looks.push({ board, node, value: look })
-    }
-    edgesOf(board, nodes, width, edges)
-  }
+  for (const [board, screen] of Object.entries(measured)) auditBoard(board, screen, edges, looks)
   const near = (usual, mine) => Math.abs(usual - mine) >= 1 && Math.abs(usual - mine) <= 3
   for (const { name, uses } of edges.values()) {
     slips(uses, { within: near, check: "alignment", both: true, say: (mine, usual) => [`${mine} px from the ${name}`, `${usual} px`] })

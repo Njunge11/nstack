@@ -40,12 +40,18 @@ async function http(url, token, method = "GET", body) {
   return { status: res.status, body: await res.json().catch(() => null) };
 }
 
+// The Supabase project ref, from the database URL of .env.local.
+function supabaseRef(local) {
+  const url = local.DATABASE_URL ?? "";
+  const ref = url.match(/\/\/postgres\.([a-z0-9]+):/)?.[1] ?? url.match(/@db\.([a-z0-9]+)\.supabase\.co/)?.[1];
+  return ref;
+}
+
 function names() {
   const expo = JSON.parse(readFileSync("app.json", "utf8")).expo;
   const wrangler = readFileSync("wrangler.jsonc", "utf8").match(/"name"\s*:\s*"([^"]+)"/)?.[1];
   const local = readEnv(".env.local");
-  const url = local.DATABASE_URL ?? "";
-  const ref = url.match(/\/\/postgres\.([a-z0-9]+):/)?.[1] ?? url.match(/@db\.([a-z0-9]+)\.supabase\.co/)?.[1];
+  const ref = supabaseRef(local);
   const repo = sh(["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]);
   const root = sh(["git", "rev-parse", "--show-toplevel"]).out;
   return {
@@ -164,14 +170,26 @@ function parts(n, creds) {
   ];
 }
 
-async function main() {
-  const creds = readEnv(CREDENTIALS);
-  const n = names();
-  const go = process.argv[2];
+// Stops when the slug given is not the slug of this app.
+function checkSlug(go, n) {
   if (go && go !== n.slug) {
     console.log(`FAILED: the slug of this app is ${n.slug}, not ${go}. Nothing deleted.`);
     process.exit(1);
   }
+}
+
+// Prints the last line and exits: 1 when a part is left, 0 when none is.
+function finish(go, n, open) {
+  if (!go) console.log(`To delete all of this: bun ${here}/teardown.mjs ${n.slug}`);
+  else console.log(open ? `NOT DONE: ${open} part(s) left` : `OK: ${n.slug} deleted; the local folder stays`);
+  process.exit(open ? 1 : 0);
+}
+
+async function main() {
+  const creds = readEnv(CREDENTIALS);
+  const n = names();
+  const go = process.argv[2];
+  checkSlug(go, n);
   let open = 0;
   for (const part of parts(n, creds)) {
     if (!(await part.there())) {
@@ -192,9 +210,7 @@ async function main() {
       if (left) open++;
     }
   }
-  if (!go) console.log(`To delete all of this: bun ${here}/teardown.mjs ${n.slug}`);
-  else console.log(open ? `NOT DONE: ${open} part(s) left` : `OK: ${n.slug} deleted; the local folder stays`);
-  process.exit(open ? 1 : 0);
+  finish(go, n, open);
 }
 
 await main();

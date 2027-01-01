@@ -7,6 +7,11 @@
     ["Top", "Right", "Bottom", "Left"].map((side) => px(cs[`${name}${side}${end}`]))
   const CONTROL =
     'a[href],button,input,select,textarea,[role="button"],[role="link"],[role="switch"],[role="radio"],[role="checkbox"],[role="tab"],[role="menuitem"]'
+  // An element that is not shown, or that is not a part of the screen, is not measured.
+  const absent = (cs, tag) =>
+    cs.display === "none" || cs.visibility === "hidden" || ["script", "style", "link", "helmet", "title"].includes(tag)
+  // The name of an element in a finding: its label, or the start of its text.
+  const label = (el) => (el.getAttribute("aria-label") ?? el.textContent ?? "").replaceAll(/\s+/g, " ").trim().slice(0, 40)
 
   function measure() {
     const root = document.querySelector("main") ?? document.body
@@ -38,7 +43,7 @@
       const right = Math.max(...rects.map((r) => r.right))
       const bottom = Math.max(...rects.map((r) => r.bottom))
       return {
-        text: text.replace(/\s+/g, " ").trim(),
+        text: text.replaceAll(/\s+/g, " ").trim(),
         rect: box({ left, top, width: right - left, height: bottom - top }),
         lines: new Set(rects.map((r) => Math.round(r.top))).size,
         first: rects[0],
@@ -64,11 +69,27 @@
       return { covered, layers: stack.slice(at).map(paint) }
     }
 
+    // The type of the text of an element, and what is under the text.
+    function type(el, cs, text, alpha) {
+      return {
+        text: text.text,
+        textRect: text.rect,
+        lines: text.lines,
+        color: cs.color,
+        alpha,
+        family: cs.fontFamily.split(",")[0].replaceAll(/["']/g, "").trim(),
+        size: px(cs.fontSize),
+        weight: Number(cs.fontWeight),
+        lineHeight: cs.lineHeight === "normal" ? null : px(cs.lineHeight),
+        spacing: cs.letterSpacing === "normal" ? 0 : px(cs.letterSpacing),
+        under: under(el, text.first),
+      }
+    }
+
     function walk(el, parent, hidden, opacity) {
       const cs = getComputedStyle(el)
-      if (cs.display === "none" || cs.visibility === "hidden") return
       const tag = el.tagName.toLowerCase()
-      if (["script", "style", "link", "helmet", "title"].includes(tag)) return
+      if (absent(cs, tag)) return
       const ariaHidden = hidden || el.getAttribute("aria-hidden") === "true"
       const alpha = opacity * (parseFloat(cs.opacity) || 0)
       // An svg, and an element with role="img", is one picture: its inside is not measured.
@@ -83,7 +104,7 @@
         tag,
         picture,
         rect: box(el.getBoundingClientRect()),
-        label: (el.getAttribute("aria-label") ?? el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40),
+        label: label(el),
         kids: el.children.length,
         display: cs.display,
         position: cs.position,
@@ -108,19 +129,7 @@
         control: el.matches(CONTROL),
         disabled: el.matches('[disabled],[aria-disabled="true"]'),
         hidden: ariaHidden,
-        ...(text && {
-          text: text.text,
-          textRect: text.rect,
-          lines: text.lines,
-          color: cs.color,
-          alpha,
-          family: cs.fontFamily.split(",")[0].replace(/["']/g, "").trim(),
-          size: px(cs.fontSize),
-          weight: Number(cs.fontWeight),
-          lineHeight: cs.lineHeight === "normal" ? null : px(cs.lineHeight),
-          spacing: cs.letterSpacing === "normal" ? 0 : px(cs.letterSpacing),
-          under: under(el, text.first),
-        }),
+        ...(text && type(el, cs, text, alpha)),
       })
       if (picture) return
       for (const child of el.children) walk(child, id, ariaHidden, alpha)
@@ -146,7 +155,10 @@
   // measure, such a part adds nothing to its line.
   const family = (el) => getComputedStyle(el).fontFamily
   const level = () => {
-    for (const el of (document.querySelector("main") ?? document.body).querySelectorAll("*")) {
+    // Each element of a board is an HTML or an SVG element, and each has a style.
+    /** @type {NodeListOf<HTMLElement | SVGElement>} */
+    const all = (document.querySelector("main") ?? document.body).querySelectorAll("*")
+    for (const el of all) {
       if (getComputedStyle(el).display === "inline" && el.parentElement && family(el) !== family(el.parentElement)) el.style.lineHeight = "0"
     }
   }
