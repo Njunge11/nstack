@@ -47,7 +47,7 @@ export default defineConfig({ extends: [mobile], options: { typeAware: true } })
 | `nstack/no-offset` | `.offset(` in `repo.ts`: pages go by cursor |
 | `nstack/no-format-regex` | `z.string().regex(...)` for a format that Zod has: email, URL, UUID, E.164 phone, ISO date or date-time |
 | `nstack/no-raw-sql-input` | `sql.raw(...)` of anything but a fixed string |
-| `nstack/theme-values` | A size or color literal in `StyleSheet.create` in the app code (not 0, `flex`, `opacity`, `zIndex` and other unitless keys): it comes from `src/theme.ts` |
+| `nstack/theme-values` | A size or color literal in `StyleSheet.create` in the app code (not 0, `flex`, `opacity`, `zIndex` and other unitless keys): it comes from `src/theme.ts`. A space or a radius that is a sum of steps, or a step of the other scale, and not more than the largest step: it is one step of its own scale, and `oxlint --fix` writes the nearest |
 | `nstack/returned-invalidation` | `invalidateQueries` as a statement in `onSuccess` or `onSettled`, not returned |
 | `nstack/cancel-before-optimistic` | `setQueryData` in `onMutate` with no `cancelQueries` before it |
 | `nstack/guarded-load-more` | `onEndReached` that calls `fetchNextPage` without checking `hasNextPage` and `isFetching` |

@@ -668,17 +668,78 @@ const isColor = (text) =>
   /^(rgba?|hsla?|hwb)\(/i.test(text) ||
   CSS_COLORS.has(text.toLowerCase())
 
-// Each color, size, radius and font of a style comes from src/theme.ts.
+// The steps of the space and the radius scale of an app, from its src/theme.ts: name to number.
+const scalesByTheme = new Map()
+function scalesOf(filename) {
+  const at = filename.lastIndexOf("/src/")
+  if (at === -1) return undefined
+  const file = join(filename.slice(0, at), "src", "theme.ts")
+  if (!scalesByTheme.has(file)) {
+    let text = ""
+    try {
+      text = readFileSync(file, "utf8")
+    } catch {
+      // No theme file: no scale, and the rule checks raw values only.
+    }
+    const scale = (name) => {
+      const body = new RegExp(`export const ${name} = \\{([^}]*)\\}`).exec(text)?.[1] ?? ""
+      return new Map([...body.matchAll(/["']?([\w.-]+)["']?\s*:\s*(-?[\d.]+)/g)].map(([, step, value]) => [step, Number(value)]))
+    }
+    scalesByTheme.set(file, { space: scale("space"), radius: scale("radius") })
+  }
+  return scalesByTheme.get(file)
+}
+
+// The number of an expression made only of steps and numbers (`space["a"] + radius["b"]`), or
+// undefined when a part of it is another thing.
+function stepsValue(node, scales) {
+  if (node.type === "Literal" && typeof node.value === "number") return node.value
+  if (node.type === "UnaryExpression" && node.operator === "-") {
+    const value = stepsValue(node.argument, scales)
+    return value === undefined ? undefined : -value
+  }
+  if (node.type === "MemberExpression") return node.object.type === "Identifier" ? scales[node.object.name]?.get(keyName(node.property)) : undefined
+  if (node.type !== "BinaryExpression") return undefined
+  const [left, right] = [stepsValue(node.left, scales), stepsValue(node.right, scales)]
+  if (left === undefined || right === undefined) return undefined
+  return { "+": left + right, "-": left - right, "*": left * right, "/": left / right }[node.operator]
+}
+
+// The style keys that take a step of each scale. A width or a height is not a space.
+const SCALE_KEYS = { space: /^(padding|margin)|[gG]ap$/, radius: /Radius$/ }
+
+// Each color, size, radius and font of a style comes from src/theme.ts, and each space and radius
+// is one step of its own scale: not a sum of steps, and not a step of the other scale. A value
+// above the largest step is free room. A smaller value gets the nearest step, and of two steps at
+// one distance the smaller: the rule that the design audit has for a board.
 const themeValues = {
   meta: {
     type: "suggestion",
+    fixable: "code",
     messages: {
       raw: "Take `{{key}}` from src/theme.ts (colors, space, radius, type), not a raw value.",
+      step: "`{{key}}` is {{value}}: use one step of the {{scale}} scale. The nearest is {{step}}.",
     },
     schema: [],
   },
   create(context) {
     const sourceCode = context.sourceCode
+    const scales = scalesOf(context.filename) ?? {}
+    // The one step that corrects a value which is not one step of the scale of its key, as
+    // { value, scale, step, text }, or undefined for no fault.
+    const oneStep = (key, value) => {
+      const name = Object.keys(SCALE_KEYS).find((each) => SCALE_KEYS[each].test(key))
+      const scale = scales[name]
+      const bare = value.type === "UnaryExpression" ? value.argument : value
+      if (!scale?.size || !["MemberExpression", "BinaryExpression"].includes(bare.type)) return undefined
+      if (bare.type === "MemberExpression" && bare.object.name === name) return undefined
+      const sum = stepsValue(value, scales)
+      if (sum === undefined) return undefined
+      const size = Math.round(Math.abs(sum) * 100) / 100
+      if (size > Math.max(...scale.values())) return undefined
+      const [step, near] = [...scale].reduce((best, each) => (Math.abs(each[1] - size) < Math.abs(best[1] - size) ? each : best), ["0", 0])
+      return { value: sum, scale: name, step, text: near === 0 ? "0" : `${sum < 0 ? "-" : ""}${name}["${step}"]` }
+    }
     const isRawValue = (key, value) => {
       if (value.type === "UnaryExpression" && value.operator === "-") value = value.argument
       if (value.type !== "Literal") return false
@@ -694,6 +755,10 @@ const themeValues = {
           if (n.type !== "Property" || n.computed) return
           const key = keyName(n.key)
           if (key && isRawValue(key, n.value)) context.report({ node: n.value, messageId: "raw", data: { key } })
+          const one = key ? oneStep(key, n.value) : undefined
+          if (one) {
+            context.report({ node: n.value, messageId: "step", data: { key, value: one.value, scale: one.scale, step: one.step }, fix: (fixer) => fixer.replaceText(n.value, one.text) })
+          }
         })
       },
     }
