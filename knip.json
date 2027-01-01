@@ -1,0 +1,8 @@
+{
+  "entry": [
+    "plugins/nstack/mobile-cross-platform/*/scripts/*.{mjs,js}"
+  ],
+  "project": [
+    "plugins/nstack/mobile-cross-platform/*/scripts/*.{mjs,js}"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "path": [
+    "plugins/nstack/mobile-cross-platform"
+  ],
+  "pattern": "**/scripts/*.{mjs,js}",
+  "threshold": 3
+}

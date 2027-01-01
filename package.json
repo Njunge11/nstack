@@ -1,0 +1,23 @@
+{
+  "name": "nstack-dev",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "oxlint plugins/nstack/mobile-cross-platform/*/scripts",
+    "types": "tsc -p tsconfig.json",
+    "duplicates": "jscpd",
+    "unused": "knip",
+    "scan": "bun run lint && bun run types && bun run duplicates && bun run unused",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "eslint-plugin-regexp": "3.3.3",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "jscpd": "5.5.0",
+    "knip": "6.59.0",
+    "lefthook": "2.3.3",
+    "oxlint": "1.98.0",
+    "typescript": "6.0.3"
+  }
+}

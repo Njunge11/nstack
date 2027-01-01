@@ -1,0 +1,16 @@
+# The scanners read the JS scripts before each commit that changes one. For now: the scripts of the
+# mobile skills. `bun install` at the root installs this hook.
+pre-commit:
+  commands:
+    lint:
+      glob: "plugins/nstack/mobile-cross-platform/*/scripts/*.{js,mjs}"
+      run: bunx oxlint {staged_files}
+    types:
+      glob: "plugins/nstack/mobile-cross-platform/*/scripts/*.{js,mjs}"
+      run: bun run types
+    duplicates:
+      glob: "plugins/nstack/mobile-cross-platform/*/scripts/*.{js,mjs}"
+      run: bun run duplicates
+    unused:
+      glob: "plugins/nstack/mobile-cross-platform/*/scripts/*.{js,mjs}"
+      run: bun run unused

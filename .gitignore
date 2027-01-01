@@ -1,3 +1,4 @@
 plugins/nstack/evals/results/
 # The graders of an answer case are a copy that the run command makes.
 plugins/nstack/evals/**/*-ref-*/graders/
+node_modules/
